@@ -1276,6 +1276,9 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="lv-sub">Background colour</div>
           <div class="chips" id="dtgChips" role="group" aria-label="Background colour"><button class="chip" type="button" data-dtg="shirt">The shirt colour</button><button class="chip" type="button" data-dtg="#000000">Black</button><button class="chip" type="button" data-dtg="#ffffff">White</button></div>
           <div class="knock"><span class="colorbox"><input type="color" id="dtgPick" value="#111111" aria-label="Background colour for DTG"></span><span id="dtgTxt"></span></div>
+          <div class="lv-sub">Trim the edge in</div>
+          <div class="chips" id="dtgEdgeChips" role="group" aria-label="Trim the edge in"><button class="chip" type="button" data-dtgedge="0" aria-pressed="true">Off</button><button class="chip" type="button" data-dtgedge="1" aria-pressed="false">1 px</button><button class="chip" type="button" data-dtgedge="2" aria-pressed="false">2 px</button><button class="chip" type="button" data-dtgedge="3" aria-pressed="false">3 px</button></div>
+          <p class="f-note"><span>For a faint outline around a cut-out photo. Moves the art’s edge in a touch, so a leftover light fringe isn’t printed.</span><span class="more-x" hidden> The fringe is what background removal or a JPG leaves behind: the printer puts white ink under it and it shows as a thin halo. 1 px is 0.08 mm at print size; 2 px suits most photos. Very thin lines get thinner too, so check them at 1:1. Soft glows keep their fade. If a halo is still there, check the white underbase choke in the DTG software as well.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
           <p class="f-note"><span>This colour fills the whole print box behind the art, so the file has no see-through parts.</span><span class="more-x" hidden> Your DTG software knocks the shirt colour out when it prints. Nothing is removed here and there is no DTF black-ink limit. Print size, crop, sharpen, smooth, deepen pale colours, brightness and levels all still work.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
       </section>
@@ -3488,7 +3491,7 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + dtgColour() : '');
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + dtgColour() + 'e' + (st.dtgEdge || 0) : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
 const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin); // the settings a selection limits
@@ -3544,12 +3547,31 @@ function selUp(){
   selTool = null; noteChange('Select area'); selSet({kind: d.kind, pts: q.map(v => Math.round(v*10)/10)});
   toast('Selected. Changes now happen inside it only. The rest prints as opened.');
 }
+/* DTG, Trim the edge in: the art's outline moves in by n pixels all round, before the background colour is put behind it. Anything
+   within n pixels of clear (under 5% solid) is cleared; the rest keeps its own see-through, so soft glows stay. The print box's own
+   edges count as art, so a picture that fills the box is not shaved there. */
+function dtgEdgeTrim(ctx, W, H, n){
+  let im; try { im = ctx.getImageData(0, 0, W, H); } catch(e){ return; }
+  const d = im.data, N = W*H, m = new Uint8Array(N); let clear = 0;
+  for (let i = 0; i < N; i++){ if (d[i*4 + 3] >= 13) m[i] = 1; else clear++; }
+  if (!clear) return; // nothing see-through: no edge inside the box
+  const t = new Uint8Array(N);
+  for (let y = 0; y < H; y++){ const o = y*W; let run = n + 1; // run: solid pixels in a row so far, the box edge counting as solid
+    for (let X = 0; X < W; X++){ run = m[o + X] ? run + 1 : 0; t[o + X] = run > n ? 1 : 0; }
+    run = n + 1; for (let X = W - 1; X >= 0; X--){ run = m[o + X] ? run + 1 : 0; if (run <= n) t[o + X] = 0; } }
+  for (let X = 0; X < W; X++){ let run = n + 1;
+    for (let y = 0; y < H; y++){ const i = y*W + X; run = t[i] ? run + 1 : 0; m[i] = run > n ? 1 : 0; }
+    run = n + 1; for (let y = H - 1; y >= 0; y--){ const i = y*W + X; run = t[i] ? run + 1 : 0; if (run <= n) m[i] = 0; } }
+  for (let i = 0; i < N; i++) if (!m[i]) d[i*4 + 3] = 0;
+  ctx.putImageData(im, 0, 0);
+}
 function buildSrcSoon(){ clearTimeout(srcTimer); srcTimer = setTimeout(buildSrc, 250); }
 function buildSrc(){
   if (!art) return;
   const W = outW(), H = outH();
   srcCanvas.width = W; srcCanvas.height = H;
   drawArt(srcCtx, W, H);
+  if (isDtg() && st.dtgEdge > 0) dtgEdgeTrim(srcCtx, W, H, Math.min(3, Math.round(st.dtgEdge)));
   if (isDtg()){ srcCtx.save(); srcCtx.globalCompositeOperation = 'destination-over'; srcCtx.fillStyle = dtgColour(); srcCtx.fillRect(0, 0, W, H); srcCtx.restore(); }
   const data = srcCtx.getImageData(0, 0, W, H);
   srcV++; srcStats = null;
@@ -5133,10 +5155,12 @@ function syncDtg(){ // the background colour row, and the Quick start row it rep
   if (!on) return;
   const own = /^#[0-9a-f]{6}$/i.test(st.dtgHex || '');
   for (const b of $('dtgChips').querySelectorAll('[data-dtg]')) b.setAttribute('aria-pressed', String(b.dataset.dtg === (own ? st.dtgHex.toLowerCase() : 'shirt')));
+  for (const b of $('dtgEdgeChips').querySelectorAll('[data-dtgedge]')) b.setAttribute('aria-pressed', String(+b.dataset.dtgedge === (st.dtgEdge || 0)));
   $('dtgPick').value = dtgColour(); $('dtgTxt').textContent = own ? `${dtgColour().toUpperCase()} behind the art.` : `The shirt colour (${dtgColour().toUpperCase()}). It follows the Shirt swatches above the art.`;
 }
 function setDtgHex(v){ noteChange('DTG background'); st.dtgHex = v; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); }
 $('dtgChips').addEventListener('click', e => { const b = e.target.closest('[data-dtg]'); if (b) setDtgHex(b.dataset.dtg); });
+$('dtgEdgeChips').addEventListener('click', e => { const b = e.target.closest('[data-dtgedge]'); if (!b) return; noteChange(+b.dataset.dtgedge ? `DTG edge trimmed in ${b.dataset.dtgedge} px` : 'DTG edge trim off'); st.dtgEdge = +b.dataset.dtgedge; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); });
 $('dtgPick').addEventListener('input', e => setDtgHex(e.target.value));
 /* ---------- Trace prep: flat colours ---------- */
 var lastFlat = null; // the colours the engine found: [r, g, b, share of the ink, left out]
@@ -5831,6 +5855,8 @@ function updateChecks(){
   if (st.clean && st.finish !== 'cut' && knockLook(st.look) && st.ink !== 'one' && linY(hexRgb(st.knock || st.shirt)) < linY([70, 70, 70]))
     rows.push(['info', '✦', 'Clean colour dots', 'The dots in fades print in the bright version of their colour, so the fade looks like the art without muddy dark ink.']);
   if (isAsis()) rows.push(['info', '◇', 'As it is: nothing made solid or removed', 'The art keeps its own colours, soft edges and see-through parts. Size, crop, sharpen, brightness and levels, background removal, colour parts and touch-ups still work. The Edge tools, speck clean-up and the DTF black-ink limit are off in this style. For DTF film with no haze, choose Clean cut or Halftone.']);
+  if (art && art.pad && art.padN) rows.push(['info', '◠', art.padN === 1 ? 'A cut-off curve was rounded again' : `${art.padN} cut-off curves were rounded again`, 'This file came trimmed tight to its pixels, so a curve that touched the edge had lost its soft edge row and would have printed with a short flat spot. The missing row was put back, and the print is a pixel or two bigger on that side.']);
+  if (isDtg() && st.dtgEdge) rows.push(['info', '◱', `DTG edge trimmed in ${st.dtgEdge} px`, 'The outer edge of the art is cleared before the background colour goes in, so a light fringe left by background removal is not printed as a faint outline. Very thin lines get thinner: check them at 1:1.']);
   if (isDtg()) rows.push(['info', '▣', `DTG: solid ${dtgColour().toUpperCase()} background`, 'The whole print box is filled behind the art, nothing is removed, and the DTF black-ink limit is off. Your DTG software knocks the shirt colour out.']);
   if (blkOnNow()) rows.push(['info', '◐', `DTF black ink allowed for (${blkHex().toUpperCase()})`, blkActs() && st.ink !== 'one'
     ? 'On this tee, colours darker than the ink can print got fewer dots, so the tee’s black does the darkest parts. The views show ink no darker than this grey.'
@@ -6033,6 +6059,65 @@ function setArt(el, w, h, name, isSample, dpi, kind){
   renderTabs();
   const a = art; setTimeout(() => analyseArt(a), 30); // after the first paint
   if (neutral) setTimeout(() => { if (art === a && st.finish === 'cut' && st.look === 'edges' && !batchBusy) toast('Already on a clear background, so nothing is knocked out. Quick start has the knock-out if you need it.'); }, 900);
+}
+/* A see-through file trimmed tight to its pixels: where a curve touched the trim line its soft edge row is gone, so the curve ends in a
+   short flat run on the file's border, and enlarging or tracing keeps that flat. On each side, a run of ink on the border that widens
+   underneath the way a curve does (the same step in width-squared from row to row) is a curve cut within two pixels of its top: the
+   missing soft row(s) are worked out from that curve and put back, in the border pixels' own colour, with a clear pixel beyond.
+   Straight edges and shapes cut square get no row put back. Any side the art meets (without filling it) also gets one clear pixel, so
+   enlarging fades the edge out instead of holding it flat. Answers null when there is nothing to do. */
+function edgeFix(im, W, H){
+  if (!W || !H || W < 12 || H < 12 || W*H > 16e6) return null;
+  let c, x; try { c = document.createElement('canvas'); c.width = W; c.height = H; x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0, W, H); } catch(e){ return null; }
+  const caps = [], need = [0, 0, 0, 0], touch = [0, 0, 0, 0]; // sides: 0 top, 1 bottom, 2 left, 3 right; touch: ink meets this side of the file, with clear beside it
+  for (let side = 0; side < 4; side++){
+    const n = side < 2 ? W : H, D = 5; let d; // D: rows read in from the border
+    try { d = side === 0 ? x.getImageData(0, 0, W, D).data : side === 1 ? x.getImageData(0, H - D, W, D).data : side === 2 ? x.getImageData(0, 0, D, H).data : x.getImageData(W - D, 0, D, H).data; } catch(e){ return null; }
+    const at = (k, i) => side === 0 ? (k*W + i)*4 : side === 1 ? ((D - 1 - k)*W + i)*4 : side === 2 ? (i*D + k)*4 : (i*D + D - 1 - k)*4; // k: rows in from the border
+    const A = (k, i) => i < 0 || i >= n ? 0 : d[at(k, i) + 3]/255;
+    { let ink = false, gap = false; for (let t = 0; t < n && !(ink && gap); t++){ if (A(0, t) >= 0.05) ink = true; else gap = true; } if (ink && gap) touch[side] = 1; }
+    for (let i = 0; i < n; ){
+      if (A(0, i) < 0.5){ i++; continue; }
+      let j = i; while (j + 1 < n && A(0, j + 1) >= 0.5) j++;
+      const i0 = i, i1 = j; i = j + 1;
+      if (i0 === 0 || i1 === n - 1 || i1 - i0 < 2) continue; // reaches a corner, or too short to read
+      let solid = true; for (let k = 1; k < D && solid; k++) for (let t = i0; t <= i1; t++) if (A(k, t) < 0.5){ solid = false; break; }
+      if (!solid) continue;
+      const meas = k => { let l = i0, r = i1, sum = 0; while (l - 1 >= 0 && A(k, l - 1) > 0.02) l--; while (r + 1 < n && A(k, r + 1) > 0.02) r++; // the whole span of ink in this row, soft ends counted by how solid they are
+        if (l === 0 || r === n - 1) return null; let mid = 0; for (let t = l; t <= r; t++){ const v = A(k, t); sum += v; mid += v*(t + 0.5); } return {w: sum/2, c: mid/sum}; };
+      const m = [0, 1, 2, 3, 4].map(meas); if (m.some(v => !v)) continue;
+      if (m.some((v, k) => k && (v.w <= m[k - 1].w || Math.abs(v.c - m[0].c) > Math.max(1, 0.2*m[0].w)))) continue; // wider each row, and centred
+      // fit a circle cut dl pixels below its top: for each dl, the radius that gives row 0 its width; keep the dl whose other rows fit best
+      const segA = (R, dp) => dp <= 0 ? 0 : dp >= 2*R ? Math.PI*R*R : R*R*Math.acos(1 - dp/R) - (R - dp)*Math.sqrt(Math.max(0, 2*R*dp - dp*dp)); // the area of a circle's cap, dp deep
+      const rowW = (R, dl, k) => (segA(R, dl + k + 1) - segA(R, dl + k))/2; // half the ink in row k
+      let best = null;
+      for (let dl = 0.12; dl <= 2.001; dl += 0.02){
+        let lo = (dl + 5)/2 + 0.01, hi = 1e5; if (rowW(lo, dl, 0) > m[0].w) continue; // even the smallest circle that reaches five rows is too wide
+        for (let n2 = 0; n2 < 40; n2++){ const mid = Math.sqrt(lo*hi); if (rowW(mid, dl, 0) < m[0].w) lo = mid; else hi = mid; }
+        const R = Math.sqrt(lo*hi); let err = 0; for (let k = 1; k < 5; k++) err = Math.max(err, Math.abs(rowW(R, dl, k) - m[k].w)/m[k].w);
+        if (!best || err < best.err) best = {dl, R, err};
+      }
+      if (!best || best.err > 0.05) continue; // the rows must sit on one curve: sloping straight sides and square corners don't
+      const dl = best.dl, sT = Math.sqrt(2*best.R); // sT squared: twice the radius
+      caps.push({side, c: m[0].c, twoR: sT*sT, dl, i0, i1, d, at}); need[side] = Math.max(need[side], Math.ceil(dl));
+    }
+  }
+  if (!caps.length && !touch.some(Boolean)) return null;
+  const pad = need.map((v, k) => v ? v + 1 : touch[k]), // a clear pixel beyond anything that meets the edge, so enlarging fades it out instead of holding it flat
+     o = document.createElement('canvas'); o.width = W + pad[2] + pad[3]; o.height = H + pad[0] + pad[1];
+  const ox = o.getContext('2d'); ox.drawImage(c, pad[2], pad[0]);
+  for (const k of caps){
+    const half = Math.sqrt(k.twoR*k.dl), rows = Math.ceil(k.dl);
+    for (let r = 1; r <= rows; r++) for (let t = Math.floor(k.c - half) - 1; t <= Math.ceil(k.c + half); t++){
+      const off = t + 0.5 - k.c, cov = Math.max(0, Math.min(1, k.dl - (r - 1) - off*off/k.twoR)); if (cov < 0.004) continue;
+      const src = k.at(0, Math.max(k.i0, Math.min(k.i1, t))), a = cov*k.d[src + 3]/255;
+      ox.fillStyle = `rgba(${k.d[src]},${k.d[src + 1]},${k.d[src + 2]},${a.toFixed(4)})`;
+      const X = k.side === 0 || k.side === 1 ? pad[2] + t : k.side === 2 ? pad[2] - r : pad[2] + W - 1 + r;
+      const Y = k.side === 0 ? pad[0] - r : k.side === 1 ? pad[0] + H - 1 + r : pad[0] + t;
+      ox.fillRect(X, Y, 1, 1);
+    }
+  }
+  return {el: o, w: o.width, h: o.height, pad, n: caps.length};
 }
 function makeArt(el, w, h, name, isSample, dpi, kind){
   return {el, w, h, name, isSample, dpi, fullW: w, fullH: h, crop: {x: 0, y: 0, w, h}, // w and h follow the crop
@@ -6313,7 +6398,7 @@ const idbGet = (db, store, key) => new Promise(res => { try { const r = db.trans
 const idbDone = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error); });
 function docRecord(d){
   const live = d === cur, a = live ? art : d.art;
-  return {name: a.name, saveName: a.saveName || '', dpi: a.dpi, jpegQ: a.jpegQ, isVector: a.isVector, fullW: a.fullW, fullH: a.fullH, smooth: !!a.smooth, sizeFrom: a.sizeFrom, rot: a.rot || 0, srcW: a.srcW || 0, srcH: a.srcH || 0,
+  return {name: a.name, saveName: a.saveName || '', dpi: a.dpi, jpegQ: a.jpegQ, isVector: a.isVector, fullW: a.fullW, fullH: a.fullH, smooth: !!a.smooth, sizeFrom: a.sizeFrom, rot: a.rot || 0, srcW: a.srcW || 0, srcH: a.srcH || 0, pad: a.pad || null, padN: a.padN || 0,
     vers: a.vers && a.vers.length > 1 ? a.vers.map((v, i) => ({snap: live && i === a.verOn ? snapshot() : v.snap, thumb: v.thumb || ''})) : null, verOn: a.verOn || 0,
     strokes: a.strokes, strokesN: a.strokesN, snap: live ? snapshot() : d.snap, activeRule: live ? activeRule : d.activeRule,
     steps: live ? steps : d.steps, stepPos: live ? stepPos : d.stepPos, unsaved: live ? unsaved : d.unsaved,
@@ -6354,12 +6439,13 @@ async function restoreDocs(){ // answers how many designs came back
       if (!rec || !file || !rec.snap) continue;
       const im = new Image(); im.decoding = 'async'; im.src = URL.createObjectURL(file);
       try { await im.decode(); } catch(e){ continue; }
-      const a = makeArt(im, rec.fullW, rec.fullH, rec.name, false, rec.dpi, {vector: rec.isVector, jpegQ: rec.jpegQ});
+      let el = im; if (rec.pad){ const fx = edgeFix(im, im.naturalWidth, im.naturalHeight); if (!fx || fx.pad.join() !== rec.pad.join()) continue; el = fx.el; } // the cut curves were put back when it was opened: the same again
+      const a = makeArt(el, rec.fullW, rec.fullH, rec.name, false, rec.dpi, {vector: rec.isVector, jpegQ: rec.jpegQ}); if (rec.pad){ a.pad = rec.pad; a.padN = rec.padN || 0; }
       Object.assign(a, {file, quiet: true, sizeFrom: rec.sizeFrom || 'user', smooth: !!rec.smooth, strokes: rec.strokes || [], strokesN: rec.strokesN || 0, saveName: String(rec.saveName || '').slice(0, 120)});
       if (Array.isArray(rec.vers) && rec.vers.length > 1 && rec.vers.every(v => v && v.snap && v.snap.s)){ a.vers = rec.vers.slice(0, 6).map(v => ({snap: v.snap, thumb: /^data:image\//.test(v.thumb || '') ? v.thumb : ''})); a.verOn = Math.max(0, Math.min(+rec.verOn || 0, a.vers.length - 1)); }
       if (rec.rot && rec.srcW && rec.srcH){ // straightened before the refresh: turn the file again
-        const bg = rotBg(im, rec.srcW, rec.srcH), b = rotBake(im, rec.srcW, rec.srcH, rec.rot, bg);
-        if (b && b.w === rec.fullW && b.h === rec.fullH) Object.assign(a, {el0: im, srcW: rec.srcW, srcH: rec.srcH, rot: rec.rot, rotBg: bg, el: b.el});
+        const bg = rotBg(el, rec.srcW, rec.srcH), b = rotBake(el, rec.srcW, rec.srcH, rec.rot, bg);
+        if (b && b.w === rec.fullW && b.h === rec.fullH) Object.assign(a, {el0: el, srcW: rec.srcW, srcH: rec.srcH, rot: rec.rot, rotBg: bg, el: b.el});
         else continue;
       }
       if (rec.snap.crop){ a.crop = {...rec.snap.crop}; a.w = a.crop.w; a.h = a.crop.h; }
@@ -6392,7 +6478,7 @@ async function readPngDpi(file){
   } catch(e){}
   return null;
 }
-async function openFile(f){
+async function openFile(f, opt){
   if (!f) return;
   if (!/^image\//.test(f.type) && !/\.(png|jpe?g|webp|gif|svg)$/i.test(f.name || '')){
     toast('Open a PNG, JPG, WebP or SVG. Save PDFs and Photoshop files as PNG first.'); return;
@@ -6405,9 +6491,10 @@ async function openFile(f){
   const jpegQ = /jpe?g/i.test(f.type) || /\.jpe?g$/i.test(f.name || '') ? await readJpegQuality(f) : null;
   endPick();
   newDoc();
-  setArt(im, im.naturalWidth, im.naturalHeight, f.name || 'Pasted art', false, dpi,
-         {vector: /svg/i.test(f.type) || /\.svg$/i.test(f.name || ''), jpegQ});
-  art.file = f; persistSoon();
+  const isSvg = /svg/i.test(f.type) || /\.svg$/i.test(f.name || ''), fx = isSvg || (opt && opt.fix === false) ? null : edgeFix(im, im.naturalWidth, im.naturalHeight);
+  setArt(fx ? fx.el : im, fx ? fx.w : im.naturalWidth, fx ? fx.h : im.naturalHeight, f.name || 'Pasted art', false, dpi,
+         {vector: isSvg, jpegQ});
+  art.file = f; if (fx){ art.pad = fx.pad; art.padN = fx.n; updateChecks(); } persistSoon();
   return true;
 }
 if (/^https?:$/.test(location.protocol) && location.pathname.startsWith('/engine/')) for (const a of document.querySelectorAll('a[href^="https://24davo.github.io/tsw-dn-assets/halftone/"]')) a.setAttribute('href', a.getAttribute('href').replace('https://24davo.github.io/tsw-dn-assets/halftone/', '/engine/'));
@@ -6868,7 +6955,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgEdge'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -6948,7 +7035,7 @@ function applyPreset(p){
   lookHomeDrop();
   if ('shirt' in p.s && !('shirtOff' in p.s)) st.shirtOff = false; // a preset saved before v142 carries its shirt colour
   if (p.trim && art){ const t = findTrim(); if (t && !(t.x === 0 && t.y === 0 && t.w >= art.fullW && t.h >= art.fullH)) trimToArt(art.sizeFrom === 'user'); }
-  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; // older presets: these steps off
+  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; else if (k === 'dtgEdge') st[k] = 0; // older presets: these steps off
   if ('edge' in p.s && !('emode' in p.s)){ st.emode = p.s.edge ? 'near' : 'any'; if (!p.s.edge && p.s.contract){ st.edge = p.s.contract; } } // the first Edge step had two sliders
   st.knock = p.s.knock || null; knockFrom = st.knock ? (p.s.knockFrom || 'hand') : 'shirt';
   Object.assign(lv, LV0, p.levels || {});
@@ -7937,14 +8024,15 @@ async function batchAdd(g, list){ // list: {file, name, note, key, widthMm}; ans
     if (!batchOk(file)){ out.bad++; continue; }
     const im = new Image(); im.decoding = 'async'; const url = URL.createObjectURL(file); im.src = url;
     try { await im.decode(); } catch(e){ URL.revokeObjectURL(url); out.bad++; continue; }
-    const w = im.naturalWidth, h = im.naturalHeight;
-    if (!w || !h){ URL.revokeObjectURL(url); out.bad++; continue; }
+    if (!im.naturalWidth || !im.naturalHeight){ URL.revokeObjectURL(url); out.bad++; continue; }
+    const fx = /svg/i.test(file.type) || /\.svg$/i.test(name) ? null : edgeFix(im, im.naturalWidth, im.naturalHeight), src = fx ? fx.el : im; // cut curves put back (edgeFix)
+    const w = fx ? fx.w : im.naturalWidth, h = fx ? fx.h : im.naturalHeight;
     const k = Math.min(1, 220/Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k));
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    const tb = batchTrimOf(im, w, h), cb = clearBgOf(im, w, h); URL.revokeObjectURL(url);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const tb = batchTrimOf(src, w, h), cb = clearBgOf(src, w, h); URL.revokeObjectURL(url);
     let thumb = ''; try { thumb = c.toDataURL('image/png'); } catch(e){}
     const mm = Math.round(+x.widthMm) || 0;
-    g.items.push({key: x.key ? String(x.key).slice(0, 80) : newKey(), name, note: String(x.note || '').slice(0, 80), lab: String(x.label || '').slice(0, 160), labShort: String(x.labelShort || '').slice(0, 60), w, h, tb, cb, thumb, file, on: true, mm, kept: false, sig: await batchSig(file)});
+    g.items.push({key: x.key ? String(x.key).slice(0, 80) : newKey(), name, note: String(x.note || '').slice(0, 80), lab: String(x.label || '').slice(0, 160), labShort: String(x.labelShort || '').slice(0, 60), w, h, tb, cb, thumb, file, on: true, mm, kept: false, pf: !!fx, sig: await batchSig(file)});
     { const it = g.items[g.items.length - 1]; it.orders = artIds(x.orders); if (it.orders.length) artGot(it.orders, 'b:' + it.key, artPlace(x)); batchNeed(it, x); }
     out.count++;
   }
@@ -8389,7 +8477,7 @@ async function batchSetup(g, it){
   if (batchBusy || saving) return;
   if (docFull()){ toast(`Up to ${MAX_DOCS} designs can be open at once. Close a tab in the editor first.`); return; }
   $('batch').hidden = true;
-  let ok = false; try { ok = !!(await openFile(it.file)); } catch(e){}
+  let ok = false; try { ok = !!(await openFile(it.file, {fix: !!it.pf})); } catch(e){}
   if (!ok || !cur){ batchShow(); return; }
   cur.batch = {g: g.id, key: it.key};
   if (it.own){
@@ -8523,7 +8611,8 @@ async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished
       const im = new Image(); im.decoding = 'async'; const url = URL.createObjectURL(it.file); im.src = url;
       try {
         await im.decode();
-        const a = makeArt(im, im.naturalWidth, im.naturalHeight, it.name, false, null, {vector: /svg/i.test(it.file.type) || /\.svg$/i.test(it.name)});
+        const fx = it.pf ? edgeFix(im, im.naturalWidth, im.naturalHeight) : null; if (it.pf && !fx) throw new Error('edge');
+        const a = makeArt(fx ? fx.el : im, fx ? fx.w : im.naturalWidth, fx ? fx.h : im.naturalHeight, it.name, false, null, {vector: /svg/i.test(it.file.type) || /\.svg$/i.test(it.name)}); if (fx){ a.pad = fx.pad; a.padN = fx.n; }
         Object.assign(a, {quiet: true, sizeFrom: 'user'});
         let snap;
         if (it.own){ if (!batchOwnArt(a, it.own)) throw new Error('turn'); snap = batchOwnSnap(g, it, a, 0); }
