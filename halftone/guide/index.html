@@ -265,6 +265,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <p>Choose <span class="ui">As it is</span> and the design comes through untouched. Size, crop, straighten, sharpen, colour and brightness, background removal, colour parts and touch-ups all still work, so you add only what the job needs. The Quick starts and the Threshold slider are hidden, and the Edge tools and speck clean-up are off. One caution for DTF: soft, part see-through edges print as haze on film. For a clean film edge, use Clean cut or Halftone.</p>
     <h3>DTG, in short</h3>
     <p>Choose <span class="ui">DTG</span>, then the <b>Background colour</b>: <span class="ui">The shirt colour</span>, <span class="ui">Black</span>, <span class="ui">White</span> or your own. Nothing is removed and there are no dots. Size, crop, sharpen, colour and brightness all still work. The file name gets <b>_dtg</b>.</p>
+    <p>A faint outline around a cut-out photo? Under the background colour, set <b>Trim the edge in</b> to 1, 2 or 3 px. It moves the art’s edge in a touch, so a light fringe left by background removal isn’t printed. 2 px suits most photos. Thin lines get thinner too, so check them at 1:1.</p>
   </div>
   <div class="note">
     <span class="label">Still new</span>
@@ -418,6 +419,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
   <div class="prose">
     <h3>Crop</h3>
     <p>Open <span class="ui">Crop</span>. <span class="ui">Trim to the art</span> cuts away the empty margin. <span class="ui">Draw a crop</span> lets you drag your own: Enter applies it, Esc cancels. The checks behind the art are picked so the art stands out (dark behind white art, light behind black art, grey for both). Click <span class="ui">Backdrop</span> in the bar to change them. Straighten has the same button.</p>
+    <p>A file that arrives trimmed tight to its pixels can lose the soft edge where a curve touched the trim line, which prints as a short flat spot on a circle. The tool spots this when the file opens, puts the missing edge back and adds a pixel of clear margin there. Checks tells you when it has, with a line like “2 cut-off curves were rounded again”.</p>
     <h3>Straighten</h3>
     <p>For art saved at a slight angle, like a design placed on a sleeve mockup. Open <span class="ui">Crop</span> and choose <span class="ui">Straighten</span>. Pink level lines appear over the art. Drag the slider, or type an angle, until the art sits level with the lines, then click <span class="ui">Apply</span>. <span class="ui">90° left</span> and <span class="ui">90° right</span> are for art saved on its side.</p>
     <p>Your crop, touch-ups, selection and part areas turn with the picture, and the print keeps its scale. A turn leaves empty corners, so use <span class="ui">Trim to the art</span> afterwards. Undo doesn’t take a turn back: open Straighten again and choose <span class="ui">0°</span>. Straighten works on the design in the editor. Batch still works from the file as it arrived, so save a straightened design from its tab.</p>
@@ -727,7 +729,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
   </div>
 </section>
 
-<footer>Written for Graphic Engine version 147, November 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
+<footer>Written for Graphic Engine version 148, November 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
 
 </div>
 
