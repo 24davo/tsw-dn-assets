@@ -326,6 +326,8 @@ input[type="range"]{width:100%;margin:0;accent-color:var(--ink);height:22px}
 .chip:hover{border-color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
 .knock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.trim-own{display:flex;align-items:center;gap:6px;font-weight:600}
+.trim-own input{width:84px;height:36px;padding:0 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
 .knock .sw{cursor:default;width:22px;height:22px}
 .link{background:none;border:0;padding:0;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:var(--ink)}
 .inkrow{display:flex;align-items:center;gap:10px;font-size:13px}
@@ -1277,8 +1279,9 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="chips" id="dtgChips" role="group" aria-label="Background colour"><button class="chip" type="button" data-dtg="shirt">The shirt colour</button><button class="chip" type="button" data-dtg="#000000">Black</button><button class="chip" type="button" data-dtg="#ffffff">White</button></div>
           <div class="knock"><span class="colorbox"><input type="color" id="dtgPick" value="#111111" aria-label="Background colour for DTG"></span><span id="dtgTxt"></span></div>
           <div class="lv-sub">Trim the edge in</div>
-          <div class="chips" id="dtgEdgeChips" role="group" aria-label="Trim the edge in"><button class="chip" type="button" data-dtgedge="0" aria-pressed="true">Off</button><button class="chip" type="button" data-dtgedge="1" aria-pressed="false">1 px</button><button class="chip" type="button" data-dtgedge="2" aria-pressed="false">2 px</button><button class="chip" type="button" data-dtgedge="3" aria-pressed="false">3 px</button></div>
-          <p class="f-note"><span>For a faint outline around a cut-out photo. Moves the art’s edge in a touch, so a leftover light fringe isn’t printed.</span><span class="more-x" hidden> The fringe is what background removal or a JPG leaves behind: the printer puts white ink under it and it shows as a thin halo. 1 px is 0.08 mm at print size; 2 px suits most photos. Very thin lines get thinner too, so check them at 1:1. Soft glows keep their fade. If a halo is still there, check the white underbase choke in the DTG software as well.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+          <div class="chips" id="dtgEdgeChips" role="group" aria-label="Trim the edge in"><button class="chip" type="button" data-dtgtrim="0" aria-pressed="true">Off</button><button class="chip" type="button" data-dtgtrim="0.25" aria-pressed="false">0.25 mm</button><button class="chip" type="button" data-dtgtrim="0.5" aria-pressed="false">0.5 mm</button><button class="chip" type="button" data-dtgtrim="1" aria-pressed="false">1 mm</button><button class="chip" type="button" data-dtgtrim="2" aria-pressed="false">2 mm</button></div>
+          <div class="knock"><label class="trim-own"><input type="number" id="dtgTrimNum" min="0" max="5" step="0.05" value="0" aria-label="Trim the edge in, in millimetres"><span>mm</span></label><span id="dtgTrimTxt"></span></div>
+          <p class="f-note"><span>For a faint outline around a cut-out photo. Moves the art’s edge in all round, so a leftover light fringe isn’t printed. The millimetres are at print size.</span><span class="more-x" hidden> The fringe is what background removal or a JPG leaves behind: the printer puts white ink under it and it shows as a thin halo. 0.25 mm takes off a thin fringe; 0.5 to 1 mm takes off a wider halo or a rough cut-out edge; 2 mm is a heavy trim. Type your own in the box, up to 5 mm. Anything narrower than twice the trim (thin lines, small lettering, hair) disappears, so check at 1:1. If a halo is still there, check the white underbase choke in the DTG software as well.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
           <p class="f-note"><span>This colour fills the whole print box behind the art, so the file has no see-through parts.</span><span class="more-x" hidden> Your DTG software knocks the shirt colour out when it prints. Nothing is removed here and there is no DTF black-ink limit. Print size, crop, sharpen, smooth, deepen pale colours, brightness and levels all still work.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
       </section>
@@ -3091,6 +3094,11 @@ const isFlat = () => st.finish === 'cut' && !!st.flat;
 const isDtg = () => st.finish === 'cut' && !!st.dtg && !st.flat; // DTG: a solid background, nothing removed
 const isAsis = () => st.finish === 'cut' && !!st.asis && !st.flat && !st.dtg; // As it is: nothing made solid, nothing removed
 const dtgColour = () => /^#[0-9a-f]{6}$/i.test(st.dtgHex || '') ? st.dtgHex : st.shirt;
+const DTG_TRIM_MAX = 5; // mm
+const dtgTrimMm = () => Math.max(0, Math.min(DTG_TRIM_MAX, +st.dtgTrim || 0));
+const dtgTrimPx = () => { const mm = dtgTrimMm(); return mm ? Math.max(1, Math.min(250, Math.round(mm/25.4*DPI))) : 0; };
+const dtgOldPx = n => n > 0 ? Math.round(Math.min(3, n)*25.4/DPI*100)/100 : 0; // a v148 setting (1 to 3 px) as mm
+const trimTxt = v => String(Math.round(v*100)/100);
 const shirtKnown = () => !st.shirtOff || !!st.knock; // a colour to knock out or fade into: the shirt once chosen, or one picked by hand
 const blkOnNow = () => st.blkOn && !isDtg() && !st.shirtOff; // the DTF black-ink limit and its simulation don't apply to DTG
 const routeOf = f => f === 'cut' ? 'cut' : 'dots';
@@ -3491,7 +3499,7 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + dtgColour() + 'e' + (st.dtgEdge || 0) : '');
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + dtgColour() + 'e' + dtgTrimMm() : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
 const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin); // the settings a selection limits
@@ -3548,21 +3556,21 @@ function selUp(){
   toast('Selected. Changes now happen inside it only. The rest prints as opened.');
 }
 /* DTG, Trim the edge in: the art's outline moves in by n pixels all round, before the background colour is put behind it. Anything
-   within n pixels of clear (under 5% solid) is cleared; the rest keeps its own see-through, so soft glows stay. The print box's own
-   edges count as art, so a picture that fills the box is not shaved there. */
+   within n pixels of clear (under 5% solid) is cleared, measured as a true distance so corners lose no more than sides; the rest
+   keeps its own see-through. The print box's own edges count as art, so a picture that fills the box is not shaved there. */
 function dtgEdgeTrim(ctx, W, H, n){
+  n = Math.max(1, Math.min(250, Math.round(n)));
   let im; try { im = ctx.getImageData(0, 0, W, H); } catch(e){ return; }
-  const d = im.data, N = W*H, m = new Uint8Array(N); let clear = 0;
-  for (let i = 0; i < N; i++){ if (d[i*4 + 3] >= 13) m[i] = 1; else clear++; }
+  const d = im.data, N = W*H, g = new Uint8Array(N), cap = n + 1; let clear = 0; // g: how far along the row to the nearest clear pixel (cap: further than n)
+  for (let y = 0; y < H; y++){ const o = y*W; let run = cap;
+    for (let X = 0; X < W; X++){ if (d[(o + X)*4 + 3] < 13){ run = 0; clear++; } else if (run < cap) run++; g[o + X] = run; }
+    run = cap; for (let X = W - 1; X >= 0; X--){ if (!g[o + X]) run = 0; else { if (run < cap) run++; if (run < g[o + X]) g[o + X] = run; } } }
   if (!clear) return; // nothing see-through: no edge inside the box
-  const t = new Uint8Array(N);
-  for (let y = 0; y < H; y++){ const o = y*W; let run = n + 1; // run: solid pixels in a row so far, the box edge counting as solid
-    for (let X = 0; X < W; X++){ run = m[o + X] ? run + 1 : 0; t[o + X] = run > n ? 1 : 0; }
-    run = n + 1; for (let X = W - 1; X >= 0; X--){ run = m[o + X] ? run + 1 : 0; if (run <= n) t[o + X] = 0; } }
-  for (let X = 0; X < W; X++){ let run = n + 1;
-    for (let y = 0; y < H; y++){ const i = y*W + X; run = t[i] ? run + 1 : 0; m[i] = run > n ? 1 : 0; }
-    run = n + 1; for (let y = H - 1; y >= 0; y--){ const i = y*W + X; run = t[i] ? run + 1 : 0; if (run <= n) m[i] = 0; } }
-  for (let i = 0; i < N; i++) if (!m[i]) d[i*4 + 3] = 0;
+  const R = new Int32Array(cap + 1); for (let k = 0; k <= n; k++) R[k] = Math.floor(Math.sqrt(n*n - k*k)); // a clear pixel k along reaches this many rows up and down
+  const reach = new Int32Array(W).fill(-1);
+  for (let y = 0; y < H; y++){ const o = y*W; for (let X = 0; X < W; X++){ const k = g[o + X]; if (k <= n){ const r = y + R[k]; if (r > reach[X]) reach[X] = r; } if (y <= reach[X]) d[(o + X)*4 + 3] = 0; } }
+  reach.fill(H);
+  for (let y = H - 1; y >= 0; y--){ const o = y*W; for (let X = 0; X < W; X++){ const k = g[o + X]; if (k <= n){ const r = y - R[k]; if (r < reach[X]) reach[X] = r; } if (y >= reach[X]) d[(o + X)*4 + 3] = 0; } }
   ctx.putImageData(im, 0, 0);
 }
 function buildSrcSoon(){ clearTimeout(srcTimer); srcTimer = setTimeout(buildSrc, 250); }
@@ -3571,7 +3579,7 @@ function buildSrc(){
   const W = outW(), H = outH();
   srcCanvas.width = W; srcCanvas.height = H;
   drawArt(srcCtx, W, H);
-  if (isDtg() && st.dtgEdge > 0) dtgEdgeTrim(srcCtx, W, H, Math.min(3, Math.round(st.dtgEdge)));
+  if (isDtg() && dtgTrimPx()) dtgEdgeTrim(srcCtx, W, H, dtgTrimPx());
   if (isDtg()){ srcCtx.save(); srcCtx.globalCompositeOperation = 'destination-over'; srcCtx.fillStyle = dtgColour(); srcCtx.fillRect(0, 0, W, H); srcCtx.restore(); }
   const data = srcCtx.getImageData(0, 0, W, H);
   srcV++; srcStats = null;
@@ -5155,12 +5163,19 @@ function syncDtg(){ // the background colour row, and the Quick start row it rep
   if (!on) return;
   const own = /^#[0-9a-f]{6}$/i.test(st.dtgHex || '');
   for (const b of $('dtgChips').querySelectorAll('[data-dtg]')) b.setAttribute('aria-pressed', String(b.dataset.dtg === (own ? st.dtgHex.toLowerCase() : 'shirt')));
-  for (const b of $('dtgEdgeChips').querySelectorAll('[data-dtgedge]')) b.setAttribute('aria-pressed', String(+b.dataset.dtgedge === (st.dtgEdge || 0)));
+  { const mm = dtgTrimMm(), px = dtgTrimPx();
+    for (const b of $('dtgEdgeChips').querySelectorAll('[data-dtgtrim]')) b.setAttribute('aria-pressed', String(+b.dataset.dtgtrim === mm));
+    if (document.activeElement !== $('dtgTrimNum')) $('dtgTrimNum').value = trimTxt(mm);
+    $('dtgTrimTxt').textContent = mm ? `${px} dot${px === 1 ? '' : 's'} at print size. Anything narrower than ${trimTxt(mm*2)} mm disappears.` : 'Or type your own, up to 5 mm.'; }
   $('dtgPick').value = dtgColour(); $('dtgTxt').textContent = own ? `${dtgColour().toUpperCase()} behind the art.` : `The shirt colour (${dtgColour().toUpperCase()}). It follows the Shirt swatches above the art.`;
 }
 function setDtgHex(v){ noteChange('DTG background'); st.dtgHex = v; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); }
 $('dtgChips').addEventListener('click', e => { const b = e.target.closest('[data-dtg]'); if (b) setDtgHex(b.dataset.dtg); });
-$('dtgEdgeChips').addEventListener('click', e => { const b = e.target.closest('[data-dtgedge]'); if (!b) return; noteChange(+b.dataset.dtgedge ? `DTG edge trimmed in ${b.dataset.dtgedge} px` : 'DTG edge trim off'); st.dtgEdge = +b.dataset.dtgedge; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); });
+function setDtgTrim(v){ v = Math.max(0, Math.min(DTG_TRIM_MAX, Math.round((+v || 0)*100)/100)); if (v === dtgTrimMm()){ syncDtg(); return; }
+  noteChange(v ? `DTG edge trimmed in ${trimTxt(v)} mm` : 'DTG edge trim off'); st.dtgTrim = v; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); }
+$('dtgEdgeChips').addEventListener('click', e => { const b = e.target.closest('[data-dtgtrim]'); if (b) setDtgTrim(b.dataset.dtgtrim); });
+$('dtgTrimNum').addEventListener('change', e => { setDtgTrim(e.target.value); e.target.value = trimTxt(dtgTrimMm()); });
+$('dtgTrimNum').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
 $('dtgPick').addEventListener('input', e => setDtgHex(e.target.value));
 /* ---------- Trace prep: flat colours ---------- */
 var lastFlat = null; // the colours the engine found: [r, g, b, share of the ink, left out]
@@ -5856,7 +5871,7 @@ function updateChecks(){
     rows.push(['info', '✦', 'Clean colour dots', 'The dots in fades print in the bright version of their colour, so the fade looks like the art without muddy dark ink.']);
   if (isAsis()) rows.push(['info', '◇', 'As it is: nothing made solid or removed', 'The art keeps its own colours, soft edges and see-through parts. Size, crop, sharpen, brightness and levels, background removal, colour parts and touch-ups still work. The Edge tools, speck clean-up and the DTF black-ink limit are off in this style. For DTF film with no haze, choose Clean cut or Halftone.']);
   if (art && art.pad && art.padN) rows.push(['info', '◠', art.padN === 1 ? 'A cut-off curve was rounded again' : `${art.padN} cut-off curves were rounded again`, 'This file came trimmed tight to its pixels, so a curve that touched the edge had lost its soft edge row and would have printed with a short flat spot. The missing row was put back, and the print is a pixel or two bigger on that side.']);
-  if (isDtg() && st.dtgEdge) rows.push(['info', '◱', `DTG edge trimmed in ${st.dtgEdge} px`, 'The outer edge of the art is cleared before the background colour goes in, so a light fringe left by background removal is not printed as a faint outline. Very thin lines get thinner: check them at 1:1.']);
+  if (isDtg() && dtgTrimMm()) rows.push(['info', '◱', `DTG edge trimmed in ${trimTxt(dtgTrimMm())} mm`, `The outer ${trimTxt(dtgTrimMm())} mm of the art is cleared all round before the background colour goes in, so a light fringe left by background removal is not printed as a faint outline. Anything narrower than ${trimTxt(dtgTrimMm()*2)} mm (thin lines, small lettering) disappears: check at 1:1.`]);
   if (isDtg()) rows.push(['info', '▣', `DTG: solid ${dtgColour().toUpperCase()} background`, 'The whole print box is filled behind the art, nothing is removed, and the DTF black-ink limit is off. Your DTG software knocks the shirt colour out.']);
   if (blkOnNow()) rows.push(['info', '◐', `DTF black ink allowed for (${blkHex().toUpperCase()})`, blkActs() && st.ink !== 'one'
     ? 'On this tee, colours darker than the ink can print got fewer dots, so the tee’s black does the darkest parts. The views show ink no darker than this grey.'
@@ -6147,7 +6162,7 @@ function loadDoc(d){ // puts a tab's design on screen: its art, settings, histor
   restoring = true;
   const snap = d.snap;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0;
+  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(d.activeRule || 0, Math.max(0, rules.length - 1));
@@ -6955,7 +6970,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgEdge'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -7035,7 +7050,7 @@ function applyPreset(p){
   lookHomeDrop();
   if ('shirt' in p.s && !('shirtOff' in p.s)) st.shirtOff = false; // a preset saved before v142 carries its shirt colour
   if (p.trim && art){ const t = findTrim(); if (t && !(t.x === 0 && t.y === 0 && t.w >= art.fullW && t.h >= art.fullH)) trimToArt(art.sizeFrom === 'user'); }
-  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; else if (k === 'dtgEdge') st[k] = 0; // older presets: these steps off
+  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; else if (k === 'dtgTrim') st[k] = dtgOldPx(p.s.dtgEdge); // older presets: these steps off (a v148 trim in px becomes mm)
   if ('edge' in p.s && !('emode' in p.s)){ st.emode = p.s.edge ? 'near' : 'any'; if (!p.s.edge && p.s.contract){ st.edge = p.s.contract; } } // the first Edge step had two sliders
   st.knock = p.s.knock || null; knockFrom = st.knock ? (p.s.knockFrom || 'hand') : 'shirt';
   Object.assign(lv, LV0, p.levels || {});
@@ -7391,7 +7406,7 @@ function resetSteps(label){ clearTimeout(stepTimer); stepLabel = null; steps = [
 function applySnap(snap){
   restoring = true;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0;
+  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(activeRule, Math.max(0, rules.length - 1));
