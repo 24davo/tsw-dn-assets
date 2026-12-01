@@ -98,6 +98,7 @@ h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.035em;line-height:1.
 .shirt-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .shirt-btn[hidden]{display:none}
 .shirt-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.shirt-btn .dot.none{background:repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 8px 8px}
 .shirt-btn .dot{width:16px;height:16px;border-radius:2px;border:1px solid rgba(128,128,128,.6);background:conic-gradient(#ff2d55,#ffcc00,#34c759,#0a84ff,#bf5af2,#ff2d55)}
 #shirtTray .hex{width:92px;height:32px}
 .readout{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);padding:6px 10px}
@@ -668,6 +669,8 @@ body:has(#toast:not([hidden])) .batch-bar2{bottom:calc(76px + env(safe-area-inse
 .tgroup{position:relative;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 6px 5px 10px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel)}
 .tg-label{display:inline-flex;align-items:center;gap:6px;margin-right:4px;padding:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 .tg-label svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.stage-bar > #viewTray > .tg-label{align-self:stretch;margin:0 4px 0 2px;padding:0 0 0 12px;border-left:1px solid var(--line-strong);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;cursor:default;user-select:none}
+.stage-bar > #viewTray > .tg-label svg{display:none}
 .more-views{position:relative;display:inline-flex}
 #moreViewsBtn::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
 .mv-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:7;display:grid;gap:4px;min-width:150px;padding:6px;background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--r)}
@@ -1116,7 +1119,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <p class="cols-say" id="colsSay"></p>
           <div class="cols-list" id="colsList"></div>
         </div></div>
-        <div class="tgroup" role="group" aria-label="View" id="viewTray" title="Press V to step through the views"><span class="tg-label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>View</span>
+        <div class="tgroup" role="group" aria-label="View" id="viewTray" title="Click a view again to switch it off. Press V to step through the views"><span class="tg-label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>View</span>
           <button class="chip" type="button" data-view="shirt" aria-pressed="true">On shirt</button>
           <button class="chip" type="button" data-view="clear" aria-pressed="false" title="The print on a transparent background. Press T to flick to and from it.">Transparent</button>
           <span class="on-colour"><button class="chip" type="button" data-view="white" aria-pressed="false" data-tip="The print exactly as it is now, over a colour you choose. It only changes what you look at: the print is not worked out again.">On a colour</button><span class="colorbox" data-tip="The colour behind the print in this view."><input type="color" id="checkPick" value="#3d3d40" aria-label="Colour behind the print in the On a colour view"></span><span class="check-sw" id="checkSw" role="group" aria-label="Quick colours" hidden><button class="sw" type="button" data-check="#3d3d40" aria-pressed="false" aria-label="Charcoal" data-tip="Charcoal" style="background:#3d3d40"></button><button class="sw" type="button" data-check="#111111" aria-pressed="false" aria-label="Black" data-tip="Black" style="background:#111111"></button><button class="sw" type="button" data-check="#ffffff" aria-pressed="false" aria-label="White" data-tip="White" style="background:#ffffff"></button><button class="sw" type="button" data-check="#1d2742" aria-pressed="false" aria-label="Navy" data-tip="Navy" style="background:#1d2742"></button><button class="sw" type="button" data-check="#a8a8a8" aria-pressed="false" aria-label="Grey marle" data-tip="Grey marle" style="background:#a8a8a8"></button><button class="sw" type="button" data-check="#c21a26" aria-pressed="false" aria-label="Red" data-tip="Red" style="background:#c21a26"></button></span></span>
@@ -1276,13 +1279,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
         <div class="field" id="dtgField" hidden>
           <div class="lv-sub">Background colour</div>
-          <div class="chips" id="dtgChips" role="group" aria-label="Background colour"><button class="chip" type="button" data-dtg="shirt">The shirt colour</button><button class="chip" type="button" data-dtg="#000000">Black</button><button class="chip" type="button" data-dtg="#ffffff">White</button></div>
-          <div class="knock"><span class="colorbox"><input type="color" id="dtgPick" value="#111111" aria-label="Background colour for DTG"></span><span id="dtgTxt"></span></div>
+          <div class="chips" id="dtgChips" role="group" aria-label="Background colour"><button class="chip" type="button" data-dtg="shirt">The shirt colour</button><button class="chip" type="button" data-dtg="#000000">Black</button><button class="chip" type="button" data-dtg="#ffffff">White</button><button class="chip" type="button" data-dtg="clear" data-tip="No background: the file is the art on clear, with its own soft edges kept.">Transparent</button></div>
+          <div class="knock"><span class="colorbox" id="dtgPickBox"><input type="color" id="dtgPick" value="#111111" aria-label="Background colour for DTG"></span><span id="dtgTxt"></span></div>
           <div class="lv-sub">Trim the edge in</div>
           <div class="chips" id="dtgEdgeChips" role="group" aria-label="Trim the edge in"><button class="chip" type="button" data-dtgtrim="0" aria-pressed="true">Off</button><button class="chip" type="button" data-dtgtrim="0.25" aria-pressed="false">0.25 mm</button><button class="chip" type="button" data-dtgtrim="0.5" aria-pressed="false">0.5 mm</button><button class="chip" type="button" data-dtgtrim="1" aria-pressed="false">1 mm</button><button class="chip" type="button" data-dtgtrim="2" aria-pressed="false">2 mm</button></div>
           <div class="knock"><label class="trim-own"><input type="number" id="dtgTrimNum" min="0" max="5" step="0.05" value="0" aria-label="Trim the edge in, in millimetres"><span>mm</span></label><span id="dtgTrimTxt"></span></div>
           <p class="f-note"><span>For a faint outline around a cut-out photo. Moves the art’s edge in all round, so a leftover light fringe isn’t printed. The millimetres are at print size.</span><span class="more-x" hidden> The fringe is what background removal or a JPG leaves behind: the printer puts white ink under it and it shows as a thin halo. 0.25 mm takes off a thin fringe; 0.5 to 1 mm takes off a wider halo or a rough cut-out edge; 2 mm is a heavy trim. Type your own in the box, up to 5 mm. Anything narrower than twice the trim (thin lines, small lettering, hair) disappears, so check at 1:1. If a halo is still there, check the white underbase choke in the DTG software as well.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-          <p class="f-note"><span>This colour fills the whole print box behind the art, so the file has no see-through parts.</span><span class="more-x" hidden> Your DTG software knocks the shirt colour out when it prints. Nothing is removed here and there is no DTF black-ink limit. Print size, crop, sharpen, smooth, deepen pale colours, brightness and levels all still work.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+          <p class="f-note" id="dtgFillNote"><span>This colour fills the whole print box behind the art, so the file has no see-through parts.</span><span class="more-x" hidden> Your DTG software knocks the shirt colour out when it prints. Nothing is removed here and there is no DTF black-ink limit. Print size, crop, sharpen, smooth, deepen pale colours, brightness and levels all still work.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
       </section>
 
@@ -3094,6 +3097,7 @@ const FLAT_KEYS = {flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmo
 const isFlat = () => st.finish === 'cut' && !!st.flat;
 const isDtg = () => st.finish === 'cut' && !!st.dtg && !st.flat; // DTG: a solid background, nothing removed
 const isAsis = () => st.finish === 'cut' && !!st.asis && !st.flat && !st.dtg; // As it is: nothing made solid, nothing removed
+const dtgClear = () => st.dtgHex === 'clear'; // DTG on a transparent background: nothing filled in behind the art
 const dtgColour = () => /^#[0-9a-f]{6}$/i.test(st.dtgHex || '') ? st.dtgHex : st.shirt;
 const DTG_TRIM_MAX = 5; // mm
 const dtgTrimMm = () => Math.max(0, Math.min(DTG_TRIM_MAX, +st.dtgTrim || 0));
@@ -3229,7 +3233,7 @@ function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255,
 function rgbHex(r, g, b){ return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''); }
 function params(){
   const P = paramsBase();
-  if (isAsis()) Object.assign(P, {raw: true, tone: false, cut: 0, gamma: 1, contrast: 1, drop: 0, solid: 1, hlv: null, rich: false, clean: false, crisp: 0, speck: false, speckT: 0, flat: null, inkBlack: null, backing: null, edge: 0, contract: 0, hard: 0, fade: null});
+  if (isAsis() || (isDtg() && dtgClear())) Object.assign(P, {raw: true, tone: false, cut: 0, gamma: 1, contrast: 1, drop: 0, solid: 1, hlv: null, rich: false, clean: false, crisp: 0, speck: false, speckT: 0, flat: null, inkBlack: null, backing: null, edge: 0, contract: 0, hard: 0, fade: null});
   return P;
 }
 function paramsBase(){
@@ -3500,7 +3504,7 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + dtgColour() + 'e' + dtgTrimMm() : '');
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
 const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin); // the settings a selection limits
@@ -3581,7 +3585,7 @@ function buildSrc(){
   srcCanvas.width = W; srcCanvas.height = H;
   drawArt(srcCtx, W, H);
   if (isDtg() && dtgTrimPx()) dtgEdgeTrim(srcCtx, W, H, dtgTrimPx());
-  if (isDtg()){ srcCtx.save(); srcCtx.globalCompositeOperation = 'destination-over'; srcCtx.fillStyle = dtgColour(); srcCtx.fillRect(0, 0, W, H); srcCtx.restore(); }
+  if (isDtg() && !dtgClear()){ srcCtx.save(); srcCtx.globalCompositeOperation = 'destination-over'; srcCtx.fillStyle = dtgColour(); srcCtx.fillRect(0, 0, W, H); srcCtx.restore(); }
   const data = srcCtx.getImageData(0, 0, W, H);
   srcV++; srcStats = null;
   srcSharp = sharpKey();
@@ -3894,7 +3898,7 @@ $('checkPick').addEventListener('input', e => setCheck(e.target.value));
 $('checkSw').addEventListener('click', e => { const b = e.target.closest('[data-check]'); if (b) setCheck(b.dataset.check); });
 new MutationObserver(syncCheckSw).observe($('viewTray').querySelector('[data-view="white"]'), {attributes: true, attributeFilter: ['aria-pressed']});
 syncCheckSw();
-$('viewTray').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b){ setView(b.dataset.view); if (b.dataset.view !== 'white') moreViews(false); } }); // On a colour keeps the menu open: its colours are in it
+$('viewTray').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b){ const v = b.dataset.view, off = v === st.view && v !== 'shirt'; setView(off ? (v === 'sel' ? viewBeforeSel : 'shirt') : v); if (off || v !== 'white') moreViews(false); } }); // a view that is on switches off again, back to On shirt // On a colour keeps the menu open: its colours are in it
 function moreViews(open){ $('moreViews').hidden = !open; $('moreViewsBtn').setAttribute('aria-expanded', String(open)); }
 function syncMoreViews(){
   const b = $('moreViews').querySelector('[data-view][aria-pressed="true"]');
@@ -4543,7 +4547,7 @@ async function stripMake(x, y){
     const gap = Math.round(4/25.4*DPI), band = Math.round(9/25.4*DPI), tw = tiles[0].width, th = tiles[0].height;
     const o = document.createElement('canvas'); o.width = tw*vals.length + gap*(vals.length - 1); o.height = th + band; const ox = o.getContext('2d');
     const under = isDtg() ? dtgColour() : st.shirt, u = hexRgb(under);
-    if (isDtg()){ ox.fillStyle = under; ox.fillRect(0, 0, o.width, o.height); }
+    if (isDtg() && !dtgClear()){ ox.fillStyle = under; ox.fillRect(0, 0, o.width, o.height); }
     ox.fillStyle = 0.299*u[0] + 0.587*u[1] + 0.114*u[2] < 128 ? '#ffffff' : '#111111';
     ox.font = `700 ${Math.round(4/25.4*DPI)}px Inter, Arial, sans-serif`; ox.textBaseline = 'middle';
     names.forEach((t, i) => { ox.drawImage(tiles[i], i*(tw + gap), 0); ox.fillText(isLpi ? t : `${STRIPS[key]}: ${t}`, i*(tw + gap), th + band/2 + 4, tw); });
@@ -4595,7 +4599,7 @@ function syncLayers(){
   const on = shirtShown(), e = $('shirtEye'); if (!e) return;
   if (e.getAttribute('aria-pressed') !== String(on)){ e.setAttribute('aria-pressed', String(on)); e.setAttribute('aria-label', on ? 'Hide the shirt colour behind the print' : 'Show the shirt colour behind the print'); }
   $('viewTray').classList.toggle('col-on', st.view === 'white' || (st.view === 'split' && [st.paneA, st.paneB].some(k => k === 'white' || k === 'origwhite'))); // the colours show while a view uses them
-  if (st.shirtOff){ if ($('shirtLayerName').textContent !== 'Not chosen') $('shirtLayerName').textContent = 'Not chosen'; $('shirtLayerSw').style.background = 'repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'; for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', 'false'); if ($('shirtLayerList').hidden) $('shirtLayerGo').textContent = 'Choose'; return; }
+  if (st.shirtOff){ if ($('shirtLayerName').textContent !== 'No shirt') $('shirtLayerName').textContent = 'No shirt'; $('shirtLayerSw').style.background = 'repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'; for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', 'false'); if ($('shirtLayerList').hidden) $('shirtLayerGo').textContent = 'Choose'; return; }
   if ($('shirtLayerList').hidden && $('shirtLayerGo').textContent === 'Choose') $('shirtLayerGo').textContent = 'Change';
   const name = (SHIRTS.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0] + (on ? '' : ' · hidden');
   if ($('shirtLayerName').textContent !== name) $('shirtLayerName').textContent = name;
@@ -4819,7 +4823,7 @@ custom.className = 'shirt-btn'; custom.title = 'Choose any colour';
 custom.innerHTML = '<span class="dot" id="shirtDot"></span>Colour picker<input type="color" id="shirtPick" aria-label="Choose any shirt colour">';
 shirtTray.appendChild(custom);
 shirtTray.insertAdjacentHTML('beforeend', '<input class="hex" type="text" id="shirtHex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Shirt colour as a hex code" title="Type a colour code, e.g. #1D2742"><button class="shirt-btn" type="button" id="shirtDrop" hidden title="Click any colour on your screen">Pick from screen</button>');
-shirtTray.insertAdjacentHTML('beforeend', '<button class="shirt-btn" type="button" id="shirtNone" aria-pressed="false" title="Shows the print on clear checks. Nothing is knocked out or faded into the shirt until a colour is picked.">No shirt colour yet</button>');
+shirtTray.querySelector('button.sw').insertAdjacentHTML('beforebegin', '<button class="shirt-btn" type="button" id="shirtNone" aria-pressed="false" title="A blank canvas: the print on clear checks. Nothing is knocked out or faded into the shirt until a colour is picked."><span class="dot none" aria-hidden="true"></span>No shirt</button>');
 $('shirtNone').addEventListener('click', () => shirtNone());
 shirtTray.querySelector('.tg-label').insertAdjacentHTML('afterend', '<span class="shirt-name" id="shirtName" aria-live="polite"></span>');
 function setShirt(hex){ st.shirt = hex.toLowerCase(); shirtPicked(); syncShirt(); remember(); render(); if ((st.look !== 'edges' && !st.knock) || st.blkOn || st.dtg) schedule(); }
@@ -4827,12 +4831,12 @@ $('shirtHex').addEventListener('change', e => { let v = e.target.value.trim(); i
 $('shirtHex').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 if ('EyeDropper' in window){ $('shirtDrop').hidden = false; $('shirtDrop').addEventListener('click', async () => { try { const r = await new window.EyeDropper().open(); if (r && /^#[0-9a-f]{6}$/i.test(r.sRGBHex)) setShirt(r.sRGBHex); } catch(e){} }); }
 function shirtPicked(){ if (!st.shirtOff) return; st.shirtOff = false; noteChange('Shirt colour chosen'); if (art) setTimeout(() => { schedule(); updateChecks(); }, 0); }
-function shirtNone(){ if (st.shirtOff) return; st.shirtOff = true; noteChange('No shirt colour yet'); syncShirt(); remember(); render(); schedule(); updateChecks(); }
+function shirtNone(){ if (st.shirtOff) return; st.shirtOff = true; noteChange('No shirt'); syncShirt(); remember(); render(); schedule(); updateChecks(); }
 function syncShirt(){
   if (st.shirtOff){
     for (const b of shirtTray.querySelectorAll('button.sw')) b.setAttribute('aria-pressed', 'false');
     custom.setAttribute('aria-pressed', 'false'); $('shirtDot').style.background = '';
-    $('shirtDropSw').style.background = ''; $('shirtDropVal').textContent = 'Not chosen'; $('shirtName').textContent = 'Not chosen';
+    $('shirtDropSw').style.background = ''; $('shirtDropVal').textContent = 'No shirt'; $('shirtName').textContent = 'No shirt';
     if (document.activeElement !== $('shirtHex')) $('shirtHex').value = '';
     if ($('shirtNone')) $('shirtNone').setAttribute('aria-pressed', 'true');
     syncKnock(); syncLayers(); return;
@@ -5164,12 +5168,14 @@ function syncDtg(){ // the background colour row, and the Quick start row it rep
   $('dtgField').hidden = !on; $('lookQuickBox').hidden = plain; $('lookFold').hidden = plain; if (plain) $('lookBox').hidden = true; else $('lookBox').hidden = $('lookFold').getAttribute('aria-expanded') !== 'true';
   if (!on) return;
   const own = /^#[0-9a-f]{6}$/i.test(st.dtgHex || '');
-  for (const b of $('dtgChips').querySelectorAll('[data-dtg]')) b.setAttribute('aria-pressed', String(b.dataset.dtg === (own ? st.dtgHex.toLowerCase() : 'shirt')));
+  for (const b of $('dtgChips').querySelectorAll('[data-dtg]')) b.setAttribute('aria-pressed', String(b.dataset.dtg === (own ? st.dtgHex.toLowerCase() : dtgClear() ? 'clear' : 'shirt')));
   { const mm = dtgTrimMm(), px = dtgTrimPx();
     for (const b of $('dtgEdgeChips').querySelectorAll('[data-dtgtrim]')) b.setAttribute('aria-pressed', String(+b.dataset.dtgtrim === mm));
     if (document.activeElement !== $('dtgTrimNum')) $('dtgTrimNum').value = trimTxt(mm);
     $('dtgTrimTxt').textContent = mm ? `${px} dot${px === 1 ? '' : 's'} at print size. Anything narrower than ${trimTxt(mm*2)} mm disappears.` : 'Or type your own, up to 5 mm.'; }
-  $('dtgPick').value = dtgColour(); $('dtgTxt').textContent = own ? `${dtgColour().toUpperCase()} behind the art.` : `The shirt colour (${dtgColour().toUpperCase()}). It follows the Shirt swatches above the art.`;
+  $('dtgPick').value = dtgColour(); $('dtgFillNote').hidden = dtgClear();
+  if (dtgClear()){ $('dtgTxt').textContent = 'Nothing behind the art. Its own soft edges and see-through parts are kept. Or pick a colour.'; return; }
+  $('dtgTxt').textContent = own ? `${dtgColour().toUpperCase()} behind the art.` : `The shirt colour (${dtgColour().toUpperCase()}). It follows the Shirt swatches above the art.`;
 }
 function setDtgHex(v){ noteChange('DTG background'); st.dtgHex = v; syncDtg(); syncSums(); remember(); schedule(); updateChecks(); }
 $('dtgChips').addEventListener('click', e => { const b = e.target.closest('[data-dtg]'); if (b) setDtgHex(b.dataset.dtg); });
@@ -5874,7 +5880,8 @@ function updateChecks(){
   if (isAsis()) rows.push(['info', '◇', 'As it is: nothing made solid or removed', 'The art keeps its own colours, soft edges and see-through parts. Size, crop, sharpen, brightness and levels, background removal, colour parts and touch-ups still work. The Edge tools, speck clean-up and the DTF black-ink limit are off in this style. For DTF film with no haze, choose Clean cut or Halftone.']);
   if (art && art.pad && art.padN) rows.push(['info', '◠', art.padN === 1 ? 'A cut-off curve was rounded again' : `${art.padN} cut-off curves were rounded again`, 'This file came trimmed tight to its pixels, so a curve that touched the edge had lost its soft edge row and would have printed with a short flat spot. The missing row was put back, and the print is a pixel or two bigger on that side.']);
   if (isDtg() && dtgTrimMm()) rows.push(['info', '◱', `DTG edge trimmed in ${trimTxt(dtgTrimMm())} mm`, `The outer ${trimTxt(dtgTrimMm())} mm of the art is cleared all round before the background colour goes in, so a light fringe left by background removal is not printed as a faint outline. Anything narrower than ${trimTxt(dtgTrimMm()*2)} mm (thin lines, small lettering) disappears: check at 1:1.`]);
-  if (isDtg()) rows.push(['info', '▣', `DTG: solid ${dtgColour().toUpperCase()} background`, 'The whole print box is filled behind the art, nothing is removed, and the DTF black-ink limit is off. Your DTG software knocks the shirt colour out.']);
+  if (isDtg() && dtgClear()) rows.push(['info', '▣', 'DTG: transparent background', 'Nothing is filled in behind the art and nothing is removed: it keeps its own soft edges and see-through parts. The DTF black-ink limit is off.']);
+  else if (isDtg()) rows.push(['info', '▣', `DTG: solid ${dtgColour().toUpperCase()} background`, 'The whole print box is filled behind the art, nothing is removed, and the DTF black-ink limit is off. Your DTG software knocks the shirt colour out.']);
   if (blkOnNow()) rows.push(['info', '◐', `DTF black ink allowed for (${blkHex().toUpperCase()})`, blkActs() && st.ink !== 'one'
     ? 'On this tee, colours darker than the ink can print got fewer dots, so the tee’s black does the darkest parts. The views show ink no darker than this grey.'
     : 'The views show black ink as the grey it prints. The tee is lighter than that grey, so the dots are unchanged.']);
@@ -7562,7 +7569,7 @@ var checkWarns = 0; // var: updateChecks can run before this line
 const SUMS = { // short, so a title stays on one line
   historyGroup: () => steps.length > 1 ? `${steps.length - 1} change${steps.length === 2 ? '' : 's'}` : 'Undo, go back',
   presetGroup: () => { const c = chosen(); return c ? c.p.name : 'Starters, saved'; },
-  routeGroup: () => isAsis() ? 'As it is · nothing changed' : isDtg() ? 'DTG · solid background' : isFlat() ? 'Trace prep · flat colours' : `${st.finish === 'cut' ? 'Clean cut' : 'Halftone'} · ${lookName()}`,
+  routeGroup: () => isAsis() ? 'As it is · nothing changed' : isDtg() ? (dtgClear() ? 'DTG · transparent background' : 'DTG · solid background') : isFlat() ? 'Trace prep · flat colours' : `${st.finish === 'cut' ? 'Clean cut' : 'Halftone'} · ${lookName()}`,
   cropGroup: () => !art || (art.w === art.fullW && art.h === art.fullH) ? 'Whole file' : `${art.w} × ${art.h} px`,
   sizeGroup: () => art ? `${toMm(st.widthCm)} × ${toMm(st.widthCm*art.h/art.w)} mm` : '',
   finishGroup: () => isFlat() ? (lastFlat ? (n => `${n} colour${n === 1 ? '' : 's'}`)(lastFlat.pal.filter(c => !c[4] && !c[8]).length) : 'Flat colours') : st.finish === 'cut' ? `Solid from ${st.cut}%` : `${st.lpi} lpi · ${st.angle}° · ${st.shape}`,
@@ -7818,12 +7825,12 @@ const TIPS = [
   ['#back', 'How wide the shirt-colour edge is. 2–4 px (0.2–0.3 mm) suits most fine detail.'], ['#backPick', 'Choose the edge colour by hand, if the shirt colour isn’t quite right.'],
   ['#hardOn', 'Make soft, see-through pixels solid or removed before the dots are made, like a Threshold action.'],
   ['[data-view="shirt"]', 'The print on the shirt colour.'],
-  ['[data-view="clear"]', 'The print on transparent checks: the checks are clear film. Press T to flick to it.'],
+  ['[data-view="clear"]', 'The print on transparent checks: the checks are clear film. Click again, or press T, to go back.'],
   ['[data-view="white"]', 'The print over a solid white fill, like a white layer behind it in Photoshop, to see exactly what prints. The shirt colour and knock-out stay as they are.'],
-  ['[data-view="base"]', 'White shows where ink (with its white base) prints. Black is clear film.'],
-  ['[data-view="map"]', 'White prints solid, pink turns into dots, grey is removed.'],
+  ['[data-view="base"]', 'White shows where ink (with its white base) prints. Black is clear film. Click again to go back.'],
+  ['[data-view="map"]', 'White prints solid, pink turns into dots, grey is removed. Click again to go back.'],
   ['[data-view="sel"]', 'What the active part covers: white is selected, grey is partly selected.'],
-  ['[data-view="split"]', 'Two views side by side. They zoom and move together. Hold T for both on transparent checks.'],
+  ['[data-view="split"]', 'Two views side by side. They zoom and move together. Click again to go back to one view. Hold T for both on transparent checks.'],
   ['[data-zoom="fit"]', 'Fit the whole print on screen (0 key).'],
   ['[data-zoom="life"]', 'The print at its real size on this screen, once set up with a bank card.'],
   ['[data-zoom="1"]', 'One file pixel per screen pixel: the true dot shapes.'],
@@ -9014,7 +9021,7 @@ function geCheck(changes){ // only real settings, of the right kind
     const hex = typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
     if (kind === 'hex?'){ if (v !== null && !hex) geFail(`“${k}” takes a colour like #1a2b3c, or null.`); out[k] = v === null ? null : v.toLowerCase(); }
     else if (kind === 'hex'){ if (!hex) geFail(`“${k}” takes a colour like #1a2b3c.`); out[k] = v.toLowerCase(); }
-    else if (kind === 'shirtOrHex'){ if (v !== 'shirt' && !hex) geFail(`“${k}” takes "shirt" or a colour like #1a2b3c.`); out[k] = v.toLowerCase(); }
+    else if (kind === 'shirtOrHex'){ if (v !== 'shirt' && v !== 'clear' && !hex) geFail(`“${k}” takes "shirt", "clear" or a colour like #1a2b3c.`); out[k] = v.toLowerCase(); }
     else if (GE_WORDS[k]){ if (!GE_WORDS[k].includes(v)) geFail(`“${k}” takes one of: ${GE_WORDS[k].join(', ')}.`); out[k] = v; }
     else if (kind === 'text' || kind === 'string'){ if (typeof v !== 'string') geFail(`“${k}” takes text.`); out[k] = cleanStr(v).slice(0, 200); }
     else if (kind === 'number'){ if (typeof v !== 'number' || !isFinite(v)) geFail(`“${k}” takes a number.`);
