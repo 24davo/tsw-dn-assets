@@ -724,7 +724,9 @@ body:has(#toast:not([hidden])) .batch-bar2{bottom:calc(76px + env(safe-area-inse
 .tdrop-btn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tdrop-btn .car{width:6px;height:6px;margin:0 2px 3px 2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
 .tdrop-btn[aria-expanded="true"]{border-color:var(--ink)}
-.tdrop-btn.has{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tdrop-btn.has,.bar-btn.has{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bar-btn{display:inline-flex;align-items:center;gap:8px}
+.bar-btn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tdrop-val{font-weight:800}
 .tdrop-val:empty{display:none}
 .tdrop-sw{width:16px;height:16px;border-radius:2px;border:1px solid rgba(128,128,128,.7)}
@@ -1096,9 +1098,9 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="tabs-actions" id="tabsActions" hidden><button class="link" type="button" id="allApplyBtn">Copy settings to all</button><button class="link" type="button" id="allSaveBtn">Save all</button></div>
       </div>
       <div class="stage-bar">
-        <div class="tdrop" data-tdrop="crop"><button class="chip tdrop-btn" type="button" id="cropDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="Trim to the art, draw a crop, straighten art that sits at an angle, or go back to the whole file."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg><span>Crop</span><b class="tdrop-val" id="cropDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
+        <button class="chip bar-btn" type="button" id="cropTrim" data-tip="Cuts the empty space off around the art, so the print size measures the art itself. Outlined in pink while there is space to trim."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 1.500h13v13h-13z" stroke-dasharray="2 2"/><path d="M5 5h6v6H5z"/></svg><span>Trim to art</span></button>
+        <div class="tdrop" data-tdrop="crop"><button class="chip tdrop-btn" type="button" id="cropDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="Draw a crop, straighten art that sits at an angle, or go back to the whole file."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg><span>Crop</span><b class="tdrop-val" id="cropDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
         <div class="tgroup" role="group" aria-label="Crop" id="cropTray"><span class="tg-label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg>Crop</span>
-          <button class="chip" type="button" id="cropTrim" data-tip="Cuts the empty space off around the art, so the print size measures the art itself.">Trim to the art</button>
           <button class="chip" type="button" id="cropDraw" aria-pressed="false" data-tip="Drag a box on the art to keep just that part, for example to cut off unwanted marks at the edge.">Draw a crop</button>
           <button class="chip" type="button" id="cropTurn" aria-pressed="false" data-tip="For art saved at a slight angle, like a sleeve mockup: turn it until it sits level. Quarter turns too. To undo a turn, come back here and choose 0°.">Straighten</button>
           <button class="chip" type="button" id="cropReset" hidden data-tip="Back to the whole file.">Reset crop</button>
@@ -3350,7 +3352,7 @@ function syncSizeAsk(){
   if (!art) return;
   const guess = art.sizeFrom === 'guess', c = art.crop, whole = c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH;
   $('sizeAsk').hidden = !guess;
-  $('sizeTrim').hidden = !(art.trim && whole);
+  $('sizeTrim').hidden = !(art.trim && whole); $('cropTrim').classList.toggle('has', !!(art.trim && whole));
   const b = $('fileSize');
   if (b){ b.classList.toggle('ask', guess); b.dataset.tip = guess ? 'No size is saved in this file. Click to choose the print width.' : 'The print size. Click to change it.'; }
 }
@@ -4118,7 +4120,7 @@ function endTurn(apply){
   if (!turning) return;
   const d = turnDeg(), from = turning.from; turning = null;
   $('cropTurn').setAttribute('aria-pressed', 'false'); $('turnBar').hidden = true; stage.classList.remove('cropping', 'turning');
-  if (apply && art && d !== from && setRot(d)) toast(d === 0 ? 'Back to how the file opened.' : Math.abs(d % 90) < 1e-9 ? `${turnWords(d)}.` : `${turnWords(d)}. Trim to the art, in Crop, cuts off the new empty corners.`);
+  if (apply && art && d !== from && setRot(d)) toast(d === 0 ? 'Back to how the file opened.' : Math.abs(d % 90) < 1e-9 ? `${turnWords(d)}.` : `${turnWords(d)}. Trim to art, above the art, cuts off the new empty corners.`);
   else { render(); drawBrush(); }
   syncDrops();
 }
