@@ -8086,7 +8086,7 @@ async function batchAdd(g, list){ // list: {file, name, note, key, widthMm}; ans
   }
   if (g.scaleFrom !== 'user' && g.items.length){ // the Workboard's width: the widest file prints that wide; or the first file that came with a width
     const first = g.items.find(it => it.mm > 0);
-    if (g.widthMm > 0){ g.scale = g.widthMm/10/batchWidest(g); g.scaleFrom = 'board'; }
+    if (g.widthMm > 0){ g.scale = g.widthMm/10/Math.max(...g.items.map(it => it.w)); g.scaleFrom = 'board'; } // against the whole file, not the trimmed art: the board's width is the whole file's
     else if (first){ g.scale = first.mm/10/first.w; g.scaleFrom = 'board'; }
   }
   if (out.count) batchAutoStart(g);
