@@ -8044,7 +8044,7 @@ function batchJoin(){ // every ticked group that isn't locked becomes one group,
   return {ng, n: gs.length, set};
 }
 function batchGroup(name, note, order, orderNote){
-  const g = {id: ++batchSeq, name: String(name || `Group ${batchGroups.length + 1}`).slice(0, 60), note: String(note || '').slice(0, 80), order: String(order || '').slice(0, 40), orderNote: String(orderNote || '').slice(0, 80), on: true, preset: null, items: [], snap: null, scale: 0, scaleFrom: '', desc: '', widthMm: 0, locked: false, open: false, fit: 's', fitMm: 0, trim: false, quick: ''};
+  const g = {id: ++batchSeq, name: String(name || `Group ${batchGroups.length + 1}`).slice(0, 60), note: String(note || '').slice(0, 80), order: String(order || '').slice(0, 40), orderNote: String(orderNote || '').slice(0, 80), on: true, preset: null, items: [], snap: null, scale: 0, scaleFrom: '', desc: '', widthMm: 0, locked: false, open: false, fit: 's', fitMm: 0, trim: true, quick: ''}; // new groups trim each file to its art (owner, 1 Dec)
   batchGroups.push(g); return g;
 }
 const needN = v => { v = Math.round(+v); return v > 0 && v < 100000 ? v : 0; };
@@ -8383,7 +8383,7 @@ function renderBatch(){
       <div class="bg-quick"><span>Print size</span>
         <select data-fit aria-label="How the group ${esc(g.name)} is sized" data-tip="One scale: the widest file prints at the size here and the others follow, so letters are the same height on every file. Same width or same height: every file is made that wide or that tall."><option value="s"${g.fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${g.fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${g.fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
         <label class="bg-w"><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm"${g.items.length ? '' : ' disabled'}> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>
-        <label class="bg-trim" data-tip="Cuts the empty space off around each file’s art first, so the size is the art’s own. Best for names and logos."><input type="checkbox" data-trim ${g.trim ? 'checked' : ''}> Trim each file to its art</label></div>
+        <label class="bg-trim" data-tip="Cuts the empty space off around each file’s art first, so the size is the art’s own. On for new groups. Untick it to keep each file whole, for example a design that is meant to print with its plain background."><input type="checkbox" data-trim ${g.trim ? 'checked' : ''}> Trim each file to its art</label></div>
       ${grid}</section>`;
   };
   const orders = batchOrderList();
