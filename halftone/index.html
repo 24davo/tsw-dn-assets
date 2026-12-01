@@ -1281,6 +1281,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="lv-sub">Background colour</div>
           <div class="chips" id="dtgChips" role="group" aria-label="Background colour"><button class="chip" type="button" data-dtg="shirt">The shirt colour</button><button class="chip" type="button" data-dtg="#000000">Black</button><button class="chip" type="button" data-dtg="#ffffff">White</button><button class="chip" type="button" data-dtg="clear" data-tip="No background: the file is the art on clear, with its own soft edges kept.">Transparent</button></div>
           <div class="knock"><span class="colorbox" id="dtgPickBox"><input type="color" id="dtgPick" value="#111111" aria-label="Background colour for DTG"></span><span id="dtgTxt"></span></div>
+          <div class="knock" id="dtgBgRow" hidden><button class="chip" type="button" id="dtgBgBtn" aria-pressed="false" data-tip="Clears a plain background around the art (a JPG’s white, a screenshot’s colour), only where it joins the outside edge. The same as Remove the background in Fine-tune.">Remove the art’s background</button><span id="dtgBgTxt"></span></div>
           <div class="lv-sub">Trim the edge in</div>
           <div class="chips" id="dtgEdgeChips" role="group" aria-label="Trim the edge in"><button class="chip" type="button" data-dtgtrim="0" aria-pressed="true">Off</button><button class="chip" type="button" data-dtgtrim="0.25" aria-pressed="false">0.25 mm</button><button class="chip" type="button" data-dtgtrim="0.5" aria-pressed="false">0.5 mm</button><button class="chip" type="button" data-dtgtrim="1" aria-pressed="false">1 mm</button><button class="chip" type="button" data-dtgtrim="2" aria-pressed="false">2 mm</button></div>
           <div class="knock"><label class="trim-own"><input type="number" id="dtgTrimNum" min="0" max="5" step="0.05" value="0" aria-label="Trim the edge in, in millimetres"><span>mm</span></label><span id="dtgTrimTxt"></span></div>
@@ -3098,6 +3099,7 @@ const isFlat = () => st.finish === 'cut' && !!st.flat;
 const isDtg = () => st.finish === 'cut' && !!st.dtg && !st.flat; // DTG: a solid background, nothing removed
 const isAsis = () => st.finish === 'cut' && !!st.asis && !st.flat && !st.dtg; // As it is: nothing made solid, nothing removed
 const dtgClear = () => st.dtgHex === 'clear'; // DTG on a transparent background: nothing filled in behind the art
+const dtgBgCut = () => isDtg() && dtgClear() && !!st.bgOn; // DTG on transparent with the art's own background removed
 const dtgColour = () => /^#[0-9a-f]{6}$/i.test(st.dtgHex || '') ? st.dtgHex : st.shirt;
 const DTG_TRIM_MAX = 5; // mm
 const dtgTrimMm = () => Math.max(0, Math.min(DTG_TRIM_MAX, +st.dtgTrim || 0));
@@ -3234,6 +3236,7 @@ function rgbHex(r, g, b){ return '#' + [r, g, b].map(v => v.toString(16).padStar
 function params(){
   const P = paramsBase();
   if (isAsis() || (isDtg() && dtgClear())) Object.assign(P, {raw: true, tone: false, cut: 0, gamma: 1, contrast: 1, drop: 0, solid: 1, hlv: null, rich: false, clean: false, crisp: 0, speck: false, speckT: 0, flat: null, inkBlack: null, backing: null, edge: 0, contract: 0, hard: 0, fade: null});
+  if (dtgBgCut()) P.contract = dtgTrimPx(); // the DTG trim, taken off the cut-out edge
   return P;
 }
 function paramsBase(){
@@ -3246,7 +3249,7 @@ function paramsBase(){
           hlv: st.finish === 'cut' || hlvIdentity() ? null : {b: st.hb/100, g: st.hg, w: st.hw/100, ob: st.hob/100, ow: st.how/100},
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
-          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt)} : null, bg: st.bgOn && !isDtg() ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
+          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt)} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
           fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null};
 }
 /* A part's area: brush strokes and boxes in the file's own pixels, drawn onto a small mask (up to 1400 px wide, over the
@@ -3504,7 +3507,7 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() : '');
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
 const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin); // the settings a selection limits
@@ -3584,7 +3587,7 @@ function buildSrc(){
   const W = outW(), H = outH();
   srcCanvas.width = W; srcCanvas.height = H;
   drawArt(srcCtx, W, H);
-  if (isDtg() && dtgTrimPx()) dtgEdgeTrim(srcCtx, W, H, dtgTrimPx());
+  if (isDtg() && dtgTrimPx() && !dtgBgCut()) dtgEdgeTrim(srcCtx, W, H, dtgTrimPx()); // with the background removed, the engine trims after the removal
   if (isDtg() && !dtgClear()){ srcCtx.save(); srcCtx.globalCompositeOperation = 'destination-over'; srcCtx.fillStyle = dtgColour(); srcCtx.fillRect(0, 0, W, H); srcCtx.restore(); }
   const data = srcCtx.getImageData(0, 0, W, H);
   srcV++; srcStats = null;
@@ -4899,6 +4902,7 @@ $('thruShow').addEventListener('click', () => { st.paneA = 'origbase'; st.paneB 
 let bgFound = null; // [r, g, b] found on the edge, 'none' when the edge is clear already, null before a run
 function syncBg(){
   $('bgOn').checked = !!st.bgOn; $('bgBody').hidden = !st.bgOn;
+  if (isDtg() && $('dtgBgBtn')) setTimeout(syncDtg, 0);
   if (!st.bgOn) return;
   const found = Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : null, hex = st.bgHex || found;
   $('bgSwatch').style.background = hex || 'transparent';
@@ -5173,7 +5177,9 @@ function syncDtg(){ // the background colour row, and the Quick start row it rep
     for (const b of $('dtgEdgeChips').querySelectorAll('[data-dtgtrim]')) b.setAttribute('aria-pressed', String(+b.dataset.dtgtrim === mm));
     if (document.activeElement !== $('dtgTrimNum')) $('dtgTrimNum').value = trimTxt(mm);
     $('dtgTrimTxt').textContent = mm ? `${px} dot${px === 1 ? '' : 's'} at print size. Anything narrower than ${trimTxt(mm*2)} mm disappears.` : 'Or type your own, up to 5 mm.'; }
-  $('dtgPick').value = dtgColour(); $('dtgFillNote').hidden = dtgClear();
+  $('dtgPick').value = dtgColour(); $('dtgFillNote').hidden = dtgClear(); $('dtgBgRow').hidden = !dtgClear();
+  $('dtgBgBtn').setAttribute('aria-pressed', String(!!st.bgOn));
+  $('dtgBgTxt').textContent = !st.bgOn ? 'For art on a plain white or coloured background.' : st.bgHex ? `Removing ${st.bgHex.toUpperCase()}.` : bgFound === 'none' ? 'The edge is clear already: nothing to remove.' : Array.isArray(bgFound) ? `Removing ${rgbHex(bgFound[0], bgFound[1], bgFound[2]).toUpperCase()}, found on the edge. More in Fine-tune, Background.` : 'Looking at the edge…';
   if (dtgClear()){ $('dtgTxt').textContent = 'Nothing behind the art. Its own soft edges and see-through parts are kept. Or pick a colour.'; return; }
   $('dtgTxt').textContent = own ? `${dtgColour().toUpperCase()} behind the art.` : `The shirt colour (${dtgColour().toUpperCase()}). It follows the Shirt swatches above the art.`;
 }
@@ -5185,6 +5191,7 @@ $('dtgEdgeChips').addEventListener('click', e => { const b = e.target.closest('[
 $('dtgTrimNum').addEventListener('change', e => { setDtgTrim(e.target.value); e.target.value = trimTxt(dtgTrimMm()); });
 $('dtgTrimNum').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
 $('dtgPick').addEventListener('input', e => setDtgHex(e.target.value));
+$('dtgBgBtn').addEventListener('click', () => $('bgOn').click());
 /* ---------- Trace prep: flat colours ---------- */
 var lastFlat = null; // the colours the engine found: [r, g, b, share of the ink, left out]
 const TRACE_BGS = ['#00ff00', '#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#0000ff', '#ff8000', '#808080', '#000000', '#ffffff'];
