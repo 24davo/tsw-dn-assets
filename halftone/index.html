@@ -1098,7 +1098,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="tabs-actions" id="tabsActions" hidden><button class="link" type="button" id="allApplyBtn">Copy settings to all</button><button class="link" type="button" id="allSaveBtn">Save all</button></div>
       </div>
       <div class="stage-bar">
-        <button class="chip bar-btn" type="button" id="cropTrim" data-tip="Cuts the empty space off around the art, so the print size measures the art itself. Outlined in pink while there is space to trim."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 1.500h13v13h-13z" stroke-dasharray="2 2"/><path d="M5 5h6v6H5z"/></svg><span>Trim to art</span></button>
+        <button class="chip bar-btn" type="button" id="cropTrim" aria-pressed="false" data-tip="New files are trimmed as they open: the empty space around the art is cut off, so the print size measures the art itself. Click to put the space back, and again to trim."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 1.500h13v13h-13z" stroke-dasharray="2 2"/><path d="M5 5h6v6H5z"/></svg><span>Trim to art</span></button>
         <div class="tdrop" data-tdrop="crop"><button class="chip tdrop-btn" type="button" id="cropDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="Draw a crop, straighten art that sits at an angle, or go back to the whole file."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg><span>Crop</span><b class="tdrop-val" id="cropDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
         <div class="tgroup" role="group" aria-label="Crop" id="cropTray"><span class="tg-label"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg>Crop</span>
           <button class="chip" type="button" id="cropDraw" aria-pressed="false" data-tip="Drag a box on the art to keep just that part, for example to cut off unwanted marks at the edge.">Draw a crop</button>
@@ -3352,7 +3352,7 @@ function syncSizeAsk(){
   if (!art) return;
   const guess = art.sizeFrom === 'guess', c = art.crop, whole = c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH;
   $('sizeAsk').hidden = !guess;
-  $('sizeTrim').hidden = !(art.trim && whole); $('cropTrim').classList.toggle('has', !!(art.trim && whole));
+  $('sizeTrim').hidden = !(art.trim && whole); { const on = trimIsOn(), t = $('cropTrim'); t.setAttribute('aria-pressed', String(on)); const sp = t.querySelector('span'), txt = on ? 'Trimmed to art' : 'Trim to art'; if (sp.textContent !== txt) sp.textContent = txt; $('cropReset').hidden = whole || on; syncDrops(); }
   const b = $('fileSize');
   if (b){ b.classList.toggle('ask', guess); b.dataset.tip = guess ? 'No size is saved in this file. Click to choose the print width.' : 'The print size. Click to change it.'; }
 }
@@ -3964,6 +3964,11 @@ function findTrim(A = art){ // the art's own edges: clear margins, or margins th
   const X1 = Math.min(A.fullW, Math.ceil((x1 + 2)/F)), Y1 = Math.min(A.fullH, Math.ceil((y1 + 2)/F));
   return {x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0, byColour: !clear};
 }
+function trimIsOn(){ // the crop is exactly the art's own edges
+  if (!art || !art.trimBox) return false; const c = art.crop, t = art.trimBox;
+  return c.x === t.x && c.y === t.y && c.w === t.w && c.h === t.h && !(t.x === 0 && t.y === 0 && t.w >= art.fullW && t.h >= art.fullH);
+}
+function trimOff(){ if (!art) return; if (cropping) endCrop(false); if (turning) endTurn(false); noteChange('Trim off: the whole file'); setCrop({x: 0, y: 0, w: art.fullW, h: art.fullH}); toast('The whole file is back, empty space and all.'); }
 function trimToArt(keepWidth){ // keepWidth: a print width already chosen stays, so the art fills it; otherwise the print keeps its scale
   if (!art) return;
   const t = findTrim();
@@ -3975,7 +3980,7 @@ function trimToArt(keepWidth){ // keepWidth: a print width already chosen stays,
   if (keepWidth){ setWidth(w, true); buildSrcSoon(); updateChecks(); }
   toast(t.byColour ? 'Trimmed the plain background around the art.' : 'Trimmed the clear margin around the art.');
 }
-$('cropTrim').addEventListener('click', () => trimToArt(false));
+$('cropTrim').addEventListener('click', () => trimIsOn() ? trimOff() : trimToArt(false));
 $('sizeTrimBtn').addEventListener('click', () => trimToArt(!!art && art.sizeFrom === 'user'));
 $('cropReset').addEventListener('click', () => { if (!art) return; if (cropping) endCrop(false); if (turning) endTurn(false); noteChange('Reset crop'); setCrop({x: 0, y: 0, w: art.fullW, h: art.fullH}); });
 $('cropDraw').addEventListener('click', () => cropping ? endCrop(false) : startCrop());
@@ -5847,6 +5852,7 @@ function koMeasure(){
 function updateChecks(){
   if (!art) return;
   const rows = [];
+  if (trimIsOn()) rows.push(['info', '◱', 'Trimmed to the art', 'The empty space around the art is cut off, so the print size measures the art itself. “Trimmed to art”, above the art, puts the space back.']);
   if (art.sizeFrom === 'guess') rows.push(['warn', '!', 'Print size not chosen', `No size is saved in this file, so it opened at ${toMm(st.widthCm)} mm wide. Choose the print width in step 1.`]);
   if (st.shirtOff) rows.push(knockLook(st.look) && !st.knock && !isAsis() ? ['warn', '!', 'Shirt colour not chosen', `“${lookName()}” needs the shirt colour. Until you pick it (Shirt, above Print size), nothing is knocked out or faded into the shirt.`] : ['info', '◧', 'Shirt colour not chosen', 'The print is shown on clear film. Pick the shirt colour when you know it: Shirt, above Print size.']);
   if (overPrint()) rows.push(['warn', '!', 'Bigger than the largest print', `${toMm(st.widthCm).toLocaleString()} × ${toMm(st.widthCm*art.h/art.w).toLocaleString()} mm. Fine for editing or a sheet. For a garment print, use “Fit inside 400 × 500 mm” in Print size.`]);
@@ -5929,8 +5935,15 @@ function analyseArt(a){
     else if (e >= 4.8){ a.q.scale = Math.round(e/1.4*10)/10; a.q.kind = 'soft'; } // soft photos reach 3 to 4.5 on their own
   } catch(err){}
   a.q.done = true;
-  try { const t = findTrim(a); a.trim = t && (t.w < a.fullW*0.92 || t.h < a.fullH*0.92) ? t : null; } catch(err){ a.trim = null; } // margins worth trimming
+  try { const t = findTrim(a); a.trimBox = t || null; a.trim = t && (t.w < a.fullW*0.92 || t.h < a.fullH*0.92) ? t : null; } catch(err){ a.trim = null; a.trimBox = null; } // margins worth trimming
   if (art !== a) return;
+  if (a.trim && !a.trim.byColour && !a.quiet && !a.isSample && !a.rot && !(cur && cur.batch) && !cropping && !turning && !batchBusy){ // a new file with clear space round the art is trimmed as it opens (a plain-colour surround may be part of the design: that stays the button's job)
+    const c = a.crop;
+    if (c.x === 0 && c.y === 0 && c.w === a.fullW && c.h === a.fullH){
+      setCrop({x: a.trim.x, y: a.trim.y, w: a.trim.w, h: a.trim.h}); resetSteps(`Opened ${a.name}, trimmed to the art`); persistSoon();
+      setTimeout(() => { if (art === a && trimIsOn()) toast('Trimmed the empty space around the art. “Trimmed to art”, above the art, puts it back.'); }, 1500);
+    }
+  }
   syncQuality(); syncSizeAsk(); updateChecks();
   if (a.quiet) return; // reopened after a refresh: it was said the first time
   if (a.q.kind) toast(`This file looks already enlarged ${a.q.scale}×: its real detail is about ${Math.round(a.w/a.q.scale).toLocaleString()} px wide. Details in Print size.`);
