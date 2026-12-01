@@ -1311,6 +1311,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <input type="text" id="labelFull" maxlength="160" aria-label="Full info label words" autocomplete="off" spellcheck="false">
             <p class="f-note" id="labelNote"></p>
           </div>
+          <p class="f-note" id="labelDtg" hidden>No label on DTG saves: the print goes straight on the garment, so there is nothing to cut off. The label is back for other print styles.</p>
         </div>
       </section>
 
@@ -5158,6 +5159,7 @@ $('dtgHintX').addEventListener('click', () => { if (art) art.dtgHintOff = true; 
 $('dtgHintBtn').addEventListener('click', () => { const b = $('finishChips').querySelector('[data-finish="dtg"]'); if (b) b.click(); $('dtgHint').hidden = true; });
 function syncDtg(){ // the background colour row, and the Quick start row it replaces
   const on = isDtg(); if (!$('dtgField')) return;
+  if ($('labelDtg')) syncLabel();
   const plain = on || isAsis(); // these two styles have no Quick starts to choose from
   $('dtgField').hidden = !on; $('lookQuickBox').hidden = plain; $('lookFold').hidden = plain; if (plain) $('lookBox').hidden = true; else $('lookBox').hidden = $('lookFold').getAttribute('aria-expanded') !== 'true';
   if (!on) return;
@@ -6747,14 +6749,14 @@ function labelAuto(kind){ // made from what is already known about the design
   return [note, base, `${hasRoom() ? pxToMm(printPxW()) : toMm(st.widthCm)} mm wide`].filter(Boolean).join(' · ');
 }
 function labelText(){
-  if (labelPref.mode === 'off') return '';
+  if (labelPref.mode === 'off' || isDtg()) return ''; // DTG: no label, the print goes straight on the garment and nobody cuts it off
   const t = (labelPref.mode === 'simple' ? $('labelShort').value : $('labelFull').value).replace(/\s+/g, ' ').trim();
   return t || labelAuto(labelPref.mode);
 }
 function syncLabel(){
   $('labelMode').value = $('batchLabelMode').value = labelPref.mode; $('labelCol').value = labelPref.col;
-  const on = labelPref.mode !== 'off';
-  $('labelBox').hidden = !on; $('labelCol').hidden = !on;
+  const dtg = isDtg() && labelPref.mode !== 'off', on = labelPref.mode !== 'off' && !dtg;
+  $('labelBox').hidden = !on; $('labelCol').hidden = !on; $('labelDtg').hidden = !dtg;
   $('labelShort').hidden = labelPref.mode !== 'simple'; $('labelFull').hidden = labelPref.mode !== 'full';
   if (!on || !art) return;
   $('labelShort').placeholder = labelAuto('simple'); $('labelFull').placeholder = labelAuto('full');
