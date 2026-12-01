@@ -7897,7 +7897,9 @@ const round1 = v => Math.round(v*10)/10;
 const batchOwnFixed = it => !!(it.own && it.own.sized);
 const batchBigIt = (g, it) => !batchOwnFixed(it) && batchTooBig(g, it);
 const batchItReady = (g, it) => (it.own ? it.own.sized || batchSized(g) : !!(g.snap && batchSized(g))) && !batchBigIt(g, it);
-const batchPic = it => (it.own && it.own.thumb) || it.thumb;
+const batchLookKey = g => { const t = JSON.stringify([g.snap, g.fit, g.fitMm, g.scale, g.trim]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h*33 ^ t.charCodeAt(i)) >>> 0; return t.length + ':' + h; }; // the set-up a result picture was worked out with
+const batchLookOk = (it, g) => !!(g && g.snap && it.look && it.look.thumb && it.look.key === batchLookKey(g));
+const batchPic = (it, g) => (it.own && it.own.thumb) || (batchLookOk(it, g) ? it.look.thumb : '') || it.thumb;
 function batchSizeTxt(g, it){
   if (batchOwnFixed(it)){ const q = it.own.snap; return `${toMm(q.w)} × ${toMm(q.w*q.crop.h/q.crop.w)} mm`; }
   const b = batchBox(g, it); if (!batchSized(g)) return `${b.w} × ${b.h} px`;
@@ -8303,7 +8305,7 @@ function renderBatch(){
     const grid = L && !g.open ? '' : `<div class="bg-grid">${g.items.map(it => {
         const big = batchBigIt(g, it);
         return `<div class="bitem${it.on ? ' on' : ''}${it.own ? ' own' : ''}${big ? ' big' : ''}${batchLand.has(it.key) ? ' land' : ''}" data-k="${esc(it.key)}"${L ? '' : ' draggable="true"'}>
-          <div class="bi-pic"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the group’s set-up, to check it or change the set-up.'}"`}>${batchPic(it) ? `<img src="${batchPic(it)}" alt="" draggable="false">` : ''}</div>
+          <div class="bi-pic"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the group’s set-up, to check it or change the set-up.'}"`}>${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="" draggable="false">` : ''}</div>
           <input class="bi-tick" type="checkbox" ${it.on ? 'checked' : ''}${L ? ' disabled' : ''} aria-label="Include ${esc(it.name)}">
           ${L ? '' : `<button class="bi-x" type="button" data-act="drop" aria-label="Remove ${esc(it.name)}">×</button>`}
           <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the group. The group’s set-up does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the group’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the group’s set-up.">Back to group</button>'}</div>` : ''}
@@ -8316,7 +8318,7 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the group’s set-up, to check it or change the set-up.'}"`} title="${esc(it.name)}">${batchPic(it) ? `<img src="${batchPic(it)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the group’s set-up, to check it or change the set-up.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
         <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${allSaved ? ' · <span class="bt-ok">✓ saved</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the group is made this wide.' : 'Every file in the group is made this tall.'} Details has the other ways to size a group."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the group ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
@@ -8563,7 +8565,7 @@ async function batchOwnSave(){ // v139: the design on screen becomes this file's
   const sized = !!(it.own && it.own.sized) || !!art.rot || JSON.stringify(art.crop) !== b.crop0 || Math.abs(st.widthCm - (b.w0 || 0)) > 0.005;
   batchMark(`the own edit of ${it.name}`);
   it.own = {snap: src, strokes: art.strokes.slice(0, art.strokesN).map(k => ({...k})), strokesN: art.strokesN, rot: art.rot || 0, srcW: art.srcW || 0, srcH: art.srcH || 0, sized, thumb,
-    desc: (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + (isAsis() ? 'As it is' : lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`))};
+    desc: (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + (isDtg() ? 'DTG' : isAsis() ? 'As it is' : lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`))};
   it.saved = false;
   batchKeepSoon(); batchLeaveTab();
   toast(`${it.name} has its own edit. It stays in “${g.name}” and saves with it.`);
@@ -8580,9 +8582,10 @@ function batchNoteApply(one){
   if (!full) g.trim = true; else if (it && it.tb && (it.tb.w < it.w || it.tb.h < it.h)) g.trim = false; // cropped in here: the group trims; the whole file: it doesn't
   if (g.fit === 'w') g.fitMm = round1(st.widthCm*10); else if (g.fit === 'h') g.fitMm = round1(st.widthCm*10*art.h/art.w); else g.scale = st.widthCm/(art.w*f);
   g.scaleFrom = 'user'; g.preset = null; g.quick = '';
-  g.desc = (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`);
+  g.desc = (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + (isDtg() ? 'DTG' : isAsis() ? 'As it is' : lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`));
   for (const it of g.items) it.saved = false;
   batchKeepSoon(); batchLeaveTab();
+  setTimeout(() => { if (batchGroups.includes(g)) batchSave([g], false, 'look'); }, 80); // every file's picture now shows the result
   toast(lost ? `“${g.name}” is set up. Touch-ups, hand-drawn areas and straightening belong to one file: open it and choose Save for this file only to keep them.` : `“${g.name}” is set up. Tick the files and save.`);
 }
 
@@ -8611,18 +8614,18 @@ async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished
   if (batchBusy || saving) return;
   const can = (g, it) => it.own ? it.own.sized || batchSized(g) : !!(g.snap && batchSized(g));
   const notSet = groups.filter(g => g.items.some(it => it.on && !can(g, it))).length;
-  const jobs = []; let left = 0;
-  for (const g of groups) for (const it of g.items) if (it.on && can(g, it) && (!only || only.has(it.key))){ if (batchBigIt(g, it)) left++; else jobs.push({g, it}); }
+  const jobs = [], look = toSheet === 'look'; let left = 0; // look: every file of the group without an up-to-date result picture, ticked or not
+  for (const g of groups) for (const it of g.items) if ((look ? !it.own && !batchLookOk(it, g) : it.on) && can(g, it) && (!only || only.has(it.key))){ if (batchBigIt(g, it)) left++; else jobs.push({g, it}); }
   if (!jobs.length){ if (only) toast('That file isn’t ticked or set up in the batch any more.'); return; }
   batchBusy = true; batchStopped = false; saving = true; $('saveBtn').disabled = true;
-  $('batchBusyTxt').textContent = `Working out 1 of ${jobs.length}…`; $('batchBusy').hidden = false;
+  $('batchBusyTxt').textContent = look ? `Updating the pictures: 1 of ${jobs.length}…` : `Working out 1 of ${jobs.length}…`; $('batchBusy').hidden = false;
   stashDoc(); clearTimeout(stepTimer);
   const start = cur, wasKeeping = restoringDocs, files = [], names = new Map(); let failed = 0;
   restoringDocs = true; // nothing here is kept as a tab
   try {
     for (let i = 0; i < jobs.length && !batchStopped; i++){
       const {g, it} = jobs[i];
-      $('batchBusyTxt').textContent = `Working out ${i + 1} of ${jobs.length}…` + (whole ? ` ${g.name}` : '');
+      $('batchBusyTxt').textContent = look ? `Updating the pictures: ${i + 1} of ${jobs.length}…` : `Working out ${i + 1} of ${jobs.length}…` + (whole ? ` ${g.name}` : '');
       const im = new Image(); im.decoding = 'async'; const url = URL.createObjectURL(it.file); im.src = url;
       try {
         await im.decode();
@@ -8637,6 +8640,8 @@ async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished
         await new Promise(r => setTimeout(r, 30));
         for (let n = 0; n < 400; n++){ await idle(); if (outReady) break; await new Promise(r => setTimeout(r, 25)); }
         if (!outReady) throw new Error('not ready');
+        if (!it.own){ try { it.look = {thumb: batchThumbOf(traceCanvas() || outCanvas), key: batchLookKey(g)}; } catch(e){} } // the group's files show their result
+        if (look){ files.push({name: '', blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         if (toSheet === 'check'){ await new Promise(r => setTimeout(r, 90)); files.push({name: fileName(), blob: null, it, g, check: {...chkCapture(), stamp: chkStamp(g, it)}}); URL.revokeObjectURL(url); continue; }
         if (toSheet){ if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: g.order || '', orders: it.orders || null, artKey: 'b:' + it.key, qty: it.prints})) throw new Error('empty'); files.push({name: fileName(), blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         const raw = await new Promise((res, rej) => labelled(traceCanvas() || outCanvas).toBlob(b => b ? res(b) : rej(new Error('no png')), 'image/png'));
@@ -8677,6 +8682,7 @@ async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished
   if (ok) for (const f of files){ f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); }
   batchBusy = false; saving = false; $('saveBtn').disabled = !outReady; $('batchBusyTxt').textContent = 'Working…'; $('batchBusy').hidden = true;
   batchKeepSoon(); renderBatch();
+  if (look){ if (batchStopped) toast('Stopped. The pictures not done yet show the files as they came in.'); else if (failed) toast(`${failed} picture${failed === 1 ? '' : 's'} couldn’t be updated. ${failed === 1 ? 'It shows' : 'They show'} the file as it came in.`); return; }
   if (toSheet === 'check'){ if (batchStopped) toast('Stopped. Nothing was checked.'); else if (files.length) chkRun(files, failed, left, !!only); else toast('Those files couldn’t be worked out.'); if (only && (batchStopped || !files.length) && chkItems.length) chkOpen(); return; }
   if (toSheet && !batchStopped){ if (files.length){ $('batch').hidden = true; $('batchBar').hidden = true; gangShow(); toast(`${files.length} print${files.length === 1 ? '' : 's'} added to the sheet.` + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: too big at this scale.` : '')); } else toast('Those files couldn’t be worked out.'); return; }
   if (batchStopped) toast('Stopped. Nothing was saved.');
@@ -8811,7 +8817,7 @@ async function batchKeepNow(){
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
   const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick,
-    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, prints: it.prints || 0, uses: it.uses || 0, own: it.own || null}))}));
+    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
 async function batchForget(items){
@@ -8828,7 +8834,7 @@ async function batchRestore(){
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
-      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, prints: needN(x.prints), uses: needN(x.uses), own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
+      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
     }
   }
   renderBatch(); batchTrims(); batchSigs();
