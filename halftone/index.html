@@ -1571,6 +1571,11 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <input type="range" id="k1" min="20" max="100" step="1" value="70">
           <p class="f-note">Colours this different from the shirt print solid. Between the two, dots.</p>
         </div>
+        <div class="field" id="fullBoostField" hidden>
+          <div class="lv-sub">Colour strength</div>
+          <div class="chips" id="fullBoostChips" role="group" aria-label="Colour strength"><button class="chip" type="button" data-fullboost="0" aria-pressed="true">Off</button><button class="chip" type="button" data-fullboost="35" aria-pressed="false">Some</button><button class="chip" type="button" data-fullboost="70" aria-pressed="false">More</button><button class="chip" type="button" data-fullboost="100" aria-pressed="false">Full</button></div>
+          <p class="f-note"><span>Full halftone sizes its dots by brightness, so strong reds and blues lose most of their ink. This gives vivid colours their ink back.</span><span class="more-x" hidden> Greys, shadows and fades keep their dots, so the screen-print look stays. It only ever adds ink, never takes any away. Full prints a pure colour nearly solid. For brighter dots as well, try Rich fade dots below.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
         <div class="field dotk">
           <label class="check-row"><input type="checkbox" id="cleanOn"> Clean colour dots</label>
           <p class="f-note" id="cleanNote"><span>For dark tees: fades print in bright dots, with no muddy dark ink.</span><span class="more-x" hidden> The dots in a fade print in the bright version of their colour, sized so the fade still looks like the art. It gives a bolder, more graphic look, so it is off by default.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
@@ -1900,6 +1905,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <button class="btn primary" type="button" id="chkClose">Back to the batch</button>
   </div>
   <div class="batch-body" id="chkBody"></div>
+</div>
+<div class="cal" id="labDlg" role="dialog" aria-modal="true" aria-labelledby="labTitle" hidden>
+  <div class="cal-box ask-box">
+    <h2 class="cal-title" id="labTitle">Save with the production label?</h2>
+    <p class="cal-text" id="labText"></p>
+    <div class="cal-actions"><button class="btn" type="button" id="labCancel">Cancel</button><button class="btn" type="button" id="labNo" data-tip="A clean file with nothing added under the design, for a mockup upload to the website.">Without label</button><button class="btn primary" type="button" id="labYes" data-tip="For printing here: the label goes under the design. Enter does the same.">With label</button></div>
+  </div>
 </div>
 <div class="cal" id="allDlg" role="dialog" aria-modal="true" aria-labelledby="allTitle" hidden>
   <div class="cal-box ask-box">
@@ -2245,6 +2257,7 @@ function engine(){
     const kr = p.knock[0], kg = p.knock[1], kb = p.knock[2], kl = (0.299*kr + 0.587*kg + 0.114*kb);
     // 100% = as different from the knock-out colour as a colour can be (white on a black shirt, black on a white one)
     const far = lum ? Math.max(kl, 255 - kl) : Math.max(kr, 255 - kr, kg, 255 - kg, kb, 255 - kb);
+    const kmix = lum ? Math.max(0, Math.min(1, p.kmix || 0)) : 0, farMax = Math.max(kr, 255 - kr, kg, 255 - kg, kb, 255 - kb); // Colour strength: how much of the strongest channel's distance is mixed into the brightness distance
     const one = p.one, ir = p.ink[0], ig = p.ink[1], ib = p.ink[2];
     // DTF black ink: the darkest the ink prints is a dark matt grey (pb), lighter than a dyed black tee (ys). A colour T prints as
     // P = max(T, pb) per channel; mixing P dots with the tee to look like T takes coverage (Y(T) - Y(tee)) / (Y(P) - Y(tee)), in
@@ -2423,7 +2436,8 @@ function engine(){
         }
         if (tone || rampr.length){
           let m;
-          if (lum){ m = 0.299*r + 0.587*g + 0.114*b - kl; if (m < 0) m = -m; }
+          if (lum){ m = 0.299*r + 0.587*g + 0.114*b - kl; if (m < 0) m = -m;
+            if (kmix){ let mm = r > kr ? r - kr : kr - r; const dg = g > kg ? g - kg : kg - g; if (dg > mm) mm = dg; const db = b > kb ? b - kb : kb - b; if (db > mm) mm = db; mm = mm/farMax*far; if (mm > m) m += (mm - m)*kmix; } } // only ever more ink
           else { m = r > kr ? r - kr : kr - r; const dg = g > kg ? g - kg : kg - g; if (dg > m) m = dg; const db = b > kb ? b - kb : kb - b; if (db > m) m = db; }
           const dn = m/far;
           if (cut || nd){ // clean cut (or a No dots part): a hard knock-out of the knock-out colour only, so nearby colours keep full ink
@@ -3028,7 +3042,7 @@ const WORKER_SRC = `const E=(${engine.toString()})();onmessage=e=>{const m=e.dat
 /* ---------- Page ---------- */
 const DPI = 300;
 const LABEL_COLS = {red: '#ff0000', yellow: '#ffe600'};
-const labelPref = {mode: 'off', col: 'red'};
+const labelPref = {mode: 'simple', col: 'red'}; // a new computer starts on Simple, red (v162)
 try { const l = JSON.parse(localStorage.getItem('tsw-ge-label') || '{}'); if (['off', 'simple', 'full'].includes(l.mode)) labelPref.mode = l.mode; if (l.col in LABEL_COLS) labelPref.col = l.col; } catch(err){}
 const MAX_SHORT = 40, MAX_LONG = 50; // largest print, cm, either way round
 const SHIRTS = [['Black','#111111'],['Rich black','#000000'],['White','#ffffff'],['Navy','#1d2742'],['Charcoal','#3d3d40'],['Grey marle','#a8a8a8'],['Red','#c21a26'],['Royal','#2552a8'],['Bottle green','#1f4a33'],['Natural','#eee3cc']];
@@ -3127,10 +3141,10 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', hard: 0, brushV: 50, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', hard: 0, brushV: 50, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
-const KEEP = ['look','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
+const KEEP = ['look','fullBoost','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
 const cleanStr = v => v.replace(/[<>"'&`();\\]/g, '');
 function cleanDeep(o, d = 0){ // in place; anything nested too deep to be a real setting is dropped
   if (!o || typeof o !== 'object') return typeof o === 'string' ? cleanStr(o) : o;
@@ -3262,7 +3276,7 @@ function params(){
 function paramsBase(){
   return {lpi: st.lpi, angle: st.angle, shape: st.shape, dpi: DPI,
           tone: knockLook(st.look) && shirtKnown(), metric: st.look === 'full' ? 'lum' : 'max',
-          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt),
+          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0,
           gamma: st.finish === 'cut' ? 1 : Math.pow(2, -st.mid/50), contrast: st.finish === 'cut' ? 1 : Math.pow(2, st.con/50), // Ink density is a halftone step
           drop: st.finish === 'cut' ? 0 : st.drop/100, solid: st.finish === 'cut' ? 1 : st.solid/100, one: st.ink === 'one', ink: hexRgb(st.inkHex),
           cut: st.finish === 'cut' ? st.cut/100 : 0, rules: rules.map(partParams), guard: selGuardOn() ? areaMask(art.selA).id : null, selOut: rules.length ? activeRule : -1,
@@ -4823,6 +4837,7 @@ window.addEventListener('keydown', e => {
 });
 let knockFrom = 'shirt'; // where the knock-out colour came from: the shirt, the art, or typed / chosen by hand
 $('cleanOn').addEventListener('change', e => { st.clean = e.target.checked; if (st.clean) st.rich = false; syncKnock(); remember(); schedule(); updateChecks(); });
+$('fullBoostChips').addEventListener('click', e => { const b = e.target.closest('[data-fullboost]'); if (!b) return; noteChange('Colour strength'); st.fullBoost = +b.dataset.fullboost; syncKnock(); remember(); schedule(); updateChecks(); });
 $('richOn').addEventListener('change', e => { st.rich = e.target.checked; if (st.rich) st.clean = false; syncKnock(); remember(); schedule(); updateChecks(); });
 $('crispOn').addEventListener('change', e => { st.crisp = e.target.checked; remember(); schedule(); });
 $('speckOn').addEventListener('change', e => { st.speck = e.target.checked; remember(); schedule(); });
@@ -4831,8 +4846,10 @@ function syncSpeck(){
   const n = lastSpeck, pl = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
   $('speckNote').textContent = st.speck && n && (n[0] || n[1]) ? `Removed ${pl(n[0], 'speck')} and filled ${pl(n[1], 'pinhole')} too small to print.` : 'Removes specks of ink and fills pinholes too small to print.';
 }
+function syncFullBoost(){ const on = st.look === 'full' && st.finish !== 'cut', v = [0, 35, 70, 100].includes(+st.fullBoost) ? +st.fullBoost : 0; $('fullBoostField').hidden = !on; for (const b of $('fullBoostChips').querySelectorAll('[data-fullboost]')) b.setAttribute('aria-pressed', String(+b.dataset.fullboost === v)); }
 function syncKnock(){
   $('cleanOn').checked = !!st.clean; $('richOn').checked = !!st.rich;
+  syncFullBoost();
   const c = st.knock || st.shirt;
   $('knockPick').value = c;
   if (document.activeElement !== $('knockHex')) $('knockHex').value = c.toUpperCase();
@@ -5142,7 +5159,7 @@ function syncLookQuick(){ // the Quick starts this print style offers, as button
   $('lookNowD').textContent = list.includes(cur) && !st.flat ? T(cur)[1] : '';
   $('inkDropBtn').closest('.tdrop').hidden = isDtg() || isFlat();
 }
-function syncLook(){ syncLookQuick(); syncLookPics(); syncQuick(); for (const r of document.querySelectorAll('input[name="look"]')) r.checked = r.value === st.look; $('knockGroup').hidden = !knockLook(st.look); syncFinChips(); syncStepButtons(); syncRouteSum(); }
+function syncLook(){ syncFullBoost(); syncLookQuick(); syncLookPics(); syncQuick(); for (const r of document.querySelectorAll('input[name="look"]')) r.checked = r.value === st.look; $('knockGroup').hidden = !knockLook(st.look); syncFinChips(); syncStepButtons(); syncRouteSum(); }
 function syncRouteSum(){ syncSums(); }
 $('finishChips').addEventListener('click', e => {
   const b = e.target.closest('[data-finish]'); if (!b) return;
@@ -5467,6 +5484,7 @@ $('flatSw').addEventListener('click', e => { const b = e.target.closest('[data-f
   st.flatDrop = list.join(','); remember(); schedule(); });
 $('flatSnap').addEventListener('change', e => { st.flatSnap = e.target.checked; st.flatDrop = ''; st.flatClear = ''; remember(); schedule(); });
 function syncFinish(){
+  syncFullBoost();
   syncFinChips(); syncLookQuick();
   const cut = st.finish === 'cut', r = routeOf(st.finish), list = ROUTE_LOOKS[r];
   for (const el of document.querySelectorAll('.dotf, .dotk')) el.hidden = cut;
@@ -6324,6 +6342,10 @@ async function tabsPng(){ /* the same file Save PNG makes */
   return withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', settingsText()], ['TSW-Recipe', recipeText()]]);
 }
 async function tabsSaveTicked(){
+  const n = docs.filter(d => tabsPick.has(d.id) && tabsPickable(d)).length; if (!n || tabsSaving || saving) return;
+  return labelWrap(tabsSaveTickedNow, false, n > 1);
+}
+async function tabsSaveTickedNow(){
   const list = docs.filter(d => tabsPick.has(d.id) && tabsPickable(d)); if (!list.length || tabsSaving || saving) return;
   const back = cur, files = [], taken = new Set(); let ok = false, why = '';
   saving = true; $('saveBtn').disabled = true;
@@ -6452,7 +6474,8 @@ $('allApply').addEventListener('click', () => {
   toast(`Settings copied to ${list.length} tab${list.length === 1 ? '' : 's'}. Click a tab to check it.`);
 });
 // Save all: each tab in turn is put on screen, worked out and saved, then you're back where you started
-$('allSaveBtn').addEventListener('click', async () => {
+$('allSaveBtn').addEventListener('click', () => { if (!saving) labelWrap(saveAllNow, false, true); });
+async function saveAllNow(){
   if (saving) return;
   const start = cur, list = docs.filter(d => (d === cur ? art : d.art) && !(d === cur ? art : d.art).isSample);
   let saved = 0;
@@ -6464,7 +6487,7 @@ $('allSaveBtn').addEventListener('click', async () => {
   }
   if (docs.includes(start)) switchTo(start);
   toast(saved === list.length ? `Saved all ${saved} PNGs.` : `Saved ${saved} of ${list.length} PNGs. The rest weren’t saved.`);
-});
+}
 /* Open designs are kept in this browser's own storage (IndexedDB) on this computer, so a refresh or a restart brings them
    back: the file, crop, print size, settings, touch-ups, name suffix and History. Nothing leaves the computer. Closing a tab
    forgets it. The sample is never kept. */
@@ -6818,10 +6841,31 @@ function labelAuto(kind){ // made from what is already known about the design
   if (kind === 'simple') return note ? note.split(',')[0].trim() || base : base;
   return [note, base, `${hasRoom() ? pxToMm(printPxW()) : toMm(st.widthCm)} mm wide`].filter(Boolean).join(' · ');
 }
+let labelOnce = null, labelHeld = 0, labelDone = null; // this save's answer ('with' / 'without'); held while one answer covers several files
+const labelModeNow = () => labelOnce === 'without' ? 'off' : labelOnce === 'with' && labelPref.mode === 'off' ? 'simple' : labelPref.mode;
 function labelText(){
-  if (labelPref.mode === 'off' || isDtg()) return ''; // DTG: no label, the print goes straight on the garment and nobody cuts it off
-  const t = (labelPref.mode === 'simple' ? $('labelShort').value : $('labelFull').value).replace(/\s+/g, ' ').trim();
-  return t || labelAuto(labelPref.mode);
+  const mode = labelModeNow();
+  if (mode === 'off' || isDtg()) return ''; // DTG: no label, the print goes straight on the garment and nobody cuts it off
+  const t = (mode === 'simple' ? $('labelShort').value : $('labelFull').value).replace(/\s+/g, ' ').trim();
+  return t || labelAuto(mode);
+}
+function askLabel(many){ // answers 'with', 'without', or null when cancelled
+  if (!$('labDlg').hidden) return Promise.resolve(null);
+  const style = labelPref.mode === 'full' ? 'Full info' : 'Simple';
+  $('labText').textContent = (many ? 'With label: every file gets its label under the design' : 'With label: the label goes under the design') + ` (${style}, ${labelPref.col}), for printing here. Without label: ` + (many ? 'clean files' : 'a clean file') + ' with nothing added, for a mockup upload to the website.' + (many ? ' DTG files never get a label.' : '');
+  $('labDlg').hidden = false; $('labYes').focus();
+  return new Promise(res => { labelDone = v => { labelDone = null; $('labDlg').hidden = true; res(v); }; });
+}
+$('labYes').addEventListener('click', () => { if (labelDone) labelDone('with'); });
+$('labNo').addEventListener('click', () => { if (labelDone) labelDone('without'); });
+$('labCancel').addEventListener('click', () => { if (labelDone) labelDone(null); });
+$('labDlg').addEventListener('mousedown', e => { if (e.target === $('labDlg') && labelDone) labelDone(null); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && labelDone){ e.stopPropagation(); labelDone(null); } }, true);
+async function labelWrap(fn, skip, many){ // ask once, and hold the answer for everything fn saves
+  if (labelHeld || skip) return fn();
+  const a = await askLabel(many); if (!a) return false;
+  labelOnce = a; labelHeld++;
+  try { return await fn(); } finally { labelHeld--; labelOnce = null; }
 }
 function syncLabel(){
   $('labelMode').value = $('batchLabelMode').value = labelPref.mode; $('labelCol').value = labelPref.col;
@@ -6884,7 +6928,11 @@ function settingsText(){
          `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the fade` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
 }
 let saving = false;
-async function savePng(){ // answers true once the PNG is saved
+async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
+  if (saving || !art) return false;
+  return labelWrap(savePngNow, isDtg());
+}
+async function savePngNow(){
   if (saving || !art) return false;
   saving = true; $('saveBtn').disabled = true;
   let ok = false;
@@ -6927,6 +6975,10 @@ function syncSendBoard(){
   if (ids.length && !pfBusy && !el.classList.contains('saved')) el.textContent = 'Send to the Workboard';
 }
 async function sendToBoard(){
+  const ids0 = sendBoardIds(); if (!ids0.length || !pfOn || pfBusy || saving || !art) return false;
+  return labelWrap(sendToBoardNow, isDtg());
+}
+async function sendToBoardNow(){
   const ids = sendBoardIds(); if (!ids.length || !pfOn || pfBusy || saving || !art) return false;
   pfBusy = saving = true; $('saveBtn').disabled = true; syncSendBoard();
   const name = fileName(), sent = []; let why = '';
@@ -7042,7 +7094,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -8698,7 +8750,13 @@ async function saveLoose(list){
 }
 syncZipMode();
 $('batchZipMode').addEventListener('change', e => { batchZipKind = ['dirs', 'none'].includes(e.target.value) ? e.target.value : 'flat'; try { localStorage.setItem('tsw-ge-zip', batchZipKind); } catch(err){} syncZipMode(); if (!$('batch').hidden) renderBatch(); });
-async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished prints go to the gang sheet, not a zip; only: just these files (a Set of keys)
+async function batchSave(groups, whole, toSheet, only){ // files ask about the label first; sheets, pictures and Claude's check don't
+  if (batchBusy || saving) return;
+  if (toSheet) return batchSaveNow(groups, whole, toSheet, only);
+  if (!groups.some(g => g.items.some(it => it.on))) return batchSaveNow(groups, whole, toSheet, only); // nothing ticked: let it say so
+  return labelWrap(() => batchSaveNow(groups, whole, toSheet, only), false, true);
+}
+async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finished prints go to the gang sheet, not a zip; only: just these files (a Set of keys)
   if (batchBusy || saving) return;
   const can = (g, it) => it.own ? it.own.sized || batchSized(g) : !!(g.snap && batchSized(g));
   const notSet = groups.filter(g => g.items.some(it => it.on && !can(g, it))).length;
@@ -9230,7 +9288,7 @@ const ge = {
   },
   async picture(which, maxPx){ geNeedArt(); await geSettle(); return gePicture(which || 'after', maxPx); },
   async png(){ geNeedArt(); await geSettle(); return gePng(); },
-  async save(){ geNeedArt(); await geSettle(); const name = fileName(); if (!await savePng()) geFail($('toast').hidden ? 'Not saved.' : $('toast').textContent); return {saved: name}; },
+  async save(){ geNeedArt(); await geSettle(); const name = fileName(); labelHeld++; let okSave; try { okSave = await savePng(); } finally { labelHeld--; } if (!okSave) geFail($('toast').hidden ? 'Not saved.' : $('toast').textContent); return {saved: name}; },
   async toSheet(){
     geNeedArt(); await geSettle();
     if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) geFail('That design has nothing to print.');
