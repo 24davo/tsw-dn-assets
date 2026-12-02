@@ -6976,7 +6976,9 @@ function syncSendBoard(){
 }
 async function sendToBoard(){
   const ids0 = sendBoardIds(); if (!ids0.length || !pfOn || pfBusy || saving || !art) return false;
-  return labelWrap(sendToBoardNow, isDtg());
+  if (labelHeld) return sendToBoardNow();
+  labelOnce = 'with'; labelHeld++; // never asked: the board's file is the print file, so it always has the label (DTG has none)
+  try { return await sendToBoardNow(); } finally { labelHeld--; labelOnce = null; }
 }
 async function sendToBoardNow(){
   const ids = sendBoardIds(); if (!ids.length || !pfOn || pfBusy || saving || !art) return false;
