@@ -420,6 +420,10 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .batch-bar{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .batch-bar h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;text-transform:none;color:var(--ink)}
 .batch-sub{font-size:13px;color:var(--muted);flex:1;min-width:200px}
+.batch-bar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:12px}
+.bb-row{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.bb-set,.bb-out{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.bb-out{margin-left:auto;justify-content:flex-end}
 .batch-body{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;gap:16px;align-content:start}
 .batch-empty{display:grid;gap:12px;justify-items:start;max-width:70ch;padding:24px;border:1.5px dashed var(--line-strong);border-radius:var(--r);font-size:14px}
 .batch-empty p{margin:0;color:var(--muted)}
@@ -1865,18 +1869,16 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 </div>
 <div class="batch" id="batch" role="dialog" aria-modal="true" aria-labelledby="batchTitle" hidden>
   <div class="batch-bar">
-    <h2 id="batchTitle">Batch</h2>
-    <span class="batch-sub">Many files, one set-up for each group. Pick a preset on each group (or set it up on a file), tick the groups, then process them all into one zip. Lock a group when it is right.</span>
-    <label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label>
-    <button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked group that is set up, and saves one zip with a folder for each group.">Process ticked groups</button>
-    <button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked group that is set up and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button>
-    <button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked group that is set up, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button>
-    <button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button>
-    <button class="btn" type="button" id="batchJoin" disabled data-tip="Puts the files of every ticked group into one group, like names that each arrived as a group of their own. Untick the groups to leave out first.">Join ticked groups</button>
-    <button class="btn" type="button" id="batchUndo" disabled>Undo</button>
-    <button class="btn" type="button" id="batchNew">New group</button>
-    <span class="bview" role="group" aria-label="How the groups are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each group as a small card, side by side. Details opens a group out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every group opened out, one under the other.">List</button></span>
-    <button class="btn" type="button" id="batchClose">Back to the editor</button>
+    <div class="bb-row">
+      <h2 id="batchTitle">Batch</h2>
+      <span class="batch-sub">One set-up for each group of files. Tick the groups you want, then process them into one zip.</span>
+      <span class="bview" role="group" aria-label="How the groups are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each group as a small card, side by side. Details opens a group out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every group opened out, one under the other.">List</button></span>
+      <button class="btn" type="button" id="batchClose">Back to the editor</button>
+    </div>
+    <div class="bb-row">
+      <span class="bb-set"><button class="btn" type="button" id="batchNew">New group</button><button class="btn" type="button" id="batchJoin" disabled data-tip="Puts the files of every ticked group into one group, like names that each arrived as a group of their own. Untick the groups to leave out first.">Join ticked groups</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
+      <span class="bb-out"><label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label><label class="batch-label" data-tip="How Process ticked groups packs the zip: every file together in one folder, ready to send to print, or a folder for each group.">Zip <select id="batchZipMode"><option value="flat">All in one folder</option><option value="dirs">A folder for each group</option></select></label><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked group that is set up, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked group that is set up and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked group that is set up, and saves one zip with every file in one folder.">Process ticked groups</button></span>
+    </div>
   </div>
   <div class="batch-body" id="batchBody"></div>
   <input type="file" id="batchIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/zip,.png,.jpg,.jpeg,.webp,.gif,.svg,.zip" hidden>
@@ -3220,7 +3222,7 @@ $('redrawBtn').addEventListener('click', () => { autoRestarts = 0; restartEngine
 function onMsg(m){
   if (m.type === 'mask') return; // a part's area arrived at the engine
   if (m.type === 'src'){ if (m.v === srcV){ srcStats = m.stats; hist = m.stats.hist; drawHisto(); syncThru();
-    const pc = thruPct(); if (art && !art.thruTold && pc != null){ art.thruTold = true; if (pc >= 15 && !st.thruOn) setTimeout(() => toast(`${pc}% of this design is partly see-through. If it should print solid, see Background.`), 600); } } return; }
+    const pc = thruPct(); if (art && !art.thruTold && pc != null){ art.thruTold = true; if (pc >= 15 && !st.thruOn && !art.quiet && !batchBusy) setTimeout(() => toast(`${pc}% of this design is partly see-through. If it should print solid, see Background.`), 600); } } return; }
   try { runSettled(); } catch(e){} if (m.type !== 'err') autoRestarts = 0;
   if (m.type === 'err'){ running = false; pending = false; $('busy').hidden = true; toast('That didn’t work: ' + m.msg); flushIdle(); return; }
   running = false;
@@ -8640,7 +8642,12 @@ async function makeZip(files){
 }
 /* Save: each ticked file is put through the editor in turn (off the tabs, so nothing there changes), worked out at its
    group's settings and scale. One group saves a zip named after the group. Process ticked groups (whole) saves every
-   ticked group in one zip, a folder for each group, named after the order when they share one. */
+   ticked group in one zip, named after the order when they share one: every file in one folder (the start, v158), or
+   a folder for each group, by the Zip choice in the Batch bar. */
+let batchZipFlat = true; try { batchZipFlat = localStorage.getItem('tsw-ge-zip') !== 'dirs'; } catch(e){}
+function syncZipMode(){ $('batchZipMode').value = batchZipFlat ? 'flat' : 'dirs'; $('batchRun').dataset.tip = 'Works out every ticked group that is set up, and saves one zip with ' + (batchZipFlat ? 'every file in one folder.' : 'a folder for each group.'); }
+syncZipMode();
+$('batchZipMode').addEventListener('change', e => { batchZipFlat = e.target.value !== 'dirs'; try { localStorage.setItem('tsw-ge-zip', batchZipFlat ? 'flat' : 'dirs'); } catch(err){} syncZipMode(); });
 async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished prints go to the gang sheet, not a zip; only: just these files (a Set of keys)
   if (batchBusy || saving) return;
   const can = (g, it) => it.own ? it.own.sized || batchSized(g) : !!(g.snap && batchSized(g));
@@ -8696,7 +8703,16 @@ async function batchSave(groups, whole, toSheet, only){ // toSheet: the finished
     try {
       const clean = t => String(t).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
       let base = clean(files[0].g.name) || 'batch', list = files;
-      if (whole){
+      if (whole && batchZipFlat){
+        const orders = [...new Set(files.map(f => f.g.order))], taken = new Set();
+        list = files.map(f => {
+          let name = f.name;
+          if (taken.has(name.toLowerCase())) name = f.name.replace(/\.png$/i, `_${clean(f.g.name) || 'Group'}.png`);
+          for (let n = 2; taken.has(name.toLowerCase()); n++) name = f.name.replace(/\.png$/i, `_${clean(f.g.name) || 'Group'}-${n}.png`);
+          taken.add(name.toLowerCase()); return {name, blob: f.blob};
+        });
+        base = (orders.length === 1 && clean(orders[0])) || 'Batch';
+      } else if (whole){
         const orders = [...new Set(files.map(f => f.g.order))], many = orders.length > 1, dirs = new Map(), taken = new Set();
         for (const f of files){
           if (dirs.has(f.g.id)) continue;
