@@ -1137,7 +1137,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
               <button class="chip" type="button" data-view="base" aria-pressed="false">White base</button>
               <button class="chip" type="button" data-view="map" aria-pressed="false">Ink map</button>
               <button class="chip" type="button" data-view="sel" aria-pressed="false" hidden>Selection</button>
-              <button class="chip" type="button" id="edgeBtn" aria-pressed="true" data-tip="Show the edge of the print area on the shirt views (E key).">Print edge</button>
+              <button class="chip" type="button" id="edgeBtn" aria-pressed="true" data-tip="Show the edge of the print area on the shirt views (E key). The line is black, never white, so it can’t be mistaken for ink; on a black tee it doesn’t show.">Print edge</button>
             </span></span>
         </div>
         <div class="tdrop" data-tdrop="shirt" data-stay><button class="chip tdrop-btn" type="button" id="shirtDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="The shirt colour the print is shown on. The list stays open while you try colours."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2L1.5 4.5l1.5 3 1.5-.8V14h7V6.700l1.500.800 1.500-3L10.500 2a2.500 2.500 0 01-5 0z"/></svg><span>Shirt</span><i class="tdrop-sw" id="shirtDropSw" aria-hidden="true"></i><b class="tdrop-val" id="shirtDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
@@ -3713,11 +3713,11 @@ function drawPane(p, dpr){
     g.px = roomy ? fadeRoom.l : 0; g.py = roomy ? fadeRoom.t : 0; g.rw = roomy ? fadeRoom.l + fadeRoom.r : 0; // where the design sits in this picture
     if (isMask(p.kind)){ // outline the print box so clear film reads against the background
       const lw = Math.max(1, Math.round(dpr));
-      vctx.strokeStyle = '#5c5c5c'; vctx.lineWidth = lw; vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw);
+      vctx.strokeStyle = '#000000'; vctx.lineWidth = lw; vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw);
     } else if (showEdge){ // on the shirt the art box is invisible, so a dashed edge shows where the print area ends
       const [sr, sg, sb] = hexRgb(st.shirt), light = (0.299*sr + 0.587*sg + 0.114*sb)/255 > 0.55, lw = Math.max(1, Math.round(dpr));
       vctx.save(); vctx.setLineDash([6*dpr, 4*dpr]); vctx.lineWidth = lw;
-      vctx.strokeStyle = light ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.5)';
+      vctx.strokeStyle = light ? 'rgba(0,0,0,0.5)' : '#000000'; // never white: a white line reads as white ink at the art's edge
       vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw); vctx.restore();
     }
   }
