@@ -428,7 +428,7 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .batch-bar{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .batch-bar h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;text-transform:none;color:var(--ink)}
 .batch-sub{font-size:13px;color:var(--muted);flex:1;min-width:200px}
-.batch-bar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:12px}
+#batch > .batch-bar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:12px} /* Batch's bar has two rows of its own; the Sheet, Claude's check and the traced view keep one row */
 .bb-row{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 .bb-set,.bb-out{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
 .bb-out{margin-left:auto;justify-content:flex-end}
@@ -1374,6 +1374,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="field" id="cutField" hidden>
           <div class="f-head"><label for="cut">Threshold</label><output id="cutOut" for="cut">50%</output></div>
           <input type="range" id="cut" min="5" max="95" step="1" value="50">
+          <label class="check-row" data-tip="On: hairlines, thin strokes and small lettering stay whole. A thin line that falls under the threshold is still kept where it is clearly the middle of a stroke. Edges of solid shapes, glows and fades are cut as usual. Off: everything under the threshold is removed."><input type="checkbox" id="thinOn" checked> Keep thin lines</label>
           <p class="f-note"><span>Pixels less solid than this are removed. The rest prints fully solid.</span><span class="more-x" hidden> It cleans up see-through pixels: soft edges, glows and fades. Colours themselves are kept. The knock-out has its own tolerance.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
         <div class="field" id="flatField" hidden>
@@ -2379,7 +2380,8 @@ function engine(){
     // brightened only as far as its colour can go, so a fade to the shirt keeps its colour without looking flat.
     const richOk = !one && !p.cut && kl < 70, richAll = richOk && !!p.rich, richR = rules.map(R => richOk && R.action === 'ramp' && !!R.rich);
     const crisp = !p.cut && p.crisp > 0 ? Math.max(1, Math.round(p.crisp)) : 0; // crisp outlines: see the two passes below
-    let amt = crisp ? new Uint8Array(w*h) : null, amn = null, amx = null;
+    const thin = cut && p.thin && !p.raw ? 1 : 0; // keep thin lines: clean cut only
+    let amt = crisp || thin ? new Uint8Array(w*h) : null, amn = null, amx = null, keepT = null;
     const nodr = rules.map((R, k) => R.action === 'nodots' ? k : -1).filter(k => k >= 0); // No dots ranges: these parts are a clean cut inside a halftone
     const inkr = rules.map((R, k) => R.action === 'ink' ? k : -1).filter(k => k >= 0), zn = inkr.length ? new Uint8Array(w*h) : null; // Solid colour parts: what prints here prints in the part's colour
     const rampr = p.cut || p.raw ? [] : rules.map((R, k) => R.action === 'ramp' ? k : -1).filter(k => k >= 0); // Own dots ranges: these parts have their own knock-out fade
@@ -2391,7 +2393,23 @@ function engine(){
     // Crisp outlines: the first pass only works out each pixel's ink amount. Where that amount changes by more than half
     // within a few pixels, it is an outline, not a fade: the second pass gives those pixels the amount of the nearer side,
     // so an outline is a clean line and not a row of fine dots. Real fades change far more slowly and are left alone.
-    for (let pass = crisp ? 0 : 1; pass < 2; pass++){
+    for (let pass = crisp || thin ? 0 : 1; pass < 2; pass++){
+    if (pass === 1 && thin){ // the tops of thin strokes that sit under the cut-off, and their near neighbours
+      const n = w*h, T = cut*255, F = Math.max(26, T*0.5), DS = [1, w, w + 1, w - 1]; let any = 0; keepT = new Uint8Array(n);
+      for (let y = 3; y < h - 3; y++) for (let x = 3, k = y*w + 3; x < w - 3; x++, k++){
+        const v = amt[k]; if (v < F || v >= T) continue;
+        const lim = v*0.6;
+        for (let q = 0; q < 4; q++){ const st = DS[q];
+          if (amt[k - st] > v || amt[k + st] > v) continue; // not the top of the stroke this way
+          if ((amt[k - st] <= lim || amt[k - 2*st] <= lim || amt[k - 3*st] <= lim) && (amt[k + st] <= lim || amt[k + 2*st] <= lim || amt[k + 3*st] <= lim)){ keepT[k] = 1; any = 1; break; }
+        }
+      }
+      if (any) for (let y = 3; y < h - 3; y++) for (let x = 3, k = y*w + 3; x < w - 3; x++, k++){
+        if (keepT[k] !== 1) continue; const need = Math.max(F, amt[k]*0.85); // only neighbours nearly as strong: a soft stroke keeps some width, a hairline stays a hairline
+        for (let dy = -w; dy <= w; dy += w) for (let dx = -1; dx <= 1; dx++){ const j = k + dy + dx; if (!keepT[j] && amt[j] >= need && amt[j] < T) keepT[j] = 2; }
+      }
+      if (!any) keepT = null;
+    }
     if (pass === 1 && crisp){
       const n = w*h, tmp = new Uint8Array(n); amn = new Uint8Array(n); amx = new Uint8Array(n);
       for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++){
@@ -2522,7 +2540,7 @@ function engine(){
         }
         if (nd){ if (c < nd){ cls[i >> 2] = 1; continue; } c = 1; } // No dots: solid or removed, never screened
         else { ch[(c > 1 ? 100 : c*100 + 0.5) | 0]++; c = lut[(c*1024) | 0]; } // ch: the chart of ink amounts
-        if (c <= 0 || c < cut){ cls[i >> 2] = 1; continue; }
+        if (c <= 0 || (c < cut && !(keepT && keepT[i >> 2]))){ cls[i >> 2] = 1; continue; }
         let zv = 0;
         if (zn){ const Lz = (0.299*r + 0.587*g + 0.114*b)/255; for (const k of inkr){ const s = wt(k, r, g, b, Lz, x, y); if (k === selOut) sel[i >> 2] = (s*255 + 0.5) | 0; if (s >= 0.5) zv = k + 1; } zn[i >> 2] = zv; }
         if (cov) cov[i >> 2] = nd && !fo ? 0 : c >= 1 ? 255 : Math.max(1, (c*255 + 0.5) | 0); // a No dots part is never faded inward
@@ -2539,7 +2557,7 @@ function engine(){
       }
     }
     }
-    amt = amn = amx = null;
+    amt = amn = amx = keepT = null;
     // Speck clean-up: stray specks of ink too small to be a dot (they don't hold on the film) go, and pinholes too small
     // to be a gap are filled. The sizes come from Dot limits, so every real dot and gap is kept.
     let speck = 0, pin = 0;
@@ -3177,11 +3195,11 @@ const routeOf = f => f === 'cut' ? 'cut' : 'dots';
 function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[routeOf(finish || st.finish)][look] || LOOK_TEXT.dots[look] || LOOK_TEXT.cut[look]; return t ? t[0] : look; }
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-            ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50,
+            ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50, thin: true,
             edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', hard: 0, brushV: 50, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
-const KEEP = ['look','fullBoost','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
+const KEEP = ['look','fullBoost','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
 const cleanStr = v => v.replace(/[<>"'&`();\\]/g, '');
 function cleanDeep(o, d = 0){ // in place; anything nested too deep to be a real setting is dropped
   if (!o || typeof o !== 'object') return typeof o === 'string' ? cleanStr(o) : o;
@@ -3313,7 +3331,7 @@ function params(){
 function paramsBase(){
   return {lpi: st.lpi, angle: st.angle, shape: st.shape, dpi: DPI,
           tone: knockLook(st.look) && shirtKnown(), metric: st.look === 'full' ? 'lum' : 'max',
-          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0,
+          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), thin: st.thin !== false, kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0,
           gamma: st.finish === 'cut' ? 1 : Math.pow(2, -st.mid/50), contrast: st.finish === 'cut' ? 1 : Math.pow(2, st.con/50), // Ink density is a halftone step
           drop: st.finish === 'cut' ? 0 : st.drop/100, solid: st.finish === 'cut' ? 1 : st.solid/100, one: st.ink === 'one', ink: hexRgb(st.inkHex),
           cut: st.finish === 'cut' ? st.cut/100 : 0, rules: rules.map(partParams), guard: selGuardOn() ? areaMask(art.selA).id : null, selOut: rules.length ? activeRule : -1,
@@ -4875,6 +4893,7 @@ window.addEventListener('keydown', e => {
 let knockFrom = 'shirt'; // where the knock-out colour came from: the shirt, the art, or typed / chosen by hand
 $('cleanOn').addEventListener('change', e => { st.clean = e.target.checked; if (st.clean) st.rich = false; syncKnock(); remember(); schedule(); updateChecks(); });
 $('fullBoostChips').addEventListener('click', e => { const b = e.target.closest('[data-fullboost]'); if (!b) return; noteChange('Colour strength'); st.fullBoost = +b.dataset.fullboost; syncKnock(); remember(); schedule(); updateChecks(); });
+$('thinOn').addEventListener('change', e => { noteChange(e.target.checked ? 'Keep thin lines on' : 'Keep thin lines off'); st.thin = e.target.checked; remember(); schedule(); updateChecks(); });
 $('richOn').addEventListener('change', e => { st.rich = e.target.checked; if (st.rich) st.clean = false; syncKnock(); remember(); schedule(); updateChecks(); });
 $('crispOn').addEventListener('change', e => { st.crisp = e.target.checked; remember(); schedule(); });
 $('speckOn').addEventListener('change', e => { st.speck = e.target.checked; remember(); schedule(); });
@@ -4886,7 +4905,7 @@ function syncSpeck(){
 function syncFullBoost(){ const on = st.look === 'full' && st.finish !== 'cut', v = [0, 35, 70, 100].includes(+st.fullBoost) ? +st.fullBoost : 0; $('fullBoostField').hidden = !on; for (const b of $('fullBoostChips').querySelectorAll('[data-fullboost]')) b.setAttribute('aria-pressed', String(+b.dataset.fullboost === v)); }
 function syncKnock(){
   syncDeepName();
-  $('cleanOn').checked = !!st.clean; $('richOn').checked = !!st.rich;
+  $('cleanOn').checked = !!st.clean; $('richOn').checked = !!st.rich; $('thinOn').checked = st.thin !== false;
   syncFullBoost();
   const c = st.knock || st.shirt;
   $('knockPick').value = c;
@@ -6296,7 +6315,7 @@ function loadDoc(d){ // puts a tab's design on screen: its art, settings, histor
   restoring = true;
   const snap = d.snap;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
+  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(d.activeRule || 0, Math.max(0, rules.length - 1));
@@ -7149,7 +7168,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -7585,7 +7604,7 @@ function resetSteps(label){ clearTimeout(stepTimer); stepLabel = null; steps = [
 function applySnap(snap){
   restoring = true;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
+  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(activeRule, Math.max(0, rules.length - 1));
@@ -7880,7 +7899,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
