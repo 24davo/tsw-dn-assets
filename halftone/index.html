@@ -313,6 +313,14 @@ h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:u
 .f-head output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .f-note{margin:0;font-size:12px;color:var(--muted)}
 .name-field{margin-top:14px}
+.save-as{margin-top:0;margin-bottom:16px;padding:12px;border:1.5px solid var(--line-strong);border-radius:var(--r)}
+.sa-k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sa-name{font-size:16px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;margin-bottom:6px}
+.save-as > input[type=text]{height:44px;font-size:15px}
+.checks-more{justify-self:start;margin-top:12px}
+#checksMore{margin-top:12px}
+#labelBox{display:grid;gap:8px;margin-top:8px}
+#labelBox[hidden]{display:none}
 .trace-body{display:grid;gap:12px}
 .eswatch.bgsw{width:22px;height:22px;vertical-align:middle}
 .warn-t{color:var(--warn);font-weight:600}
@@ -1305,18 +1313,25 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
       <section class="group step" id="checkGroup">
         <h2>Check &amp; save</h2>
-        <div class="checks" id="checks"></div>
-        <div class="field name-field">
-          <div class="f-head"><label for="nameSuffix">Order and placement</label><span class="opt">Optional</span></div>
-          <input type="text" id="nameSuffix" maxlength="40" placeholder="e.g. 57615, full front" aria-describedby="nameNote" autocomplete="off" spellcheck="false">
-          <label class="check-row" data-tip="On: the file is named by the words above, then the size, like 57615_full-front_twedit_280w.png. Off: the words are added to the end of the file’s own name."><input type="checkbox" id="nameWords"> Name the file by these words</label>
-          <p class="f-note" id="nameNote">Saves as –</p>
-          <button class="link" type="button" id="nameFullOpen" aria-expanded="false" aria-controls="nameFullBox" style="justify-self:start">Type the whole name instead</button>
-          <div class="field" id="nameFullBox" hidden>
-            <input type="text" id="nameFull" maxlength="120" placeholder="e.g. club-logo.png" aria-label="The whole file name" autocomplete="off" spellcheck="false">
-            <div class="preset-actions"><button class="chip" type="button" id="nameOrig" data-tip="Saves under the same name as the file you opened, as a PNG. For a cleaned version that replaces the original.">Use the original name</button><button class="link" type="button" id="nameUsual" hidden>Back to the usual name</button></div>
+        <div class="field name-field save-as" id="saveAs">
+          <div class="sa-k">Saves as</div>
+          <div class="sa-name" id="saveAsName" data-tip="The name the PNG is saved under. Change it with the Job reference below.">–</div>
+          <div class="f-head"><label for="nameSuffix">Job reference</label><span class="opt">order, item, placement, customer</span></div>
+          <input type="text" id="nameSuffix" maxlength="80" placeholder="e.g. 57615, item 1, front, Smith" aria-describedby="nameNote" autocomplete="off" spellcheck="false">
+          <p class="f-note" id="nameNote" hidden></p>
+          <button class="link" type="button" id="nameMoreBtn" aria-expanded="false" aria-controls="nameMore" style="justify-self:start">Naming options</button>
+          <div class="field" id="nameMore" hidden>
+            <label class="check-row" data-tip="On: the file is named by the words above, then the size, like 57615_item-1_front_Smith_twedit_280w.png. Off: the words are added to the end of the file’s own name. A design from the Workboard is always named by its reference."><input type="checkbox" id="nameWords"> Name the file by the reference</label>
+            <button class="link" type="button" id="nameFullOpen" aria-expanded="false" aria-controls="nameFullBox" style="justify-self:start">Type the whole name instead</button>
+            <div class="field" id="nameFullBox" hidden>
+              <input type="text" id="nameFull" maxlength="120" placeholder="e.g. club-logo.png" aria-label="The whole file name" autocomplete="off" spellcheck="false">
+              <div class="preset-actions"><button class="chip" type="button" id="nameOrig" data-tip="Saves under the same name as the file you opened, as a PNG. For a cleaned version that replaces the original.">Use the original name</button><button class="link" type="button" id="nameUsual" hidden>Back to the usual name</button></div>
+            </div>
           </div>
         </div>
+        <div class="checks" id="checks"></div>
+        <button class="link checks-more" type="button" id="checksMoreBtn" aria-expanded="false" aria-controls="checksMore" hidden></button>
+        <div class="checks" id="checksMore" hidden></div>
         <div class="field name-field">
           <div class="f-head"><label for="labelMode">Production label</label><span class="opt">Cut it off after printing</span></div>
           <div class="label-row">
@@ -1324,9 +1339,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <select id="labelCol" aria-label="Label colour"><option value="red">Red</option><option value="yellow">Yellow</option></select>
           </div>
           <div id="labelBox" hidden>
+            <p class="f-note" id="labelNote"></p>
+            <button class="link" type="button" id="labelEditBtn" aria-expanded="false" style="justify-self:start">Change the words</button>
             <input type="text" id="labelShort" maxlength="60" aria-label="Simple label words" autocomplete="off" spellcheck="false">
             <input type="text" id="labelFull" maxlength="160" aria-label="Full info label words" autocomplete="off" spellcheck="false">
-            <p class="f-note" id="labelNote"></p>
           </div>
           <p class="f-note" id="labelDtg" hidden>No label on DTG saves: the print goes straight on the garment, so there is nothing to cut off. The label is back for other print styles.</p>
         </div>
@@ -5987,7 +6003,13 @@ function updateChecks(){
   }
   syncFileName();
   checkWarns = rows.filter(r => r[0] === 'warn').length; syncSums();
-  $('checks').innerHTML = rows.map(([c, m, t, d]) => `<div class="check"><span class="mark ${c}" aria-hidden="true">${m}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('');
+  if (updateChecks.open === undefined){ updateChecks.open = false; try { updateChecks.open = localStorage.getItem('tsw-ge-notes') === 'on'; } catch(err){} }
+  const rowHtml = list => list.map(([c, m, t, d]) => c === 'good' ? `<div class="check" data-tip="${esc(d)}"><span class="mark ${c}" aria-hidden="true">${m}</span><div><b>${esc(t)}</b></div></div>` // a pass is one line; hover for the detail
+    : `<div class="check"><span class="mark ${c}" aria-hidden="true">${m}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('');
+  const main = rows.filter(r => r[0] !== 'info'), notes = rows.filter(r => r[0] === 'info'); // notes: for your information only
+  $('checks').innerHTML = rowHtml(main); $('checks').hidden = !main.length;
+  $('checksMore').innerHTML = rowHtml(notes); $('checksMore').hidden = !notes.length || !updateChecks.open;
+  $('checksMoreBtn').hidden = !notes.length; $('checksMoreBtn').textContent = `${updateChecks.open ? 'Hide' : 'Show'} ${notes.length} note${notes.length === 1 ? '' : 's'}`; $('checksMoreBtn').setAttribute('aria-expanded', String(!!updateChecks.open));
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
 
@@ -6627,7 +6649,7 @@ async function openFile(f, opt){
 if (/^https?:$/.test(location.protocol) && location.pathname.startsWith('/engine/')) for (const a of document.querySelectorAll('a[href^="https://24davo.github.io/tsw-dn-assets/halftone/"]')) a.setAttribute('href', a.getAttribute('href').replace('https://24davo.github.io/tsw-dn-assets/halftone/', '/engine/'));
 const HANDOVER_FROM = [...new Set(['https://board.tshirtworkshop.com.au', location.origin])].filter(o => /^https?:/.test(o));
 let handoverUp = false;
-function handoverReady(to){ if (!to || to === window || !handoverUp) return; for (const o of HANDOVER_FROM){ try { to.postMessage({tsw: 'ge-ready', v: 4, batch: true, labels: true, orders: true, artReady: 'ask', artPlaces: true, counts: true}, o); } catch(e){} } }
+function handoverReady(to){ if (!to || to === window || !handoverUp) return; for (const o of HANDOVER_FROM){ try { to.postMessage({tsw: 'ge-ready', v: 4, batch: true, labels: true, orders: true, artReady: 'ask', artPlaces: true, counts: true, shirt: true, customer: true}, o); } catch(e){} } }
 /* ---------- Art ready: an offer to tick the job's step on the Workboard once its print files are saved ---------- */
 const ART_BOARD = 'https://board.tshirtworkshop.com.au', artOn = location.origin === ART_BOARD;
 const artJobs = new Map(); // job id -> {got: designs received for it in this tab, saved: those saved, places: each design's print area, sent: designs already told to the board, ticked, hidden}
@@ -6701,12 +6723,13 @@ window.addEventListener('message', async e => {
   if (ok){
     if (m.label) $('labelFull').value = String(m.label).slice(0, 160);
     if (m.labelShort) $('labelShort').value = String(m.labelShort).slice(0, 60);
-    if (m.note) $('nameSuffix').value = String(m.note).slice(0, 40);
-    if (m.note || m.label || m.labelShort){ syncFileName(); persistSoon(); }
+    const ref = boardRef(m); if (ref) $('nameSuffix').value = ref;
+    if (ref || m.label || m.labelShort){ syncFileName(); persistSoon(); }
     const mm = Math.round(+m.widthMm);
     if (mm > 0){ const el = $('wcm'); el.value = mm; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }
     if (!batchBusy){ $('batch').hidden = true; $('chk').hidden = true; } // the design just sent is what staff came to see
     toast(`Opened from the Workboard: ${name}`);
+    { const sh = boardShirt(m); if (sh && art) setShirt(sh); } // the job's tee, so nobody picks it by hand
     if (art && needN(m.prints)) art.prints = needN(m.prints);
     const ids = artIds(m.orders); if (ids.length && art){ art.orders = ids; art.artKey = 'd:' + (cur ? cur.id : name); artGot(ids, art.artKey, artPlace(m)); }
     syncSendBoard();
@@ -6834,7 +6857,7 @@ function saveNameOf(t){ // a whole file name as typed: safe for any computer, an
 function fileName(){
   const whole = art ? saveNameOf(art.saveName) : ''; if (whole) return whole;
   const clean = t => t.replace(/\s*[+&]\s*/g, '-').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
-  const words = nameByWords ? $('nameSuffix').value.split(',').map(clean).filter(Boolean) : [];
+  const words = nameByWords || refShape($('nameSuffix').value) ? $('nameSuffix').value.split(',').map(clean).filter(Boolean) : [];
   if (words.length) return `${words.join('_')}_twedit_${hasRoom() ? pxToMm(printPxW()) : toMm(st.widthCm)}w` + (isDtg() ? '_dtg' : st.finish === 'cut' && st.flat ? (traceBgHex() ? '_trace' : '_flat') : '') + '.png';
   const base = art.isSample ? 'sample-art' : clean((art.name || 'art').replace(/\.[a-z0-9]+$/i, '').replace(/_twedit(_.*)?$/i, '')) || 'art';
   const extra = clean($('nameSuffix').value);
@@ -6845,9 +6868,12 @@ function syncFileName(){
     const whole = saveNameOf(art.saveName), el = $('nameFull'), words = $('nameSuffix').value.trim();
     if (el !== document.activeElement && el.value !== (art.saveName || '')) el.value = art.saveName || '';
     if (whole && $('nameFullBox').hidden){ $('nameFullBox').hidden = false; $('nameFullOpen').setAttribute('aria-expanded', 'true'); }
-    $('nameWords').checked = nameByWords; $('nameSuffix').disabled = $('nameWords').disabled = !!whole;
+    const fromBoard = refShape(words);
+    $('nameWords').checked = nameByWords || fromBoard; $('nameSuffix').disabled = !!whole; $('nameWords').disabled = !!whole || fromBoard;
+    if (whole && $('nameMore').hidden){ $('nameMore').hidden = false; $('nameMoreBtn').setAttribute('aria-expanded', 'true'); }
     $('nameUsual').hidden = !whole; $('nameOrig').hidden = !!art.isSample;
-    $('nameNote').innerHTML = `Saves as <b>${esc(fileName())}</b>` + (whole ? '. If a file with that name is already in Downloads, the browser adds (1) to it.' : nameByWords && !words ? '. Type the order and placement above to name it by them.' : '');
+    $('saveAsName').textContent = fileName();
+    { const hint = whole ? 'A whole name was typed (Naming options). If a file with that name is already in Downloads, the browser adds (1) to it.' : nameByWords && !words ? 'Type the job reference to name the file by it.' : ''; $('nameNote').textContent = hint; $('nameNote').hidden = !hint; }
   }
   syncLabel();
 }
@@ -6888,10 +6914,11 @@ function syncLabel(){
   $('labelMode').value = $('batchLabelMode').value = labelPref.mode; $('labelCol').value = labelPref.col;
   const dtg = isDtg() && labelPref.mode !== 'off', on = labelPref.mode !== 'off' && !dtg;
   $('labelBox').hidden = !on; $('labelCol').hidden = !on; $('labelDtg').hidden = !dtg;
-  $('labelShort').hidden = labelPref.mode !== 'simple'; $('labelFull').hidden = labelPref.mode !== 'full';
+  $('labelShort').hidden = labelPref.mode !== 'simple' || !syncLabel.edit; $('labelFull').hidden = labelPref.mode !== 'full' || !syncLabel.edit;
+  $('labelEditBtn').textContent = syncLabel.edit ? 'Done with the words' : 'Change the words'; $('labelEditBtn').setAttribute('aria-expanded', String(!!syncLabel.edit));
   if (!on || !art) return;
   $('labelShort').placeholder = labelAuto('simple'); $('labelFull').placeholder = labelAuto('full');
-  $('labelNote').innerHTML = `Prints under the design as <span class="label-chip ${labelPref.col}">${esc(labelText())}</span> in solid ${labelPref.col}, 5 mm clear of it. Type above to change the words.`;
+  $('labelNote').innerHTML = `Prints under the design as <span class="label-chip ${labelPref.col}">${esc(labelText())}</span> in solid ${labelPref.col}, 5 mm clear of it.`;
 }
 function setLabelPref(k, v){
   labelPref[k] = v; try { localStorage.setItem('tsw-ge-label', JSON.stringify(labelPref)); } catch(err){}
@@ -6924,6 +6951,9 @@ function labelled(c){ // the canvas to save: the design, a gap, then the label. 
   return o;
 }
 $('nameSuffix').addEventListener('input', () => { syncFileName(); persistSoon(); });
+$('nameMoreBtn').addEventListener('click', () => { const open = $('nameMore').hidden; $('nameMore').hidden = !open; $('nameMoreBtn').setAttribute('aria-expanded', String(open)); });
+$('checksMoreBtn').addEventListener('click', () => { updateChecks.open = !updateChecks.open; try { localStorage.setItem('tsw-ge-notes', updateChecks.open ? 'on' : 'off'); } catch(err){} updateChecks(); });
+$('labelEditBtn').addEventListener('click', () => { syncLabel.edit = !syncLabel.edit; syncLabel(); if (syncLabel.edit) (labelPref.mode === 'full' ? $('labelFull') : $('labelShort')).focus(); });
 $('nameWords').addEventListener('change', e => { nameByWords = e.target.checked; try { localStorage.setItem('tsw-ge-namewords', nameByWords ? 'on' : 'off'); } catch(err){} syncFileName(); });
 $('nameFullOpen').addEventListener('click', () => { const open = $('nameFullBox').hidden; $('nameFullBox').hidden = !open; $('nameFullOpen').setAttribute('aria-expanded', String(open)); if (open) $('nameFull').focus(); });
 $('nameFull').addEventListener('input', e => { if (!art) return; art.saveName = e.target.value.slice(0, 120); syncFileName(); persistSoon(); });
@@ -8156,7 +8186,7 @@ function batchJoin(){ // every ticked group that isn't locked becomes one group,
   return {ng, n: gs.length, set};
 }
 function batchGroup(name, note, order, orderNote){
-  const g = {id: ++batchSeq, name: String(name || `Group ${batchGroups.length + 1}`).slice(0, 60), note: String(note || '').slice(0, 80), order: String(order || '').slice(0, 40), orderNote: String(orderNote || '').slice(0, 80), on: true, preset: null, items: [], snap: null, scale: 0, scaleFrom: '', desc: '', widthMm: 0, locked: false, open: false, fit: 's', fitMm: 0, trim: true, quick: ''}; // new groups trim each file to its art (owner, 1 Dec)
+  const g = {id: ++batchSeq, name: String(name || `Group ${batchGroups.length + 1}`).slice(0, 60), note: String(note || '').slice(0, 80), order: String(order || '').slice(0, 40), orderNote: String(orderNote || '').slice(0, 80), on: true, preset: null, items: [], snap: null, scale: 0, scaleFrom: '', desc: '', widthMm: 0, locked: false, open: false, fit: 's', fitMm: 0, trim: true, quick: '', shirt: ''}; // new groups trim each file to its art (owner, 1 Dec)
   batchGroups.push(g); return g;
 }
 const needN = v => { v = Math.round(+v); return v > 0 && v < 100000 ? v : 0; };
@@ -8192,7 +8222,7 @@ async function batchAdd(g, list){ // list: {file, name, note, key, widthMm}; ans
     const tb = batchTrimOf(src, w, h), cb = clearBgOf(src, w, h); URL.revokeObjectURL(url);
     let thumb = ''; try { thumb = c.toDataURL('image/png'); } catch(e){}
     const mm = Math.round(+x.widthMm) || 0;
-    g.items.push({key: x.key ? String(x.key).slice(0, 80) : newKey(), name, note: String(x.note || '').slice(0, 80), lab: String(x.label || '').slice(0, 160), labShort: String(x.labelShort || '').slice(0, 60), w, h, tb, cb, thumb, file, on: true, mm, kept: false, pf: !!fx, sig: await batchSig(file)});
+    g.items.push({key: x.key ? String(x.key).slice(0, 80) : newKey(), name, note: boardRef(x), lab: String(x.label || '').slice(0, 160), labShort: String(x.labelShort || '').slice(0, 60), w, h, tb, cb, thumb, file, on: true, mm, kept: false, pf: !!fx, sig: await batchSig(file)});
     { const it = g.items[g.items.length - 1]; it.orders = artIds(x.orders); if (it.orders.length) artGot(it.orders, 'b:' + it.key, artPlace(x)); batchNeed(it, x); }
     out.count++;
   }
@@ -8205,12 +8235,28 @@ async function batchAdd(g, list){ // list: {file, name, note, key, widthMm}; ans
   batchKeepSoon(); renderBatch();
   return out;
 }
+function boardRef(x){ // order digits, item, placement, customer: from the label the Workboard sends, plus its customer field
+  const a = String(x && x.labelShort || '').split(' · ').map(t => t.trim());
+  const cust = String(x && x.customer || '').replace(/[,\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+  if (a.length < 3 || !a[0]) return [String(x && x.note || '').trim().slice(0, 48), cust].filter(Boolean).join(', ');
+  const order = (a[0].match(/\d{3,}/) || [a[0]])[0], it = /^\d+(\+\d+)*$/.test(a[1]) ? `item ${a[1]}` : a[1].toLowerCase();
+  return [order, it, a.slice(2).join(' ').toLowerCase(), cust].filter(Boolean).join(', ').slice(0, 80);
+}
+const refShape = v => /^\d{3,}, (items? \d|\d+ items)/i.test(String(v || '')); // a Workboard reference: always named by its words
+function boardShirt(m){ // the tee colour the Workboard sent: a proper hex, else its name matched to our own shirts; '' when neither
+  const h = String(m && m.shirt || '').trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(h)) return h;
+  const k = v => String(v || '').toLowerCase().replace(/[^a-z]/g, ''), n = k(m && m.shirtName); if (!n) return '';
+  const hit = SHIRTS.find(x => k(x[0]) === n) || (n === 'greymarl' || n === 'graymarle' || n === 'athleticheather' ? SHIRTS.find(x => x[0] === 'Grey marle') : null);
+  return hit ? hit[1] : '';
+}
 async function batchTake(m, quiet){ // a set from the Workboard; with an order, it sits under that order's heading
   const files = (Array.isArray(m.files) ? m.files : []).filter(x => x && x.file instanceof Blob).slice(0, 400);
+  if (m.customer) for (let i = 0; i < files.length; i++) if (!files[i].customer) files[i] = {...files[i], customer: m.customer}; // one customer for the set
   if (!files.length) return {ok: false, count: 0, skipped: [], why: 'unsupported'};
   const name = String(m.set || 'From the Workboard').slice(0, 60), order = String(m.order || '').slice(0, 40);
   const g = batchGroups.find(g => g.name === name && g.order === order) || batchGroup(name, m.note, order, m.orderNote);
   const mm = Math.round(+m.widthMm); if (mm > 0 && g.scaleFrom !== 'user') g.widthMm = mm;
+  { const sh = boardShirt(m); if (sh) g.shirt = sh; }
   const r = await batchAdd(g, files);
   if (!g.items.length) batchGroups.splice(batchGroups.indexOf(g), 1);
   if (!quiet) batchShow();
@@ -8223,7 +8269,7 @@ async function batchTakeOrder(m){ // a whole order: every set as a group, in the
   const order = String(m.order || 'From the Workboard').slice(0, 40), out = {ok: false, count: 0, skipped: [], sets: []};
   for (const x of sets){
     let r = {ok: false, count: 0, skipped: [], why: 'unreadable'};
-    try { r = await batchTake({...x, order, orderNote: m.note}, true); } catch(err){}
+    try { r = await batchTake({...x, order, orderNote: m.note, customer: x.customer || m.customer}, true); } catch(err){}
     out.sets.push({set: String(x.set || ''), ...r}); out.count += r.count; out.skipped.push(...r.skipped); if (r.ok) out.ok = true;
   }
   batchShow();
@@ -8659,8 +8705,9 @@ async function batchSetup(g, it){
   } else if (batchSized(g)){ art.sizeFrom = 'user'; batchCropArt(g, it, art); syncCrop(); setWidth(batchCm(g, it), true); buildSrcSoon(); resetSteps(`Opened ${art.name}`); }
   else if (g.trim && it.tb){ const w = st.widthCm/art.w; batchCropArt(g, it, art); syncCrop(); setWidth(w*art.w, true); buildSrcSoon(); resetSteps(`Opened ${art.name}`); }
   $('labelFull').value = it.lab || ''; $('labelShort').value = it.labShort || '';
-  if (it.note) $('nameSuffix').value = it.note.slice(0, 40);
+  if (it.note) $('nameSuffix').value = it.note.slice(0, 80);
   syncFileName();
+  if (g.shirt && st.shirtOff) setShirt(g.shirt); // the tee the Workboard sent with this group
   cur.batch.w0 = st.widthCm; cur.batch.crop0 = JSON.stringify(art.crop); // to tell later whether the size or crop was changed here
   syncBatchNote();
 }
@@ -8802,7 +8849,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
         if (it.own){ if (!batchOwnArt(a, it.own)) throw new Error('turn'); snap = batchOwnSnap(g, it, a, 0); }
         else { batchCropArt(g, it, a); snap = batchSnapFor(g, it, a); }
         cur = null;
-        loadDoc({id: ++docSeq, key: '', art: a, snap, activeRule: 0, steps: [{snap, label: 'Batch', at: Date.now()}], stepPos: 0, unsaved: false, zoom: 'fit', cx: 0, cy: 0, suffix: (it.note || '').slice(0, 40), lab: it.lab || '', labShort: it.labShort || '', done: []});
+        loadDoc({id: ++docSeq, key: '', art: a, snap, activeRule: 0, steps: [{snap, label: 'Batch', at: Date.now()}], stepPos: 0, unsaved: false, zoom: 'fit', cx: 0, cy: 0, suffix: (it.note || '').slice(0, 80), lab: it.lab || '', labShort: it.labShort || '', done: []});
         await new Promise(r => setTimeout(r, 30));
         for (let n = 0; n < 400; n++){ await idle(); if (outReady) break; await new Promise(r => setTimeout(r, 25)); }
         if (!outReady) throw new Error('not ready');
@@ -8992,7 +9039,7 @@ async function batchKeepNow(){
     try { const tx = db.transaction('files', 'readwrite'); tx.objectStore('files').put(it.file, 'b:' + it.key); await idbDone(tx); it.kept = true; }
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
-  const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick,
+  const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
     items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
@@ -9005,7 +9052,7 @@ async function batchRestore(){
   const meta = await idbGet(db, 'meta', 'batch'); if (!meta || !Array.isArray(meta.groups)) return;
   for (const r of meta.groups){
     if (!r || !Array.isArray(r.items)) continue;
-    const g = batchGroup(r.name, r.note, r.order, r.orderNote);
+    const g = batchGroup(r.name, r.note, r.order, r.orderNote); g.shirt = /^#[0-9a-f]{6}$/.test(r.shirt || '') ? r.shirt : '';
     Object.assign(g, {on: r.on !== false, preset: r.preset && typeof r.preset.name === 'string' && ['b', 'c', 's', 'l'].includes(r.preset.where) ? {where: r.preset.where, name: r.preset.name} : null, snap: r.snap && r.snap.s && r.snap.lv && Array.isArray(r.snap.rules) ? r.snap : null, scale: +r.scale || 0, scaleFrom: r.scaleFrom || '', desc: String(r.desc || ''), widthMm: +r.widthMm || 0, locked: r.locked === true, open: r.open === true, fit: ['w', 'h'].includes(r.fit) ? r.fit : 's', fitMm: +r.fitMm || 0, trim: r.trim === true, quick: String(r.quick || '').slice(0, 60)});
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
