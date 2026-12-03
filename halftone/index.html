@@ -6887,7 +6887,8 @@ function labelAuto(kind){ // made from what is already known about the design
   if (!art) return '';
   const note = $('nameSuffix').value.trim(), base = art.isSample ? 'Sample art' : (art.name || 'art').replace(/\.[a-z0-9]+$/i, '').replace(/_twedit(_.*)?$/i, '');
   if (kind === 'simple') return note ? note.split(',')[0].trim() || base : base;
-  return [note, base, `${hasRoom() ? pxToMm(printPxW()) : toMm(st.widthCm)} mm wide`].filter(Boolean).join(' · ');
+  const job = note.split(',').map(t => t.trim()).filter(Boolean).slice(0, refShape(note) ? 3 : 2).join(', '); // order, item, placement: never the customer
+  return [job, base, `${hasRoom() ? pxToMm(printPxW()) : toMm(st.widthCm)} mm wide`].filter(Boolean).join(' · ');
 }
 let labelOnce = null, labelHeld = 0, labelDone = null; // this save's answer ('with' / 'without'); held while one answer covers several files
 const labelModeNow = () => labelOnce === 'without' ? 'off' : labelOnce === 'with' && labelPref.mode === 'off' ? 'simple' : labelPref.mode;
