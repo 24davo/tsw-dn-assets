@@ -3062,6 +3062,11 @@ const labelPref = {mode: 'simple', col: 'red'}; // a new computer starts on Simp
 try { const l = JSON.parse(localStorage.getItem('tsw-ge-label') || '{}'); if (['off', 'simple', 'full'].includes(l.mode)) labelPref.mode = l.mode; if (l.col in LABEL_COLS) labelPref.col = l.col; } catch(err){}
 const MAX_SHORT = 40, MAX_LONG = 50; // largest print, cm, either way round
 const SHIRTS = [['Black','#111111'],['Rich black','#000000'],['White','#ffffff'],['Navy','#1d2742'],['Charcoal','#3d3d40'],['Grey marle','#a8a8a8'],['Red','#c21a26'],['Royal','#2552a8'],['Bottle green','#1f4a33'],['Natural','#eee3cc']];
+// More garment colours the Workboard names (shades by eye from supplier swatches: close, not exact). Not in the swatch tray.
+const SHIRTS_MORE = [['Army','#4b5239'],['Bone','#e3dccb'],['Ecru','#ebe3cf'],['Coal','#33363b'],['Bright royal','#1f4fb5'],['Jade','#0f6b57'],['Bubblegum','#f4a6c6'],['Sage','#9aa58b'],
+  ['Atlantic','#1f5c73'],['Cobalt','#23408f'],['Burgundy','#5c1f2e'],['Shadow','#4f5156'],['Pale blue','#bfd4e6'],['Pink','#f3c1cf'],['Walnut','#5a4334'],['Hot pink','#e6297b'],['Cream','#f1e6c8'],
+  ['Purple','#4b2a7a'],['Emerald','#0f7a55'],['Cardinal','#8a1c2c'],['Granite','#8a8c8e'],['Faded black','#2b2b2d'],['Petrol blue','#2a4a5e'],['Forest green','#20472f'],['Cypress','#3f5a45']];
+const SHIRTS_ALL = SHIRTS.concat(SHIRTS_MORE);
 const LOOKS = { // Drop dots under and Solid above come from the dot limits (densVals), not the Quick start
   shadows: {k0: 0, k1: 100, mid: 0, con: 0},
   edges: {k0: 0,  k1: 100, mid: 0, con: 0},
@@ -4689,7 +4694,7 @@ function syncLayers(){
   $('viewTray').classList.toggle('col-on', st.view === 'white' || (st.view === 'split' && [st.paneA, st.paneB].some(k => k === 'white' || k === 'origwhite'))); // the colours show while a view uses them
   if (st.shirtOff){ if ($('shirtLayerName').textContent !== 'No shirt') $('shirtLayerName').textContent = 'No shirt'; $('shirtLayerSw').style.background = 'repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'; for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', 'false'); if ($('shirtLayerList').hidden) $('shirtLayerGo').textContent = 'Choose'; return; }
   if ($('shirtLayerList').hidden && $('shirtLayerGo').textContent === 'Choose') $('shirtLayerGo').textContent = 'Change';
-  const name = (SHIRTS.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0] + (on ? '' : ' · hidden');
+  const name = (SHIRTS_ALL.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0] + (on ? '' : ' · hidden');
   if ($('shirtLayerName').textContent !== name) $('shirtLayerName').textContent = name;
   $('shirtLayerSw').style.background = st.shirt;
   for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', String(b.dataset.shirt2.toLowerCase() === st.shirt.toLowerCase()));
@@ -4938,8 +4943,8 @@ function syncShirt(){
   for (const b of shirtTray.querySelectorAll('button.sw')){ const on = b.dataset.hex.toLowerCase() === st.shirt.toLowerCase(); matched = matched || on; b.setAttribute('aria-pressed', String(on)); }
   custom.setAttribute('aria-pressed', String(!matched));
   $('shirtDot').style.background = matched ? '' : st.shirt;
-  $('shirtDropSw').style.background = st.shirt; $('shirtDropVal').textContent = (SHIRTS.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0];
-  $('shirtName').textContent = (SHIRTS.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0];
+  $('shirtDropSw').style.background = st.shirt; $('shirtDropVal').textContent = (SHIRTS_ALL.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0];
+  $('shirtName').textContent = (SHIRTS_ALL.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0];
   if (document.activeElement !== $('shirtHex')) $('shirtHex').value = st.shirt.toUpperCase();
   $('shirtPick').value = st.shirt;
   syncKnock();
@@ -7316,7 +7321,7 @@ function remoteProblem(d){
 $('presetSel').addEventListener('change', () => { const c = chosen(); syncPresets(c ? c.p.name : null, c ? c.where : null); if (c) applyPreset(c.where === 'b' || c.where === 'c' ? starterPreset(c.p) : c.p); });
 $('presetNew').addEventListener('click', () => {
   const look = lookName();
-  const shirt = (SHIRTS.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['custom shirt'])[0];
+  const shirt = (SHIRTS_ALL.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['custom shirt'])[0];
   $('presetName').value = `${look}, ${shirt.toLowerCase()} tee`;
   $('presetSize').checked = false;
   $('presetSizeTxt').textContent = art ? `Include the print size (${toMm(st.widthCm)} × ${toMm(st.widthCm*art.h/art.w)} mm)` : 'Include the print size';
@@ -8246,7 +8251,7 @@ const refShape = v => /^\d{3,}, (items? \d|\d+ items)/i.test(String(v || '')); /
 function boardShirt(m){ // the tee colour the Workboard sent: a proper hex, else its name matched to our own shirts; '' when neither
   const h = String(m && m.shirt || '').trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(h)) return h;
   const k = v => String(v || '').toLowerCase().replace(/[^a-z]/g, ''), n = k(m && m.shirtName); if (!n) return '';
-  const hit = SHIRTS.find(x => k(x[0]) === n) || (n === 'greymarl' || n === 'graymarle' || n === 'athleticheather' ? SHIRTS.find(x => x[0] === 'Grey marle') : null);
+  const hit = SHIRTS_ALL.find(x => k(x[0]) === n) || (n === 'greymarl' || n === 'graymarle' || n === 'athleticheather' ? SHIRTS.find(x => x[0] === 'Grey marle') : null);
   return hit ? hit[1] : '';
 }
 async function batchTake(m, quiet){ // a set from the Workboard; with an order, it sits under that order's heading
