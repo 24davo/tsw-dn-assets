@@ -3068,12 +3068,26 @@ const knockLook = l => l === 'knock' || l === 'deep' || l === 'full'; // the Qui
 const LOOK_TEXT = {
   dots: {edges: ['Fix soft edges', 'Glows and fades turn into dots.', 'Shadows, glows and fades become solid dots. Solid parts stay solid.'],
          knock: ['Shirt shows through', 'Colours near the shirt colour drop out.', 'Colours close to the shirt drop out. Shading turns into dots.'],
-         deep: ['Shadows to dots', 'Only the deepest shadows turn into dots.', 'Only the deepest shadows turn into dots and fade into the shirt. Colours, greys and contrast keep their strength. Refine with Halftone levels.'],
+         get deep(){ return lightTee() ? DEEP_LIGHT : DEEP_DARK; }, // named for the tee: the dots are always the shades nearest the shirt colour
          full: ['Full halftone', 'All dots, for a soft vintage print.', 'The whole design becomes dots for a soft, vintage print.']},
   cut: {shadows: ['Remove shadows', 'Shadows drop out. The rest prints solid.', 'Quick clean-up for dark shirts. Shadows drop out and the rest prints solid.'],
         knock: ['Knock out the shirt colour', 'Colours near the shirt colour drop out.', 'Colours close to the shirt drop out. Everything else prints solid.'],
         edges: ['Nothing removed (prep only)', 'Only tidies soft edges. Nothing is knocked out.', 'For art that is already print-ready and only needs sizing, sharpening or a tidy. Nothing is knocked out. Glows, fades and soft edges print solid or are removed at the threshold.']}
 };
+const DEEP_DARK = ['Shadows to dots', 'Only the deepest shadows turn into dots.', 'Only the deepest shadows turn into dots and fade into the shirt. Colours, greys and contrast keep their strength. Refine with Halftone levels.'];
+const DEEP_LIGHT = ['Highlights to dots', 'Only the palest highlights turn into dots.', 'For light tees: the tee is the highlight colour. White in the design becomes the shirt, and only the palest highlights turn into dots and fade into it. Colours, greys and contrast keep their strength. Refine with Halftone levels.'];
+function lightTee(){ // the colour that is knocked out (the shirt, or one picked by hand) is a light one
+  try { if (st.shirtOff && !st.knock) return false; const m = /^#?([0-9a-f]{6})$/i.exec(st.knock || st.shirt || ''); if (!m) return false; const n = parseInt(m[1], 16); return linY([n >> 16, n >> 8 & 255, n & 255]) > 0.5; } catch(e){ return false; }
+}
+let deepWas = false;
+function syncDeepName(){ // the Quick start's name follows the tee
+  const now = lightTee(); if (now === deepWas) return;
+  try {
+    const lab = $('lookDeep').closest('.look'), T = LOOK_TEXT.dots.deep;
+    lab.querySelector('.look-t').textContent = T[0]; lab.querySelector('.look-d').textContent = T[1]; lab.dataset.tip = T[2];
+    syncLookQuick(); syncLookPics(); syncSums(); deepWas = now;
+  } catch(e){} // too early in start-up: the next call does it
+}
 let demoUid = 0;
 function demoDots(x0, y0, x1, y1, tone, col){
   const sp = 6, c = Math.cos(.3927), sn = Math.sin(.3927), cx = (x0 + x1)/2, cy = (y0 + y1)/2, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)/sp/2) + 1; let o = '';
@@ -4850,6 +4864,7 @@ function syncSpeck(){
 }
 function syncFullBoost(){ const on = st.look === 'full' && st.finish !== 'cut', v = [0, 35, 70, 100].includes(+st.fullBoost) ? +st.fullBoost : 0; $('fullBoostField').hidden = !on; for (const b of $('fullBoostChips').querySelectorAll('[data-fullboost]')) b.setAttribute('aria-pressed', String(+b.dataset.fullboost === v)); }
 function syncKnock(){
+  syncDeepName();
   $('cleanOn').checked = !!st.clean; $('richOn').checked = !!st.rich;
   syncFullBoost();
   const c = st.knock || st.shirt;
