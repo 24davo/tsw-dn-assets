@@ -1145,7 +1145,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
               <button class="chip" type="button" data-view="base" aria-pressed="false">White base</button>
               <button class="chip" type="button" data-view="map" aria-pressed="false">Ink map</button>
               <button class="chip" type="button" data-view="sel" aria-pressed="false" hidden>Selection</button>
-              <button class="chip" type="button" id="edgeBtn" aria-pressed="true" data-tip="Show the edge of the print area on the shirt views (E key). The line is black, never white, so it can’t be mistaken for ink; on a black tee it doesn’t show.">Print edge</button>
+              <button class="chip" type="button" id="edgeBtn" aria-pressed="true" data-tip="A dashed line round the art box on the shirt views (E key). It sits just outside the box, never over the art. Dark tees always keep a grey line, so the box shows against the dark surround.">Print edge</button>
             </span></span>
         </div>
         <div class="tdrop" data-tdrop="shirt" data-stay><button class="chip tdrop-btn" type="button" id="shirtDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="The shirt colour the print is shown on. The list stays open while you try colours."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2L1.5 4.5l1.5 3 1.5-.8V14h7V6.700l1.500.800 1.500-3L10.500 2a2.500 2.500 0 01-5 0z"/></svg><span>Shirt</span><i class="tdrop-sw" id="shirtDropSw" aria-hidden="true"></i><b class="tdrop-val" id="shirtDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
@@ -3248,7 +3248,7 @@ let cropping = null; // while drawing a crop: {prev, F, rect: [x0, y0, x1, y1] i
 let folds = [];      // the panel's sections, filled once their titles become fold buttons
 let tuneOpen = false; // the Fine-tune block (every section but the three numbered steps), remembered on this computer
 try { tuneOpen = localStorage.getItem('tsw-dtf-tune') === 'open'; } catch(e){}
-let showEdge = true; // the dashed print-area edge on the shirt views
+let showEdge = true; // the dashed line round the art box on the shirt views
 let resetsReady = false; // each step's Reset link, set up near the end
 // tabs: every open design, each with its own art, settings, crop, touch-ups and history; cur is the one on screen
 let docs = [], cur = null, docSeq = 0;
@@ -3561,7 +3561,8 @@ const isTab = kind => /^tab\d+$/.test(kind || ''); // another open design, as it
 const tabOf = kind => isTab(kind) ? docs.find(d => d.id === +kind.slice(3) && d !== cur) || null : null;
 const picOf = kind => { const v = isVer(kind) ? verOf(kind) : tabOf(kind); return v && v.pic ? v.pic : null; };
 const isMask = kind => kind !== 'shirt' && kind !== 'orig' && !isVer(kind) && !isTab(kind);
-const paneBg = kind => isMask(kind) ? '#1a1a1a' : picOf(kind) ? picOf(kind).shirt : st.shirt;
+const paneBg = () => '#1a1a1a'; // every view sits on the same dark surround, so the art box always has an edge
+const paneShirt = kind => isMask(kind) ? null : picOf(kind) ? picOf(kind).shirt : st.shirt; // the shirt colour, inside the art box only
 function docKeepPic(d){ // a picture of the design on screen, as it looks on the shirt, so another tab can show it beside its own
   const lv = outReady ? (viewMips || outMips) : null; if (!d || !lv || !lv[0] || !lv[0].width) return;
   const src = lv[0], k = Math.min(1, 1600/Math.max(src.width, src.height)), c = document.createElement('canvas');
@@ -3775,6 +3776,7 @@ function drawPane(p, dpr){
     g.OW = OW; g.OH = OH;
     if (isClear(p.kind)){ vctx.fillStyle = checker(dpr); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // Photoshop-style transparency checks under the art
     else if (isWhite(p.kind)){ vctx.fillStyle = checkHex; vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // a solid white layer behind the art
+    else if (paneShirt(p.kind)){ vctx.fillStyle = paneShirt(p.kind); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // the shirt, as big as the art box
     const k = g.k, kk = k/sc, L = kk < 1 ? Math.min(levels.length - 1, Math.max(0, Math.floor(Math.log2(1/kk)))) : 0, mip = levels[L];
     vctx.imageSmoothingEnabled = k < 1; vctx.imageSmoothingQuality = 'high';
     if (inRoom) vctx.drawImage(mip, 0, 0, mip.width, mip.height, g.dx + fadeRoom.l*k, g.dy + fadeRoom.t*k, SW*k, SH*k);
@@ -3783,11 +3785,13 @@ function drawPane(p, dpr){
     if (isMask(p.kind)){ // outline the print box so clear film reads against the background
       const lw = Math.max(1, Math.round(dpr));
       vctx.strokeStyle = '#000000'; vctx.lineWidth = lw; vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw);
-    } else if (showEdge){ // on the shirt the art box is invisible, so a dashed edge shows where the print area ends
-      const [sr, sg, sb] = hexRgb(st.shirt), light = (0.299*sr + 0.587*sg + 0.114*sb)/255 > 0.55, lw = Math.max(1, Math.round(dpr));
-      vctx.save(); vctx.setLineDash([6*dpr, 4*dpr]); vctx.lineWidth = lw;
-      vctx.strokeStyle = light ? 'rgba(0,0,0,0.5)' : '#000000'; // never white: a white line reads as white ink at the art's edge
-      vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw); vctx.restore();
+    } else { // the shirt colour ends at the art box; a dark shirt is close to the surround, so it always gets a line
+      const [sr, sg, sb] = hexRgb(paneShirt(p.kind) || st.shirt), dark = (0.299*sr + 0.587*sg + 0.114*sb)/255 < 0.3, lw = Math.max(1, Math.round(dpr));
+      if (dark || showEdge){
+        vctx.save(); if (showEdge) vctx.setLineDash([6*dpr, 4*dpr]); vctx.lineWidth = lw;
+        vctx.strokeStyle = dark ? '#8a8a8a' : '#000000'; // sits just outside the box, on the surround: never over the art
+        vctx.strokeRect(g.dx - lw/2, g.dy - lw/2, OW*k + lw, OH*k + lw); vctx.restore();
+      }
     }
   }
   vctx.restore();
