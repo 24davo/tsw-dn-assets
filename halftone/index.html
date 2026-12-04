@@ -331,6 +331,9 @@ h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:u
 #nameNote b{color:var(--ink);font-weight:600;word-break:break-all}
 input[type="range"]{width:100%;margin:0;accent-color:var(--ink);height:22px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.tex-row{display:flex;align-items:center;gap:8px}
+.tex-row input[type=range]{flex:1;min-width:0}
+.tex-row .chip{flex:none;width:38px;padding:0;font-size:18px;line-height:1}
 .chip{height:34px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:13px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
 .chip:hover{border-color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
@@ -833,6 +836,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bi-own span{flex:1 1 auto}
 .bt-pic.own{outline:3px solid #2f8fff;outline-offset:-3px}
 .bt-own{position:absolute;left:4px;top:4px;padding:2px 7px;border-radius:4px;background:#2f8fff;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
+.bt-sheet{position:absolute;left:4px;bottom:28px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:4px;background:#7a4ce0;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
+.bi-sheet{flex:none;padding:2px 7px;border-radius:4px;background:#7a4ce0;color:#fff;font-size:12px;font-weight:800;line-height:1.3}
 .bt-done{position:absolute;left:4px;bottom:4px;padding:2px 7px;border-radius:4px;background:#1f9d55;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bi-done{flex:none;padding:2px 7px;border-radius:4px;background:#1f9d55;color:#fff;font-size:12px;font-weight:800;line-height:1.3}
 .bt-n{position:absolute;right:4px;bottom:4px;padding:2px 7px;border-radius:4px;background:#111;color:#fff;font-size:14px;font-weight:800;line-height:1.3}
@@ -1437,7 +1442,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
       <section class="group tune" id="bgGroup">
         <h2>Background</h2>
-        <p class="f-note"><span>For JPGs and screenshots on a plain background.</span><span class="more-x" hidden> The background colour is cleared only where it joins the outside edge, so the same colour inside the design (white text, eyes, highlights) stays. Spots of it shut inside a letter (the middle of an O) stay too: brush them away with the Eraser in Touch up.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>For JPGs and screenshots on a plain background.</span><span class="more-x" hidden> The background colour is cleared only where it joins the outside edge, so the same colour inside the design (white text, eyes, highlights) stays. Spots of it shut inside a letter (the middle of an O) stay too: clear each one with a click, using Click to clear in Touch up.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <label class="check-row"><input type="checkbox" id="bgOn"> Remove the background</label>
         <div class="trace-body" id="bgBody" hidden>
           <div class="knock"><span class="eswatch bgsw" id="bgSwatch" aria-hidden="true"></span><span id="bgTxt">Looking at the edge…</span></div>
@@ -1731,6 +1736,18 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <p class="f-note" id="fadeSpreadNote" hidden><span>Small dots in the edge’s own colour spread further apart past the outline, this far out. Far less ink than dots that shrink, so more of the shirt shows through.</span><span class="more-x" hidden> Every dot is the same small size, a little above the smallest in Dot limits; further out, more of them are left out. The fade starts light straight away, with no heavy band beside the design. Room is added for it like the other outward fade, and the size shown includes it.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
           <p class="f-note" id="fadeClip" hidden></p>
         </div>
+        <div class="field" id="texField">
+          <div class="f-head"><label for="tex">Textured edge</label><output id="texOut" for="tex">Off</output></div>
+          <div class="tex-row"><button class="chip" type="button" id="texLess" aria-label="Textured edge: less" data-tip="The texture reaches less far into the design.">‹</button><input type="range" id="tex" min="0" max="40" step="0.5" value="0"><button class="chip" type="button" id="texMore" aria-label="Textured edge: more" data-tip="The texture reaches further into the design.">›</button></div>
+          <div class="chips" id="texChips" role="group" aria-label="Which texture">
+            <button class="chip" type="button" data-tex="rough" data-tip="A worn, grungy edge, like an old print.">Rough</button>
+            <button class="chip" type="button" data-tex="brush" data-tip="Dry brush strokes running in from the edge.">Brush</button>
+            <button class="chip" type="button" data-tex="torn" data-tip="A wobbly edge in one piece, like torn paper.">Torn</button>
+            <button class="chip" type="button" data-tex="speck" data-tip="Grains that thin out towards the edge, like spray.">Speckle</button>
+            <button class="chip" type="button" id="texShuffle" data-tip="The same texture in a new pattern.">Shuffle</button>
+          </div>
+          <p class="f-note"><span>For solid art such as a photo: the outline breaks up into a texture, this far in. Further in, nothing changes.</span><span class="more-x" hidden> The print stays the same size. The edge of the file counts as an edge, so a photo that fills the file gets it on all four sides. Every part is fully printed or fully clear, with no see-through, so it prints clean on film. Holes inside the design are left alone.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
         <div class="field">
           <div class="f-head"><label for="edge">Trim the edge</label><output id="edgeOut" for="edge">Off</output></div>
           <input type="range" id="edge" min="0" max="24" step="1" value="0">
@@ -1763,6 +1780,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <h2>Touch up</h2>
         <p class="f-note"><span>Brush away stray pixels, paint over gaps, or bring the original back.</span><span class="more-x" hidden> Brushes work on the art itself, before every other step, and every stroke is in History.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="chips" id="brushChips" role="group" aria-label="Brush">
+          <button class="chip" type="button" data-brush="fill" aria-pressed="false">Click to clear</button>
           <button class="chip" type="button" data-brush="erase" aria-pressed="false">Eraser</button>
           <button class="chip" type="button" data-brush="paint" aria-pressed="false">Paint</button>
           <button class="chip" type="button" data-brush="restore" aria-pressed="false">Restore</button>
@@ -1770,6 +1788,11 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="field">
           <div class="f-head"><label for="brush">Brush size</label><output id="brushOut" for="brush">2.0 mm</output></div>
           <input type="range" id="brush" min="0" max="100" step="1" value="50">
+        </div>
+        <div class="field" id="fillRow" hidden>
+          <div class="f-head"><label for="fillTol">Reach</label><output id="fillTolOut" for="fillTol">15%</output></div>
+          <input type="range" id="fillTol" min="2" max="60" step="1" value="15">
+          <p class="f-note"><span>Click a patch of colour that should have gone, like the white inside an O. The whole patch clears, up to the lines around it. Raise Reach if bits are left behind; lower it if too much goes.</span></p>
         </div>
         <div class="knock" id="paintRow" hidden>
           <span class="colorbox"><input type="color" id="paintPick" value="#ffffff" aria-label="Paint colour"></span>
@@ -2785,6 +2808,39 @@ function engine(){
       if (p.contract > 0) grow(w, h, outside, null, p.contract, gone); // 2. contract: everything this close to the (cleaned) outside
       for (let k = 0; k < n; k++) if (gone[k]){ if (cls[k] >= 3) on--; cls[k] = 1; const j = k*4; out[j] = out[j+1] = out[j+2] = out[j+3] = 0; }
     }
+    // Textured edge: by distance in from the outside of the design (clear pixels joined to the edge of the image, and that
+    // edge itself), ink goes where a texture says so: nearly all of it at the very edge, none past p.tex.px. Hard on/off.
+    if (p.tex && p.tex.px > 0){
+      const n = w*h, T3 = p.tex.px*3, kind = p.tex.kind, seed = p.tex.seed | 0, mm = p.dpi/25.4;
+      const outside = new Uint8Array(n), q = new Int32Array(n), dist = new Uint16Array(n).fill(65535), src = kind === 'brush' ? new Int32Array(n) : null;
+      let head = 0, tail = 0;
+      const add = k => { if (cls[k] <= 1 && !outside[k]){ outside[k] = 1; q[tail++] = k; } };
+      for (let x = 0; x < w; x++){ add(x); add(n - w + x); }
+      for (let y = 0; y < h; y++){ add(y*w); add(y*w + w - 1); }
+      while (head < tail){ const k = q[head++], x = k % w; if (x > 0) add(k - 1); if (x < w - 1) add(k + 1); if (k >= w) add(k - w); if (k + w < n) add(k + w); }
+      for (let k = 0; k < n; k++) if (outside[k]){ dist[k] = 0; if (src) src[k] = k; }
+      const rim = k => { if (dist[k]){ dist[k] = 3; if (src) src[k] = k; } }; // ink on the edge of the image is one step from the outside
+      for (let x = 0; x < w; x++){ rim(x); rim(n - w + x); }
+      for (let y = 0; y < h; y++){ rim(y*w); rim(y*w + w - 1); }
+      chamfer(w, h, dist, src);
+      const hash = (x, y) => { let a = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041)) | 0; a = Math.imul(a ^ (a >>> 13), 1274126177); return ((a ^ (a >>> 16)) >>> 0)/4294967296; };
+      const vn = (fx, fy) => { const x0 = Math.floor(fx), y0 = Math.floor(fy); let u = fx - x0, v = fy - y0; u = u*u*(3 - 2*u); v = v*v*(3 - 2*v);
+        const a = hash(x0, y0), b = hash(x0 + 1, y0), c = hash(x0, y0 + 1), e = hash(x0 + 1, y0 + 1); return a + (b - a)*u + (c - a)*v + (a - b - c + e)*u*v; };
+      const c1 = 1.6*mm, c2 = 0.6*mm, c3 = 0.28*mm, cT = 5*mm, cB = 0.45*mm, cS = Math.max(3, Math.round(0.4*mm));
+      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++){
+        if (cls[k] < 2 || dist[k] >= T3) continue;
+        let v;
+        if (kind === 'speck') v = hash((x/cS) | 0, (y/cS) | 0);
+        else {
+          if (kind === 'torn') v = 0.75*vn(x/cT, y/cT) + 0.25*vn(x/c1 + 31, y/c1 + 17);
+          else if (kind === 'brush'){ const sk = src[k], sx = sk % w, sy = (sk/w) | 0; v = 0.72*vn(sx/cB, sy/cB) + 0.28*vn(x/c1 + 31, y/c1 + 17); }
+          else v = 0.5*vn(x/c1, y/c1) + 0.3*vn(x/c2 + 40, y/c2 + 40) + 0.2*vn(x/c3 + 90, y/c3 + 90);
+          v = (v - 0.25)/0.5; // value noise bunches round the middle: stretch it to the whole range
+        }
+        if (v < 0.03) v = 0.03;
+        if (dist[k]/T3 <= v){ if (cls[k] >= 3) on--; cls[k] = 1; const j = k*4; out[j] = out[j+1] = out[j+2] = out[j+3] = 0; }
+      }
+    }
     // Flat colours (Trace prep): every ink pixel becomes one of a few flat colours, so a tracer sees clean areas.
     // 1. the colours in use are merged down, the common ones keeping their own colour (blends and noise join them);
     // 2. in-between colours that only exist as thin lines where two colours meet aren't colours of the design;
@@ -3205,7 +3261,7 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50, thin: true,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', hard: 0, brushV: 50, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
 const KEEP = ['look','fullBoost','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
@@ -3348,7 +3404,8 @@ function paramsBase(){
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
           clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt)} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
-          fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null};
+          fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null,
+          tex: st.tex ? {px: Math.max(1, Math.round(st.tex/25.4*DPI)), kind: TEX_NAMES[st.texKind] ? st.texKind : 'rough', seed: st.texSeed | 0} : null};
 }
 /* A part's area: brush strokes and boxes in the file's own pixels, drawn onto a small mask (up to 1400 px wide, over the
    crop) and sent to the engine, which keeps only the masks the last run used. So every mask the last run did not use is
@@ -4396,7 +4453,7 @@ for (const b of $('holdTray').querySelectorAll('[data-hold]')){
    A stroke is kept in the file's own pixels, so crops and print sizes never move it. Strokes are replayed onto two
    layers, what's erased and what's painted, at up to 4000 px, which drawArt lays over the art before every other step. */
 let brushHintTimer = 0, brushTool = null, stroke = null, shownStrokes = [], shownUntil = 0, brushAt = null, spaceDown = false, paintPicking = false, artSeq = 0;
-const BRUSH_NAMES = {erase: 'Eraser', paint: 'Paint', restore: 'Restore'};
+const BRUSH_NAMES = {fill: 'Click to clear', erase: 'Eraser', paint: 'Paint', restore: 'Restore'};
 const brushMm = () => 0.2*Math.pow(100, st.brushV/100); // the slider runs 0.2 to 20 mm, finer at the small end
 const brushR = () => (areaTool ? areaMm() : brushMm())/2*art.crop.w/(st.widthCm*10); // the brush radius in file pixels
 // marking a part's area: its own, bigger brush (0.5 to 60 mm), or a dragged box
@@ -4437,16 +4494,17 @@ function areaUp(){
 function syncBrush(){
   for (const b of $('brushChips').querySelectorAll('[data-brush]')) b.setAttribute('aria-pressed', String(b.dataset.brush === brushTool));
   const mm = brushMm(); $('brush').value = st.brushV; $('brushOut').textContent = `${mm < 10 ? mm.toFixed(1) : Math.round(mm)} mm`;
-  $('paintRow').hidden = brushTool !== 'paint'; $('paintPick').value = st.paintHex;
+  $('paintRow').hidden = brushTool !== 'paint'; $('fillRow').hidden = brushTool !== 'fill'; $('paintPick').value = st.paintHex;
   const boxing = !!areaTool && areaTool.mode === 'box';
   stage.classList.toggle('brushing', (!!brushTool || !!areaTool) && !boxing); stage.classList.toggle('boxing', boxing);
   $('brushHint').hidden = !brushTool && !areaTool; clearTimeout(brushHintTimer);
   $('brushBar').hidden = !brushTool && !areaTool; // stays for as long as a brush is on: the way back to moving the art
-  $('brushBarTxt').textContent = areaTool ? `Part ${areaTool.i + 1} area brush is on` : brushTool ? `${BRUSH_NAMES[brushTool]} brush is on` : '';
+  $('brushBarTxt').textContent = areaTool ? `Part ${areaTool.i + 1} area brush is on` : brushTool === 'fill' ? 'Click to clear is on' : brushTool ? `${BRUSH_NAMES[brushTool]} brush is on` : '';
   if ((brushTool || areaTool) && !paintPicking) brushHintTimer = setTimeout(() => { $('brushHint').hidden = true; }, 4000); // out of the way of the art once read
   if (areaTool) $('brushHint').textContent = `Part ${areaTool.i + 1} · ` + (boxing ? 'drag a box over the area · hold Space to move · Esc to stop'
     : `${areaTool.mode === 'sub' ? 'drag to take area away' : 'drag to paint the area'} · [ ] size · hold Space to move · Esc to stop`);
   else if (brushTool) $('brushHint').textContent = paintPicking ? 'Click a colour in the art to paint with · Esc to cancel'
+    : brushTool === 'fill' ? 'Click to clear · click a patch of colour that should go · hold Space to move · Esc to stop'
     : `${BRUSH_NAMES[brushTool]} · drag on the art · [ ] size · hold Space to move${brushTool === 'paint' ? ' · Alt-click picks the colour' : ''} · Esc to stop`;
   drawBrush();
 }
@@ -4483,17 +4541,18 @@ function toFile(e){ // the pointer in the file's own pixels
 function brushDown(e){
   const p = toFile(e); if (!p) return;
   if (e.altKey || paintPicking){ pickPaint(p); return; }
-  stroke = {mode: brushTool, r: brushR(), color: st.paintHex, pts: [p.x, p.y]};
+  stroke = brushTool === 'fill' ? {mode: 'fill', r: 0.5, tol: st.fillTol, pts: [p.x, p.y]} : {mode: brushTool, r: brushR(), color: st.paintHex, pts: [p.x, p.y]};
   view.setPointerCapture(e.pointerId); brushAt = p; drawBrush();
 }
 function brushMove(e){
   const p = toFile(e); brushAt = p;
-  if (stroke && p){ const q = stroke.pts; if (Math.hypot(p.x - q[q.length - 2], p.y - q[q.length - 1]) >= Math.max(0.5, stroke.r*0.15)) q.push(p.x, p.y); }
+  if (stroke && p && stroke.mode !== 'fill'){ const q = stroke.pts; if (Math.hypot(p.x - q[q.length - 2], p.y - q[q.length - 1]) >= Math.max(0.5, stroke.r*0.15)) q.push(p.x, p.y); }
   drawBrush();
 }
 function brushUp(){
   const s = stroke; stroke = null;
   if (!s || !art) return;
+  if (s.mode === 'fill'){ const m = fillMask(art, s); if (!m){ toast('That spot is already clear. Click a colour that should go.'); drawBrush(); return; } if (m.share > 0.5) toast('That cleared more than half the art. Undo brings it back; a lower Reach takes less.'); }
   art.strokes.length = art.strokesN; art.strokes.push(s); art.strokesN++; // a new stroke after an undo drops the strokes ahead
   applyStroke(art, s); shownStrokes.push(s);
   noteChange(BRUSH_NAMES[s.mode]);
@@ -4514,8 +4573,34 @@ function editLayers(a){
   const mk = () => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(a.fullW*a.ls)); c.height = Math.max(1, Math.round(a.fullH*a.ls)); return c; };
   a.eraseL = mk(); a.paintL = mk();
 }
+const fillBase = new WeakMap(), fillMasks = new WeakMap(); // the art at the touch-up layers' size, and each click's patch
+function fillMask(a, s){ // Click to clear: the patch of colour joined to the click, as a canvas the size of the touch-up layers
+  editLayers(a);
+  const W = a.eraseL.width, H = a.eraseL.height; let hit = fillMasks.get(s); if (hit && hit.el === a.el && hit.W === W) return hit.m;
+  let base = fillBase.get(a);
+  if (!base || base.el !== a.el || base.W !== W){ const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(a.el, 0, 0, W, H); base = {el: a.el, W, d: x.getImageData(0, 0, W, H).data}; fillBase.set(a, base); }
+  const d = base.d, n = W*H, sx = Math.floor(s.pts[0]*a.ls), sy = Math.floor(s.pts[1]*a.ls); let m = null;
+  if (sx >= 0 && sy >= 0 && sx < W && sy < H && d[(sy*W + sx)*4 + 3] >= 8){
+    const j0 = (sy*W + sx)*4, r0 = d[j0], g0 = d[j0+1], b0 = d[j0+2], tol = Math.max(2, Math.min(60, +s.tol || 15))*2.55;
+    const far = k => { const j = k*4; if (d[j+3] < 8) return 999; const a1 = Math.abs(d[j] - r0), a2 = Math.abs(d[j+1] - g0), a3 = Math.abs(d[j+2] - b0); return a1 > a2 ? (a1 > a3 ? a1 : a3) : (a2 > a3 ? a2 : a3); };
+    const on = new Uint8Array(n), q = new Int32Array(n); let head = 0, tail = 0;
+    const add = k => { if (!on[k] && far(k) <= tol){ on[k] = 1; q[tail++] = k; } };
+    add(sy*W + sx);
+    while (head < tail){ const k = q[head++], x = k % W; if (x > 0) add(k - 1); if (x < W - 1) add(k + 1); if (k >= W) add(k - W); if (k + W < n) add(k + W); }
+    // the soft rim between the patch and its outline: two steps into pixels still nearer the patch's colour than not
+    let rim = q.subarray(0, tail), count = tail;
+    for (let pass = 0; pass < 2; pass++){ const next = []; const grow = k => { if (!on[k] && far(k) <= 150){ on[k] = 1; next.push(k); } };
+      for (let i = 0; i < rim.length; i++){ const k = rim[i], x = k % W; if (x > 0) grow(k - 1); if (x < W - 1) grow(k + 1); if (k >= W) grow(k - W); if (k + W < n) grow(k + W); }
+      rim = next; count += next.length; }
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H), o = im.data;
+    for (let k = 0; k < n; k++) if (on[k]) o[k*4 + 3] = 255;
+    x.putImageData(im, 0, 0); m = c; m.share = count/n;
+  }
+  fillMasks.set(s, {el: a.el, W, m}); return m;
+}
 function applyStroke(a, s){
   editLayers(a);
+  if (s.mode === 'fill'){ const m = fillMask(a, s); if (m){ a.eraseL.getContext('2d').drawImage(m, 0, 0); const x = a.paintL.getContext('2d'); x.save(); x.globalCompositeOperation = 'destination-out'; x.drawImage(m, 0, 0); x.restore(); } return; }
   const ls = a.ls, p = s.pts;
   const draw = (L, op, colour) => {
     const x = L.getContext('2d'); x.save(); x.globalCompositeOperation = op; x.strokeStyle = colour;
@@ -4985,7 +5070,8 @@ shirtTray.addEventListener('click', e => { const b = e.target.closest('button.sw
 $('shirtPick').addEventListener('input', e => { st.shirt = e.target.value; shirtPicked(); syncShirt(); remember(); render(); if ((st.look !== 'edges' && !st.knock) || st.blkOn || st.dtg) schedule(); });
 
 const pxMm = v => v ? `${(v*25.4/DPI).toFixed(2)} mm · ${v} px` : 'Off'; // edge widths: print pixels at 300 dpi
-const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in'};
+const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1};
+const TEX_NAMES = {rough: 'Rough', brush: 'Brush', torn: 'Torn', speck: 'Speckle'};
 var fadeRoom = {l: 0, t: 0, r: 0, b: 0}; // the room the engine added round the design for an outward fade, in print pixels
 const hasRoom = () => !!(fadeRoom.l || fadeRoom.t || fadeRoom.r || fadeRoom.b);
 const pxToMm = v => Math.round(v/DPI*25.4);
@@ -5039,7 +5125,7 @@ $('bgOn').addEventListener('change', e => { st.bgOn = e.target.checked; syncBg()
 $('bgPick').addEventListener('click', () => picking ? endPick() : startPick('bg'));
 $('bgAuto').addEventListener('click', () => { st.bgHex = null; syncBg(); noteChange('Background colour found on the edge'); schedule(); });
 let hardWas = 50; // the hard edge threshold to go back to when it's ticked again
-const SLIDERS = [['fade', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
+const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
                  ['con', v => (v > 0 ? `+${v}` : `${v}`)], ['drop', v => `${v}%`], ['solid', v => `${v}%`], ['cut', v => `${v}%`], ['speckMm', v => `${(+v).toFixed(1)} mm`], ['flatTidy', v => +v ? `${(+v).toFixed(1)} mm` : 'Off'], ['flatSmooth', v => +v ? `${+v}` : 'Off']];
 /* Quick adjust: which sliders suit each print style. [slider id, name, left end, right end] */
 const QUICK = {
@@ -5079,7 +5165,7 @@ function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale ==
   for (const b of $('sharpChips').querySelectorAll('[data-sharp]')) b.setAttribute('aria-pressed', String(+b.dataset.sharp === st.sharp && (!st.sharp || Math.abs(+b.dataset.sr - st.sradius) < 1e-6)));
   $('sradiusField').hidden = !st.sharp;
   const near = st.emode === 'near'; syncChips('emodeChips', 'emode', st.emode); $('emodeAny').hidden = near; $('emodeNear').hidden = !near; $('etolField').hidden = !st.edge || !near;
-  syncChips('fadeChips', 'fadedir', st.fadeDir); $('fadeInNote').hidden = st.fadeDir !== 'in'; $('fadeOutNote').hidden = st.fadeDir !== 'out'; $('fadeSpreadNote').hidden = st.fadeDir !== 'spread'; syncFadeClip();
+  syncChips('fadeChips', 'fadedir', st.fadeDir); syncChips('texChips', 'tex', TEX_NAMES[st.texKind] ? st.texKind : 'rough'); $('texShuffle').disabled = !st.tex; $('texLess').disabled = !st.tex; $('texMore').disabled = st.tex >= 40; $('fadeInNote').hidden = st.fadeDir !== 'in'; $('fadeOutNote').hidden = st.fadeDir !== 'out'; $('fadeSpreadNote').hidden = st.fadeDir !== 'spread'; syncFadeClip();
   syncDens(); if (typeof syncHlv === 'function' && $('hlvB')) try { syncHlv(); } catch(e){} syncBack(); $('crispOn').checked = !!st.crisp; $('speckOn').checked = !!st.speck; $('hardOn').checked = st.hard > 0; $('hardT').hidden = !st.hard; if (st.hard){ hardWas = st.hard; } else { $('hard').value = hardWas; $('hardOut').textContent = `${hardWas}%`; } }
 $('skinChips').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (!b) return; noteChange(`Calm skin tones: ${b.textContent}`); st.skin = +b.dataset.skin; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
 $('paleChips').addEventListener('click', e => { const b = e.target.closest('[data-pale]'); if (!b) return; noteChange(`Deepen pale colours: ${b.textContent}`); st.pale = +b.dataset.pale; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
@@ -5087,6 +5173,8 @@ $('noiseChips').addEventListener('click', e => { const b = e.target.closest('[da
 $('sharpChips').addEventListener('click', e => { const b = e.target.closest('[data-sharp]'); if (!b) return; st.sharp = +b.dataset.sharp; if (st.sharp) st.sradius = +b.dataset.sr; syncSliders(); remember(); schedule(); });
 $('emodeChips').addEventListener('click', e => { const b = e.target.closest('[data-emode]'); if (!b) return; st.emode = b.dataset.emode; syncSliders(); remember(); schedule(); });
 $('hardOn').addEventListener('change', e => { st.hard = e.target.checked ? hardWas : 0; syncSliders(); remember(); schedule(); });
+$('texChips').addEventListener('click', e => { const b = e.target.closest('[data-tex]'); if (b) st.texKind = b.dataset.tex; else if (e.target.closest('#texShuffle')) st.texSeed = (st.texSeed | 0) % 999 + 1; else return; if (b && !st.tex) st.tex = 6; syncSliders(); remember(); schedule(); });
+for (const [id, d] of [['texLess', -0.5], ['texMore', 0.5]]) $(id).addEventListener('click', () => { st.tex = Math.max(0, Math.min(40, Math.round((+st.tex + d)*2)/2)); syncSliders(); remember(); schedule(); });
 $('fadeChips').addEventListener('click', e => { const b = e.target.closest('[data-fadedir]'); if (!b) return; st.fadeDir = b.dataset.fadedir; syncSliders(); remember(); schedule(); });
 $('lpiChips').addEventListener('click', e => { const b = e.target.closest('[data-lpi]'); if (!b) return; const lvl = densLevel(); st.lpi = +b.dataset.lpi; if (lvl) Object.assign(st, densVals(lvl)); syncSliders(); updateNotes(); remember(); schedule(); });
 for (const [id, fmt] of SLIDERS){
@@ -6032,7 +6120,7 @@ function updateChecks(){
   if (art.strokesN) rows.push(['info', '✎', `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}`, 'Brushed by hand in Touch up. They’re part of the saved PNG.']);
   const hardOn = st.hard && st.finish !== 'cut';
   const fadeOn = st.fade && st.finish !== 'cut';
-  if (hardOn || st.edge || st.back || fadeOn) rows.push(['info', '→', 'Edge tidied', [hardOn ? `Hard edge at ${st.hard}%` : '', fadeOn ? `faded into dots ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '', st.edge ? `trimmed ${pxMm(st.edge)} off the outline${st.emode === 'near' ? ', knock-out colour only' : ''}` : '', st.back ? `a ${pxMm(st.back)} edge in ${(st.backHex || st.shirt).toUpperCase()} added around it` : ''].filter(Boolean).join(', ').replace(/^./, ch => ch.toUpperCase()) + '.']);
+  if (hardOn || st.edge || st.back || fadeOn || st.tex) rows.push(['info', '→', 'Edge tidied', [hardOn ? `Hard edge at ${st.hard}%` : '', st.tex ? `${TEX_NAMES[st.texKind] || 'Rough'} textured edge, ${st.tex} mm in` : '', fadeOn ? `faded into dots ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '', st.edge ? `trimmed ${pxMm(st.edge)} off the outline${st.emode === 'near' ? ', knock-out colour only' : ''}` : '', st.back ? `a ${pxMm(st.back)} edge in ${(st.backHex || st.shirt).toUpperCase()} added around it` : ''].filter(Boolean).join(', ').replace(/^./, ch => ch.toUpperCase()) + '.']);
   if (s && outReady && s.total){
     const before = s.vis/s.total*100, after = lastOn/s.total*100, cut = s.vis ? Math.round((1 - lastOn/s.vis)*100) : 0;
     rows.push(cut > 0 ? ['info', '↘', `Ink area down ${cut}%`, `Ink covered ${before.toFixed(0)}% of the print box, now ${after.toFixed(0)}%. Less ink feels softer and breathes.`]
@@ -7009,7 +7097,7 @@ function settingsText(){
   return `${look}${levels}; ${finish}` + (rules.length ? '; ' + rules.map(ruleText).join('; ') : '') +
          (knockLook(st.look) && shirtKnown() ? `; knock out ${(st.knock || st.shirt).toUpperCase()} ` + (st.finish === 'cut' ? `within ${st.ktol}%` : `${st.k0}-${st.k1}%`) : '') +
          (st.clean && st.finish !== 'cut' ? '; clean colour dots' : '') + (st.finish !== 'cut' && !hlvIdentity() ? `; halftone levels ${st.hb} ${st.hg.toFixed(2)} ${st.hw}, output ${st.hob}-${st.how}` : '') + (st.ink === 'one' ? `; one colour ${st.inkHex.toUpperCase()}` : '') + (isMulti() ? `; ${inkN()} solid colours` : '') + (st.blkOn ? `; DTF black ink as ${blkHex().toUpperCase()}` : '') +
-         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.back ? `; shirt-colour edge ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
+         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; shirt-colour edge ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
          `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the fade` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
 }
 let saving = false;
@@ -7181,7 +7269,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'thin'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -7572,7 +7660,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   bgOn: v => v ? 'Background removed' : 'Background kept', bgTol: v => `Background tolerance ${v}%`, bgHex: v => v ? `Background colour ${v.toUpperCase()}` : 'Background colour found on the edge',
   sharp: v => v ? `Sharpen ${v}%` : 'Sharpen off', sradius: v => `Sharpen radius ${(+v).toFixed(1)} px`,
   back: v => v ? `Shirt-colour edge ${pxMm(v)}` : 'Shirt-colour edge off', backHex: v => v ? `Edge colour ${v.toUpperCase()}` : 'Edge colour follows the shirt',
-  fade: v => v ? `Fade the edge ${v} mm` : 'Fade the edge off', fadeDir: v => v === 'spread' ? 'Fade the edge outward, dots spread' : v === 'out' ? 'Fade the edge outward, dots shrink' : 'Fade the edge inward',
+  tex: v => v ? `Textured edge ${v} mm` : 'Textured edge off', texKind: v => `Textured edge: ${TEX_NAMES[v] || 'Rough'}`, texSeed: () => 'Textured edge shuffled', fade: v => v ? `Fade the edge ${v} mm` : 'Fade the edge off', fadeDir: v => v === 'spread' ? 'Fade the edge outward, dots spread' : v === 'out' ? 'Fade the edge outward, dots shrink' : 'Fade the edge inward',
   hard: v => v ? `Hard edge ${v}%` : 'Hard edge off', edge: v => v ? `Trim the edge ${pxMm(v)}` : 'Trim the edge off', etol: v => `Trim colour tolerance ${v}%`, emode: v => v === 'near' ? 'Trim the knock-out colour only' : 'Trim any colour'};
 function snapshot(){
   const s = {}; for (const k of PRESET_KEYS) s[k] = st[k];
@@ -7782,7 +7870,7 @@ const SUMS = { // short, so a title stays on one line
   rangeGroup: () => rules.length ? `${rules.length} part${rules.length === 1 ? '' : 's'}` : 'None',
   toneGroup: () => { const l = densLevel(); return `Dots · ${l ? DENS_NAMES[l] : `own ${st.drop}/${st.solid}%`}` + (hlvIdentity() ? '' : ' · levels') + (st.mid || st.con ? ' · ink ±' : ''); },
   inkGroup: () => `${INK_NAMES[st.ink] || 'Original colours'} · black ${st.blkOn ? st.blk + '%' : 'as is'}`,
-  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.edge) p.push(`trim ${st.edge} px`); if (st.back) p.push(`edge ${st.back} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
+  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.edge) p.push(`trim ${st.edge} px`); if (st.back) p.push(`edge ${st.back} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
 };
@@ -7827,7 +7915,7 @@ const SECTION_TIPS = {
   toneGroup: 'The dot controls: Dot limits (Fine, Standard, Extra safe), Drop dots under and Solid above. Then Ink amount and contrast.',
   inkGroup: 'How DTF black ink is allowed for. Original colours or One solid colour is chosen under Print style.',
   touchGroup: 'Brush away stray pixels, paint over gaps or rough edges, or bring the original back. Every stroke is in History.',
-  edgeGroup: 'Tidy the outline: a hard edge with no soft pixels, a fade into dots, and a trim off the outside of the outline, of any colour or just the knock-out colour.',
+  edgeGroup: 'Tidy the outline: a hard edge with no soft pixels, a fade into dots, a textured edge for solid art, and a trim off the outside of the outline, of any colour or just the knock-out colour.',
   checkGroup: 'A last check that the film will print and wash well, then save the PNG.'
 };
 try { localStorage.removeItem('tsw-dtf-folded'); } catch(e){}
@@ -7912,7 +8000,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
@@ -8010,7 +8098,7 @@ const TIPS = [
   ['#edge', 'How far in from the outside of the outline to trim. Off leaves the edge as it is.'],
   ['[data-emode="any"]', 'Trim every colour: shrinks the whole outline, like Photoshop’s Contract.'],
   ['[data-emode="near"]', 'Trim only colours close to the knock-out colour, so the same colour further in keeps its ink.'],
-  ['[data-brush="erase"]', 'Brush pixels away to clear film.'], ['[data-brush="paint"]', 'Paint over gaps or rough edges in one colour. Alt-click the art to pick it.'],
+  ['[data-brush="fill"]', 'Click a shut-in patch of colour, like the white inside an O, and the whole patch clears.'], ['[data-brush="erase"]', 'Brush pixels away to clear film.'], ['[data-brush="paint"]', 'Paint over gaps or rough edges in one colour. Alt-click the art to pick it.'],
   ['[data-brush="restore"]', 'Brush the original art back where you erased or painted.'], ['#paintFromArt', 'Click a colour in the art to paint with.'],
   ['#helpBtn', 'How to use Graphic Engine, step by step. Opens in a new tab.'],
   ['#openBtn', 'Open art in a new tab. Choose several files to open each in its own tab.'],
@@ -8564,7 +8652,7 @@ function renderBatch(){
           <input class="bi-tick" type="checkbox" ${it.on ? 'checked' : ''}${L ? ' disabled' : ''} aria-label="Include ${esc(it.name)}">
           ${L ? '' : `<button class="bi-x" type="button" data-act="drop" aria-label="Remove ${esc(it.name)}">×</button>`}
           <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}
-          <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}</div></div>`;
+          <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}${it.sheet ? `<span class="bi-sheet" data-tip="${sheetTip}">${esc(sheetTxt(it))}</span>` : ''}</div></div>`;
       }).join('')}</div>`;
     const tick = `<input class="bg-tick" type="checkbox" ${g.on ? 'checked' : ''} aria-label="Include the set ${esc(g.name)} in Process ticked sets" data-tip="Ticked sets are worked out together by Process ticked sets.">`;
     if (batchAsTile(g)){ // v130: the set as a small card
@@ -8573,7 +8661,7 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
         <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
@@ -8996,6 +9084,8 @@ const gangSet = Object.assign({w: 580, gap: 5, max: 1000, turn: true, byOrder: t
 const gangPx = mm => Math.round(mm/25.4*DPI), gangMm = px => Math.round(px/DPI*25.4);
 let gangNo = (() => { try { const l = localStorage.getItem('tsw-ge-sheetno'); return l && /^\d+$/.test(l) ? String(+l + 1).padStart(l.length, '0') : ''; } catch(e){ return ''; } })(); // the next sheet's number; '' = no number
 const gangNoAt = (i, n) => !gangNo ? '' : /^\d+$/.test(gangNo) ? String(+gangNo + i).padStart(gangNo.length, '0') : n > 1 ? `${gangNo}-${i + 1}` : gangNo; // sheet i of n in one save
+const sheetTxt = it => !it.sheet ? '' : it.sheet === '*' ? 'On a sheet' : `On sheet${/,/.test(it.sheet) ? 's' : ''} ${it.sheet}`; // a Batch file's sheet label
+const sheetTip = 'Its print was saved on this gang sheet. The label stays until the file is removed from the batch.';
 const gangStrip = () => gangNo ? Math.max(gangPx(gangSet.gap), gangPx(3)) + gangPx(6) : 0; // room under the prints for the printed number
 function gangStamp(x, sh, k, no, col, minPx){ // "Sheet 1234", bottom left, in the strip under the prints
   x.save(); x.fillStyle = col; x.font = `700 ${Math.max(minPx || 0, Math.round(gangPx(5)*k))}px Arial, Helvetica, sans-serif`; x.textBaseline = 'bottom'; x.textAlign = 'left';
@@ -9090,6 +9180,11 @@ async function gangSave(){
     }
     $('gangBusyTxt').textContent = 'Saving…';
     ok = n === 1 ? await saveFile(files[0].blob, files[0].name) : await saveFile(await makeZip(files), gangNo ? `sheets-${gangNoAt(0, n)}-to-${gangNoAt(n - 1, n)}${one ? '_' + one : ''}.zip` : `${base}_${n}-sheets.zip`);
+    if (ok){ const on = new Map(); // Batch file key -> the sheets it is on
+      lay.sheets.forEach((sh, i) => { for (const q of sh.places) if (/^b:/.test(q.it.artKey || '')){ const k = q.it.artKey.slice(2); if (!on.has(k)) on.set(k, new Set()); on.get(k).add(gangNoAt(i, n) || '*'); } });
+      let hit = false; for (const g of batchGroups) for (const it of g.items){ const got = on.get(it.key); if (!got) continue;
+        const all = [...new Set([...String(it.sheet || '').split(', ').filter(x => x && x !== '*'), ...[...got].filter(x => x !== '*')])].slice(-6); it.sheet = all.length ? all.join(', ') : '*'; hit = true; }
+      if (hit){ batchKeepSoon(); if (!$('batch').hidden) renderBatch(); } }
     if (ok && gangNo){ const first = gangNoAt(0, n), last = gangNoAt(n - 1, n);
       if (/^\d+$/.test(gangNo)){ try { localStorage.setItem('tsw-ge-sheetno', last); } catch(err){} gangNo = String(+last + 1).padStart(last.length, '0'); toast(n > 1 ? `Saved as sheets ${first} to ${last}. The next sheet is ${gangNo}.` : `Saved as sheet ${first}. The next sheet is ${gangNo}.`); }
       else toast(n > 1 ? `Saved as sheets ${first} to ${last}.` : `Saved as sheet ${first}.`); }
@@ -9130,7 +9225,7 @@ async function batchKeepNow(){
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
   const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, fold: !!g.fold, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
-    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
+    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
 async function batchForget(items){
@@ -9147,7 +9242,7 @@ async function batchRestore(){
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
-      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
+      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
     }
   }
   renderBatch(); batchTrims(); batchSigs();
@@ -9314,7 +9409,7 @@ async function geFile(src, name){
   return new File([b], n, {type: b.type || 'image/png'});
 }
 const GE_TYPES = {knock: 'hex?', backHex: 'hex?', bgHex: 'hex?', shirt: 'hex', inkHex: 'hex', inks: 'text', thruHex: 'hex', flatBgHex: 'hex', dtgHex: 'shirtOrHex', flatDrop: 'text', flatClear: 'text'};
-const GE_WORDS = {finish: ['cut', 'dots'], ink: ['art', 'one', 'two', 'three'], shape: ['round', 'ellipse', 'line', 'square'], emode: ['any', 'near'], fadeDir: ['in', 'out', 'spread'], flatBg: ['auto', 'black', 'white', 'own', 'off'],
+const GE_WORDS = {finish: ['cut', 'dots'], ink: ['art', 'one', 'two', 'three'], shape: ['round', 'ellipse', 'line', 'square'], emode: ['any', 'near'], fadeDir: ['in', 'out', 'spread'], texKind: ['rough', 'brush', 'torn', 'speck'], flatBg: ['auto', 'black', 'white', 'own', 'off'],
   look: [...new Set(Object.keys(LOOK_TEXT.dots).concat(Object.keys(LOOK_TEXT.cut)))]};
 function geCheck(changes){ // only real settings, of the right kind
   const out = {};

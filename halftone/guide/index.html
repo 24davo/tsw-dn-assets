@@ -451,7 +451,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <p><b>Remove the background</b> is for JPGs and screenshots on a plain colour. It clears that colour only where it touches the outside edge, so white inside the design (text, eyes, highlights) stays.</p>
     <ul>
       <li>Bits of design going too? Lower <b>Tolerance</b>. Background left behind? Raise it.</li>
-      <li>Background shut inside a letter, like the middle of an O, stays. Brush it out with the Eraser in Touch up.</li>
+      <li>Background shut inside a letter, like the middle of an O, stays. Clear it with one click, using <b>Click to clear</b> in Touch up.</li>
     </ul>
     <p><b>Make see-through areas solid</b> is for AI art. Many AI images look solid but are partly see-through. They print dark on a dark tee and faint on a light one. The check list warns you: “52% of the design is partly see-through”.</p>
     <ul>
@@ -499,6 +499,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
       <div class="row"><span>Hard edge</span><span>Halftone only. Soft edges print fully solid or are removed, for a crisp outline. Untick it to keep a glow as dots.</span></div>
       <div class="row"><span>Crisp outlines</span><span>Keeps lettering and sharp lines clean, not broken up by dots.</span></div>
       <div class="row"><span>Speck clean-up</span><span>Removes specks too small to print and fills pinholes. In Clean cut, <b>Specks cleared up to</b> sets how big a speck can be and still go. Raise it when a texture leaves loose dots.</span></div>
+      <div class="row"><span>Textured edge</span><span>For solid art such as a photo with a hard rectangle edge. The outline breaks up into a texture, as far in as the slider says; the <b>‹</b> and <b>›</b> buttons move it half a millimetre at a time. Choose <b>Rough</b> (worn), <b>Brush</b> (dry brush strokes), <b>Torn</b> (a wobbly edge in one piece) or <b>Speckle</b> (grains like spray). <b>Shuffle</b> gives a new pattern. The print stays the same size and the middle is untouched. Every part is fully printed or fully clear. Not proven in print yet: the finest grains may be too small to hold, so test it first.</span></div>
       <div class="row"><span>Fade the edge</span><span>Halftone only. Breaks the outline into dots over the distance you set. <b>Inward</b> keeps the print the same size. Good for a photo with a hard rectangle edge. The two <b>Outward</b> choices trail dots past the outline, so the print gets bigger. Outward has not been proven in print yet, so test it first.</span></div>
       <div class="row"><span>Trim the edge</span><span>Shaves the outline in a little. <b>Any colour</b> clears the pale fringe left after a background removal.</span></div>
     </div>
@@ -506,6 +507,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <h3>Touch up</h3>
     <p>Three brushes you drag on the preview.</p>
     <div class="rows">
+      <div class="row"><span>Click to clear</span><span>For a patch of colour that should have gone but is shut in, like the white inside an O or a P. Click the patch and all of it clears, up to the lines around it; the rest of the art is left alone. <b>Reach</b> sets how close a colour must be to go: raise it if bits are left behind, lower it if too much goes. Each click is a step in History, and Undo or the Restore brush brings it back.</span></div>
       <div class="row"><span>Eraser</span><span>Clears stray pixels and leftover background.</span></div>
       <div class="row"><span>Paint</span><span>Fills gaps. Alt-click the art to pick up a colour.</span></div>
       <div class="row"><span>Restore</span><span>Brings the original back where you brush.</span></div>
@@ -586,6 +588,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
       <div class="row"><span>Move ticked to a new set</span><span>Tick some files in a set and move them out to a set of their own. You can also drag a file from one set to another.</span></div>
       <div class="row"><span>Merge ticked files</span><span>For the same logo that arrived more than once, at the same size and use, like one logo on two items of an order. Open the set’s <b>Details</b>, tick just the copies, and click <b>Merge ticked files</b>. One file stays. Its print count is the copies’ added together, so <b>Send ticked to a sheet</b> lays out the right number, and its name and label list every item. If the files aren’t exact copies, the sharper one is kept and the tool says so. Undo puts them back.</span></div>
       <div class="row"><span>Processed</span><span>A green <b>Processed</b> label on a file means it has been processed with the settings it has now. It sits on the tile pictures and in the list, beside the blue <b>Own edit</b> label. Change the set’s settings and the label goes, so anything without it still needs doing.</span></div>
+      <div class="row"><span>On sheet</span><span>A purple label such as <b>On sheet 1234</b> shows on a file once its print has been saved on a gang sheet, with the sheet’s number. A file spread over two sheets lists both. Saved with no sheet number, it reads <b>On a sheet</b>. The label stays until the file is removed from the batch.</span></div>
       <div class="row"><span>Join ticked sets</span><span>Puts the files of every ticked set into one set.</span></div>
       <div class="row"><span>Lock</span><span>When a set is right, lock it. It folds to one line and can’t be changed by accident. It still saves with Process ticked sets.</span></div>
       <div class="row"><span>The tick beside an order</span><span>Each order’s heading has a tick box before the order number. Ticked: every set in the order runs with Process ticked sets. A dash: only some do. Empty: the order is left out. Click it to tick or untick the whole order.</span></div>
@@ -726,7 +729,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <div class="row"><span>Loose dots or specks in a Clean cut print</span><span>Raise <b>Specks cleared up to</b> in Quick adjust. Try 1 mm.</span></div>
     <div class="row"><span>Black looks dark grey in the preview</span><span><b>Allow for DTF black ink</b> is on, in the Ink list. That’s the honest view: our black ink prints as a dark matt grey.</span></div>
     <div class="row"><span>A pale fringe after removing the background</span><span>Edge section: <b>Trim the edge</b>, Any colour, a few pixels.</span></div>
-    <div class="row"><span>Background colour left inside letters</span><span>It only clears from the outside edge. Use the Eraser in Touch up, or box the letter with Select and use Knock out here.</span></div>
+    <div class="row"><span>Background colour left inside letters</span><span>It only clears from the outside edge. Click each spot with Click to clear in Touch up, or box the letter with Select and use Knock out here.</span></div>
     <div class="row"><span>Check list: the smallest dot is very small</span><span>Dots that small can wash off. In Ink density click <b>Standard</b> or <b>Extra safe</b>.</span></div>
     <div class="row"><span>Cream prints as white, or faces print too red</span><span>Colour &amp; brightness: <b>Deepen pale colours</b> or <b>Calm skin tones</b>. Print a test strip first.</span></div>
     <div class="row"><span>My change went on the whole design, not my selection</span><span>Open Select and check <b>Rest untouched</b> is on (pink outline).</span></div>
@@ -750,7 +753,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
   </div>
 </section>
 
-<footer>Written for Graphic Engine version 173, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
+<footer>Written for Graphic Engine version 174, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
 
 </div>
 
