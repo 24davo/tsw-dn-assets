@@ -492,6 +492,11 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 @media (max-width:880px){.gang-body{grid-template-columns:1fr}.gang-list{border-right:0;border-bottom:1px solid var(--line);max-height:40vh}}
 .bo-head{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 0 0}
 .bo-head h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;text-transform:none;color:var(--ink)}
+.bo-fold{display:inline-flex;align-items:center;gap:12px;min-height:32px;margin:0;padding:0 4px 0 2px;border:0;border-radius:var(--r);background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+.bo-fold i{flex:none;width:8px;height:8px;margin:0 2px 4px 4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.bo-fold[aria-expanded="false"] i{margin:0 4px 0 2px;transform:rotate(-45deg)}
+.bo-fold:hover{text-decoration:underline}
+.bo-head.folded{padding:10px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--soft)}
 .bg-tick{width:22px;height:22px;margin:0;cursor:pointer;accent-color:var(--accent)}
 .bgroup.off{opacity:.62}
 .bview{display:inline-flex;gap:4px;align-items:center}
@@ -8284,6 +8289,7 @@ async function batchTake(m, quiet){ // a set from the Workboard; with an order, 
   if (!files.length) return {ok: false, count: 0, skipped: [], why: 'unsupported'};
   const name = String(m.set || 'From the Workboard').slice(0, 60), order = String(m.order || '').slice(0, 40);
   const g = batchGroups.find(g => g.name === name && g.order === order) || batchGroup(name, m.note, order, m.orderNote);
+  for (const x of batchGroups) if (x.order === order) x.fold = false; // new files for a hidden order: show it
   const mm = Math.round(+m.widthMm); if (mm > 0 && g.scaleFrom !== 'user') g.widthMm = mm;
   { const sh = boardShirt(m); if (sh) g.shirt = sh; }
   const r = await batchAdd(g, files);
@@ -8394,6 +8400,7 @@ function batchUsePreset(g, key){
   for (const it of g.items) it.saved = false;
 }
 const batchOrderList = () => [...new Set(batchGroups.map(g => g.order))];
+const batchFolded = gs => gs.length > 0 && gs.every(g => g.fold); // an order is hidden when every group in it is; a new group shows it again
 const batchReady = g => g.items.some(it => it.on && batchItReady(g, it));
 /* The Speed buttons on a group: the built-in ones and Ours, as in the editor. One with "trim" turns the group's trim on. */
 function batchQuicks(){
@@ -8576,10 +8583,11 @@ function renderBatch(){
   const orders = batchOrderList();
   $('batchBody').innerHTML = batchAllStrip(dup) + orders.map((o, i) => {
     const gs = batchGroups.filter(g => g.order === o), files = gs.reduce((n, g) => n + g.items.length, 0), note = (gs.find(g => g.orderNote) || {}).orderNote;
-    const head = o || orders.length > 1 ? `<div class="bo-head" data-o="${i}"><h3>${o ? esc(o) : 'Other groups'}</h3>
-      <span class="bg-count">${gs.length} group${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}</span><span class="bg-grow"></span>
+    const hasHead = !!(o || orders.length > 1), F = hasHead && batchFolded(gs), tk = gs.filter(g => g.on && g.items.length).length; // a hidden order stays in the batch as it is
+    const head = hasHead ? `<div class="bo-head${F ? ' folded' : ''}" data-o="${i}"><h3><button class="bo-fold" type="button" data-act="ofold" aria-expanded="${!F}" data-tip="${F ? 'Show this order’s groups again.' : 'Hide this order’s groups to save room. Nothing changes: ticked groups still run with Process and Save.'}"><i aria-hidden="true"></i>${o ? esc(o) : 'Other groups'}</button></h3>
+      <span class="bg-count">${gs.length} group${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}${F ? ` · hidden, ${tk ? tk + ' ticked and still in the batch' : 'none ticked'}` : ''}</span><span class="bg-grow"></span>
       <button class="link" type="button" data-act="oall">Tick all groups</button><button class="link" type="button" data-act="onone">Untick all groups</button><button class="link" type="button" data-act="odel">Remove ${o ? 'this order' : 'these groups'}</button></div>` : '';
-    return head + `<div class="bo-grid">${gs.map(card).join('')}</div>`;
+    return head + (F ? '' : `<div class="bo-grid">${gs.map(card).join('')}</div>`);
   }).join('');
   const mixed = $('batchBody').querySelector('[data-alltrim][data-mixed]'); if (mixed) mixed.indeterminate = true;
 }
@@ -8592,6 +8600,7 @@ $('batchBody').addEventListener('click', e => {
   const head = b.closest('.bo-head');
   if (head){
     const o = batchOrderList()[+head.dataset.o], gs = batchGroups.filter(g => g.order === o);
+    if (act === 'ofold'){ const f = !batchFolded(gs); for (const g of gs) g.fold = f; batchKeepSoon(); renderBatch(); const h = $('batchBody').querySelector(`.bo-head[data-o="${head.dataset.o}"] .bo-fold`); if (h) h.focus(); return; }
     if (act === 'odel') batchBar(`Removed ${o ? 'the order ' + o : 'the other groups'}.`);
     batchMark(act === 'odel' ? `removed ${o ? 'the order ' + o : 'the other groups'}` : `${act === 'oall' ? 'ticked' : 'unticked'} all groups` + (o ? ' in ' + o : ''));
     if (act === 'oall' || act === 'onone') for (const g of gs) g.on = act === 'oall';
@@ -9068,7 +9077,7 @@ async function batchKeepNow(){
     try { const tx = db.transaction('files', 'readwrite'); tx.objectStore('files').put(it.file, 'b:' + it.key); await idbDone(tx); it.kept = true; }
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
-  const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
+  const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, fold: !!g.fold, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
     items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
@@ -9082,7 +9091,7 @@ async function batchRestore(){
   for (const r of meta.groups){
     if (!r || !Array.isArray(r.items)) continue;
     const g = batchGroup(r.name, r.note, r.order, r.orderNote); g.shirt = /^#[0-9a-f]{6}$/.test(r.shirt || '') ? r.shirt : '';
-    Object.assign(g, {on: r.on !== false, preset: r.preset && typeof r.preset.name === 'string' && ['b', 'c', 's', 'l'].includes(r.preset.where) ? {where: r.preset.where, name: r.preset.name} : null, snap: r.snap && r.snap.s && r.snap.lv && Array.isArray(r.snap.rules) ? r.snap : null, scale: +r.scale || 0, scaleFrom: r.scaleFrom || '', desc: String(r.desc || ''), widthMm: +r.widthMm || 0, locked: r.locked === true, open: r.open === true, fit: ['w', 'h'].includes(r.fit) ? r.fit : 's', fitMm: +r.fitMm || 0, trim: r.trim === true, quick: String(r.quick || '').slice(0, 60)});
+    Object.assign(g, {on: r.on !== false, preset: r.preset && typeof r.preset.name === 'string' && ['b', 'c', 's', 'l'].includes(r.preset.where) ? {where: r.preset.where, name: r.preset.name} : null, snap: r.snap && r.snap.s && r.snap.lv && Array.isArray(r.snap.rules) ? r.snap : null, scale: +r.scale || 0, scaleFrom: r.scaleFrom || '', desc: String(r.desc || ''), widthMm: +r.widthMm || 0, locked: r.locked === true, fold: r.fold === true, open: r.open === true, fit: ['w', 'h'].includes(r.fit) ? r.fit : 's', fitMm: +r.fitMm || 0, trim: r.trim === true, quick: String(r.quick || '').slice(0, 60)});
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
