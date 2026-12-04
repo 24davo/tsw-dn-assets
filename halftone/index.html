@@ -989,6 +989,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .quick-rows .field{gap:0}
 .quick input[type="range"]{height:22px}
 .quick-ends{font-size:11px;margin-top:-3px}
+.quick-amts{margin-top:8px}
 .quick > .f-note{display:none}
 .style-now{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:2px solid var(--accent);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .style-now:hover{background:var(--soft)}
@@ -5143,13 +5144,13 @@ const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off']
                  ['con', v => (v > 0 ? `+${v}` : `${v}`)], ['drop', v => `${v}%`], ['solid', v => `${v}%`], ['cut', v => `${v}%`], ['speckMm', v => `${(+v).toFixed(1)} mm`], ['flatTidy', v => +v ? `${(+v).toFixed(1)} mm` : 'Off'], ['flatSmooth', v => +v ? `${+v}` : 'Off']];
 /* Quick adjust: which sliders suit each print style. [slider id, name, left end, right end] */
 const QUICK = {
-  dotsKnock: [['k1', 'Shirt showing through', 'Less', 'More'], ['mid', 'Ink amount', 'Less ink', 'More ink']],
-  dots: [['mid', 'Ink amount', 'Less ink', 'More ink'], ['lpi', 'Dot size', 'Bigger dots', 'Finer dots']],
-  cutBg: [['bgTol', 'Background removed up to', 'Only that colour', 'Colours near it too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too']],
-  cut: [['cut', 'Soft edges', 'Keep more', 'Remove more'], ['bri', 'Brightness', 'Darker', 'Brighter'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too']],
-  cutShadows: [[() => { const i = rules.findIndex(R => R.type === 'shadows' && R.action === 'remove' && !R.invert && !R.off); return i < 0 ? '' : `r${i}range`; }, 'Shadows removed up to', 'Only the darkest', 'Lighter shades too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too']],
-  cutKnock: [['ktol', 'Colour cleared near the shirt', 'Only the shirt colour', 'Colours near it too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too']],
-  prep: [['bri', 'Brightness', 'Darker', 'Brighter'], ['bcon', 'Contrast', 'Softer', 'Stronger']],
+  dotsKnock: [['k1', 'Shirt showing through', 'Less', 'More'], ['mid', 'Ink amount', 'Less ink', 'More ink'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  dots: [['mid', 'Ink amount', 'Less ink', 'More ink'], ['lpi', 'Dot size', 'Bigger dots', 'Finer dots'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  cutBg: [['bgTol', 'Background removed up to', 'Only that colour', 'Colours near it too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  cut: [['cut', 'Soft edges', 'Keep more', 'Remove more'], ['bri', 'Brightness', 'Darker', 'Brighter'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  cutShadows: [[() => { const i = rules.findIndex(R => R.type === 'shadows' && R.action === 'remove' && !R.invert && !R.off); return i < 0 ? '' : `r${i}range`; }, 'Shadows removed up to', 'Only the darkest', 'Lighter shades too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  cutKnock: [['ktol', 'Colour cleared near the shirt', 'Only the shirt colour', 'Colours near it too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  prep: [['bri', 'Brightness', 'Darker', 'Brighter'], ['bcon', 'Contrast', 'Softer', 'Stronger'], ['edge', 'Trim the edge', 'Off', 'More off']],
   flat: [['flatSmooth', 'Smoothing', 'Sharper corners', 'Smoother'], ['flatTidy', 'Smallest detail kept', 'Keeps tiny bits', 'Drops tiny bits']]
 };
 let quickKey = '';
@@ -5163,15 +5164,16 @@ function quickTip(id, lo, hi){ // what the slider does, from its own note in Fin
 }
 function syncQuick(){
   const box = $('quickAdj'); if (!box) return;
-  const mode = quickMode(), rows = QUICK[mode].map(r => [typeof r[0] === 'function' ? r[0]() : r[0], r[1], r[2], r[3]]).filter(r => r[0] && $(r[0])), key = mode + ':' + rows.map(r => r[0]).join(',');
+  const mode = quickMode(), rows = QUICK[mode].map(r => [typeof r[0] === 'function' ? r[0]() : r[0], r[1], r[2], r[3]]).filter(r => r[0] && $(r[0]) && !(r[0] === 'edge' && (isAsis() || isDtg()))), key = mode + ':' + rows.map(r => r[0]).join(',');
   box.hidden = !rows.length;
   if (key !== quickKey){
     quickKey = key;
     $('quickRows').innerHTML = rows.map(([id, name, lo, hi]) => `<div class="field" data-tip="${esc(quickTip(id, lo, hi))}"><div class="f-head"><label for="q-${id}">${name}</label><output id="q-${id}-out"></output></div>
       <input type="range" id="q-${id}" data-buddy="${id}" min="${$(id).min}" max="${$(id).max}" step="${$(id).step}">
-      <div class="quick-ends"><span>${lo}</span><span>${hi}</span></div></div>`).join('');
+      <div class="quick-ends"><span>${lo}</span><span>${hi}</span></div>${id === 'edge' ? `<div class="chips quick-amts" role="group" aria-label="Trim the edge by">${[[0, 'Off'], [6, '0.5 mm'], [12, '1 mm'], [18, '1.5 mm'], [24, '2 mm']].map(([v, t]) => `<button class="chip" type="button" data-qedge="${v}">${t}</button>`).join('')}</div>` : ''}</div>`).join('');
   }
   for (const [id] of rows){ const q = $('q-' + id), o = $(id + 'Out'); if (q.value !== $(id).value) q.value = $(id).value; $('q-' + id + '-out').textContent = o ? o.textContent : $(id).value; }
+  for (const b of $('quickRows').querySelectorAll('[data-qedge]')) b.setAttribute('aria-pressed', String(+b.dataset.qedge === +st.edge));
 }
 function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale === undefined) st.pale = 0; if (st.skin === undefined) st.skin = 0; syncChips('paleChips', 'pale', st.pale); syncChips('skinChips', 'skin', st.skin); syncChips('noiseChips', 'noise', st.noise); for (const K of [BG_KEYS, FLAT_KEYS]) for (const k in K) if (st[k] === undefined) st[k] = K[k]; // designs kept from before a setting existed
   for (const [id, fmt] of SLIDERS){ $(id).value = st[id]; $(id + 'Out').textContent = fmt(st[id]); } syncChips('lpiChips', 'lpi', st.lpi);
@@ -8080,6 +8082,8 @@ $('foldAll').addEventListener('click', () => { const open = anyFolded(); for (co
 syncFoldAll(); syncStepButtons(); syncBrush();
 { const pan = document.querySelector('.panel'), mark = () => $('trail').classList.toggle('scrolled', pan.scrollTop > 4 || pan.getBoundingClientRect().top < -4);
   pan.addEventListener('scroll', mark, {passive: true}); window.addEventListener('scroll', mark, {passive: true}); mark(); }
+$('quickRows').addEventListener('click', e => { const b = e.target.closest('[data-qedge]'), el = $('edge'); if (!b || !el) return; // an amount button sets the Fine-tune slider
+  el.value = b.dataset.qedge; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); syncQuick(); });
 for (const t of ['input', 'change']) $('quickRows').addEventListener(t, e => { // a quick slider types into its Fine-tune slider
   const id = e.target.dataset.buddy, el = id && $(id); if (!el) return;
   e.stopPropagation(); el.value = e.target.value; el.dispatchEvent(new Event(t, {bubbles: true}));
