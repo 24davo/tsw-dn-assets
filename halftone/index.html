@@ -1095,6 +1095,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <div class="actions">
       <button class="btn" id="undoBtn" type="button" disabled>Undo</button>
       <button class="btn" id="redoBtn" type="button" disabled>Redo</button>
+      <button class="btn" id="revertBtn" type="button">Reset design</button>
       <button class="btn" type="button" id="batchBtn" data-tip="Many files at once: one lot of settings for each set of files, every file at the same scale, saved together as full-size PNGs.">Batch</button>
       <button class="btn" type="button" id="gangBtn" data-tip="Gang sheet: finished prints packed onto one sheet of film, with a quantity for each.">Sheet</button>
       <div class="tdrop right" id="moreDrop"><button class="btn tdrop-btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">More<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" hidden>
@@ -1245,7 +1246,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
     <button class="panel-tab" type="button" id="panelTab" aria-expanded="true" aria-label="Hide the tools panel" data-tip="Fold the tools away for more room for the art. Click again to bring them back."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span>Tools</span></button>
     <aside class="panel" aria-label="Halftone settings">
-      <div class="panel-bar"><span class="kicker">Tools</span><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="link tdrop-btn" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Revert, Reset to defaults, and Expand all.">Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="revertBtn" data-tip="Back to how this design was when it was opened.">Revert to as opened</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
+      <div class="panel-bar"><span class="kicker">Tools</span><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="link tdrop-btn" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Reset to defaults, and Expand all.">Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
       <nav class="trail" id="trail" aria-label="The three steps"></nav>
       <div class="vers" id="vers"><span class="vers-k" data-tip="The design you are working on, and the shirt behind it. Like layers in Photoshop.">This design</span><span class="vers-list" id="verList"></span><button class="link" type="button" id="verSplit" hidden data-tip="Shows another version on the left and the one you are working on on the right. Each side’s menu can pick a different version.">Side by side</button><button class="link" type="button" id="verNew" data-tip="Keeps the design as it is now, and starts a copy to try another way: for example Clean cut as A and Halftone as B. Then flick between them.">Try another way</button>
         <div class="layer-row" id="shirtLayer"><button class="eye" type="button" id="shirtEye" aria-pressed="true" aria-label="Show the shirt colour behind the print" data-tip="The eye shows or hides the shirt colour behind the print. Hidden, you see the print on transparent checks, as the film is."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.500 7-4.500S15 8 15 8s-2.500 4.500-7 4.500S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button><button class="layer-main" type="button" id="shirtLayerBtn" aria-expanded="false" aria-controls="shirtLayerList" data-tip="The shirt colour the print is shown on. Click to change it."><i class="tdrop-sw" id="shirtLayerSw" aria-hidden="true"></i><span class="layer-t"><b>Shirt</b><span id="shirtLayerName"></span></span><span class="layer-go" id="shirtLayerGo">Change</span></button>
@@ -1619,6 +1620,11 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="chips" id="fullBoostChips" role="group" aria-label="Colour strength"><button class="chip" type="button" data-fullboost="0" aria-pressed="true">Off</button><button class="chip" type="button" data-fullboost="35" aria-pressed="false">Some</button><button class="chip" type="button" data-fullboost="70" aria-pressed="false">More</button><button class="chip" type="button" data-fullboost="100" aria-pressed="false">Full</button></div>
           <p class="f-note"><span>Full halftone sizes its dots by brightness, so strong reds and blues lose most of their ink. This gives vivid colours their ink back.</span><span class="more-x" hidden> Greys, shadows and fades keep their dots, so the screen-print look stays. It only ever adds ink, never takes any away. Full prints a pure colour nearly solid. For brighter dots as well, try Rich fade dots below.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
+        <div class="field" id="fullDarkField" hidden>
+          <div class="f-head"><label for="fullDark">Dark areas</label><output id="fullDarkOut" for="fullDark">0%</output></div>
+          <input type="range" id="fullDark" min="0" max="100" step="5" value="0">
+          <p class="f-note"><span>For coloured shirts. Full halftone lets the shirt show through wherever the art is about as dark as the shirt, so shadows can go missing. Turn this up to print the dark areas in ink instead. It changes nothing on a black or white shirt.</span></p>
+        </div>
         <div class="field dotk">
           <label class="check-row"><input type="checkbox" id="cleanOn"> Clean colour dots</label>
           <p class="f-note" id="cleanNote"><span>For dark tees: fades print in bright dots, with no muddy dark ink.</span><span class="more-x" hidden> The dots in a fade print in the bright version of their colour, sized so the fade still looks like the art. It gives a bolder, more graphic look, so it is off by default.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
@@ -1691,7 +1697,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="lv-sub">Overall ink</div>
         <div class="field">
           <div class="f-head"><label for="mid">Ink amount</label><output id="midOut" for="mid">0</output></div>
-          <input type="range" id="mid" min="-50" max="50" step="1" value="0">
+          <input type="range" id="mid" min="-50" max="100" step="1" value="0">
         </div>
         <div class="field">
           <div class="f-head"><label for="con">Ink contrast</label><output id="conOut" for="con">0</output></div>
@@ -2323,6 +2329,7 @@ function engine(){
     const kr = p.knock[0], kg = p.knock[1], kb = p.knock[2], kl = (0.299*kr + 0.587*kg + 0.114*kb);
     // 100% = as different from the knock-out colour as a colour can be (white on a black shirt, black on a white one)
     const far = lum ? Math.max(kl, 255 - kl) : Math.max(kr, 255 - kr, kg, 255 - kg, kb, 255 - kb);
+    const kdark = lum ? Math.max(0, Math.min(1, p.kdark || 0)) : 0, dk = kdark && kl > 0 ? far/Math.min(far, Math.max(24, far + (kl - far)*kdark)) : 1; // Dark areas: what is darker than the shirt gets more ink, up to solid
     const kmix = lum ? Math.max(0, Math.min(1, p.kmix || 0)) : 0, farMax = Math.max(kr, 255 - kr, kg, 255 - kg, kb, 255 - kb); // Colour strength: how much of the strongest channel's distance is mixed into the brightness distance
     const one = p.one, ir = p.ink[0], ig = p.ink[1], ib = p.ink[2];
     // DTF black ink: the darkest the ink prints is a dark matt grey (pb), lighter than a dyed black tee (ys). A colour T prints as
@@ -2519,7 +2526,7 @@ function engine(){
         }
         if (tone || rampr.length){
           let m;
-          if (lum){ m = 0.299*r + 0.587*g + 0.114*b - kl; if (m < 0) m = -m;
+          if (lum){ m = 0.299*r + 0.587*g + 0.114*b - kl; if (m < 0){ m = -m*dk; if (m > far) m = far; }
             if (kmix){ let mm = r > kr ? r - kr : kr - r; const dg = g > kg ? g - kg : kg - g; if (dg > mm) mm = dg; const db = b > kb ? b - kb : kb - b; if (db > mm) mm = db; mm = mm/farMax*far; if (mm > m) m += (mm - m)*kmix; } } // only ever more ink
           else { m = r > kr ? r - kr : kr - r; const dg = g > kg ? g - kg : kg - g; if (dg > m) m = dg; const db = b > kb ? b - kb : kb - b; if (db > m) m = db; }
           const dn = m/far;
@@ -3278,10 +3285,10 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50, thin: true,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
-const KEEP = ['look','fullBoost','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
+const KEEP = ['look','fullBoost','fullDark','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
 const cleanStr = v => v.replace(/[<>"'&`();\\]/g, '');
 function cleanDeep(o, d = 0){ // in place; anything nested too deep to be a real setting is dropped
   if (!o || typeof o !== 'object') return typeof o === 'string' ? cleanStr(o) : o;
@@ -3415,7 +3422,7 @@ function params(){
 function paramsBase(){
   return {lpi: st.lpi, angle: st.angle, shape: st.shape, dpi: DPI,
           tone: knockLook(st.look) && shirtKnown(), metric: st.look === 'full' ? 'lum' : 'max',
-          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), thin: st.thin !== false, kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0,
+          k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), thin: st.thin !== false, kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0, kdark: st.look === 'full' && st.finish !== 'cut' ? (+st.fullDark || 0)/100 : 0,
           gamma: st.finish === 'cut' ? 1 : Math.pow(2, -st.mid/50), contrast: st.finish === 'cut' ? 1 : Math.pow(2, st.con/50), // Ink density is a halftone step
           drop: st.finish === 'cut' ? 0 : st.drop/100, solid: st.finish === 'cut' ? 1 : st.solid/100, one: st.ink === 'one', ink: hexRgb(st.inkHex),
           cut: st.finish === 'cut' ? st.cut/100 : 0, rules: rules.map(partParams), guard: selGuardOn() ? areaMask(art.selA).id : null, selOut: rules.length ? activeRule : -1,
@@ -5048,7 +5055,7 @@ function syncSpeck(){
   const n = lastSpeck, pl = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
   $('speckNote').textContent = st.speck && n && (n[0] || n[1]) ? `Removed ${pl(n[0], 'speck')} and filled ${pl(n[1], 'pinhole')} too small to print.` : 'Removes specks of ink and fills pinholes too small to print.';
 }
-function syncFullBoost(){ const on = st.look === 'full' && st.finish !== 'cut', v = [0, 35, 70, 100].includes(+st.fullBoost) ? +st.fullBoost : 0; $('fullBoostField').hidden = !on; for (const b of $('fullBoostChips').querySelectorAll('[data-fullboost]')) b.setAttribute('aria-pressed', String(+b.dataset.fullboost === v)); }
+function syncFullBoost(){ const on = st.look === 'full' && st.finish !== 'cut', v = [0, 35, 70, 100].includes(+st.fullBoost) ? +st.fullBoost : 0; $('fullBoostField').hidden = !on; $('fullDarkField').hidden = !on; for (const b of $('fullBoostChips').querySelectorAll('[data-fullboost]')) b.setAttribute('aria-pressed', String(+b.dataset.fullboost === v)); }
 function syncKnock(){
   syncDeepName();
   $('cleanOn').checked = !!st.clean; $('richOn').checked = !!st.rich; $('thinOn').checked = st.thin !== false;
@@ -5173,11 +5180,12 @@ $('bgOn').addEventListener('change', e => { st.bgOn = e.target.checked; syncBg()
 $('bgPick').addEventListener('click', () => picking ? endPick() : startPick('bg'));
 $('bgAuto').addEventListener('click', () => { st.bgHex = null; syncBg(); noteChange('Background colour found on the edge'); schedule(); });
 let hardWas = 50; // the hard edge threshold to go back to when it's ticked again
-const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
+const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['fullDark', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
                  ['con', v => (v > 0 ? `+${v}` : `${v}`)], ['drop', v => `${v}%`], ['solid', v => `${v}%`], ['cut', v => `${v}%`], ['speckMm', v => `${(+v).toFixed(1)} mm`], ['flatTidy', v => +v ? `${(+v).toFixed(1)} mm` : 'Off'], ['flatSmooth', v => +v ? `${+v}` : 'Off']];
 /* Quick adjust: which sliders suit each print style. [slider id, name, left end, right end] */
 const QUICK = {
   dotsKnock: [['k1', 'Shirt showing through', 'Less', 'More'], ['mid', 'Ink amount', 'Less ink', 'More ink'], ['edge', 'Trim the edge', 'Off', 'More off']],
+  dotsFull: [['fullDark', 'Dark areas', 'Shirt shows through', 'Printed in ink'], ['mid', 'Ink amount', 'Less ink', 'More ink'], ['lpi', 'Dot size', 'Bigger dots', 'Finer dots'], ['edge', 'Trim the edge', 'Off', 'More off']],
   dots: [['mid', 'Ink amount', 'Less ink', 'More ink'], ['lpi', 'Dot size', 'Bigger dots', 'Finer dots'], ['edge', 'Trim the edge', 'Off', 'More off']],
   cutBg: [['bgTol', 'Background removed up to', 'Only that colour', 'Colours near it too'], ['cut', 'Soft edges', 'Keep more', 'Remove more'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
   cut: [['cut', 'Soft edges', 'Keep more', 'Remove more'], ['bri', 'Brightness', 'Darker', 'Brighter'], ['speckMm', 'Specks cleared up to', 'Tiny only', 'Bigger ones too'], ['edge', 'Trim the edge', 'Off', 'More off']],
@@ -5189,7 +5197,7 @@ const QUICK = {
 let quickKey = '';
 function quickMode(){
   const b = $('finishChips').querySelector('[aria-pressed="true"]'), f = b ? b.dataset.finish : st.finish;
-  return f === 'prep' || f === 'dtg' ? 'prep' : f === 'flat' ? 'flat' : f === 'cut' ? (st.look === 'shadows' ? 'cutShadows' : st.look === 'knock' ? 'cutKnock' : st.bgOn ? 'cutBg' : 'cut') : st.look === 'deep' || st.look === 'knock' ? 'dotsKnock' : 'dots';
+  return f === 'prep' || f === 'dtg' ? 'prep' : f === 'flat' ? 'flat' : f === 'cut' ? (st.look === 'shadows' ? 'cutShadows' : st.look === 'knock' ? 'cutKnock' : st.bgOn ? 'cutBg' : 'cut') : st.look === 'deep' || st.look === 'knock' ? 'dotsKnock' : st.look === 'full' ? 'dotsFull' : 'dots';
 }
 function quickTip(id, lo, hi){ // what the slider does, from its own note in Fine-tune
   const f = $(id) && $(id).closest('.field'), n = f && f.querySelector('.f-note'), t = n ? n.textContent.replace(/\s*More\s*$/, '').replace(/\s+/g, ' ').trim() : '';
@@ -7318,7 +7326,7 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'thin'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -7701,7 +7709,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   flatN: v => v ? `Flat colours: ${v}` : 'Flat colours: Auto', flatSnap: v => v ? 'Pure white and black on' : 'Pure white and black off', flatTidy: v => v ? `Tidy bits under ${(+v).toFixed(1)} mm` : 'Tidy off', flatSmooth: v => +v ? `Smooth edges ${+v}` : 'Smooth edges off', flatDrop: () => 'Flat colour left out or brought back', flatClear: () => 'Flat colour made clear or brought back', look: v => `Quick start: ${lookName(v)}`, cut: v => `Threshold ${v}%`, // the style first: switching it can move the Quick start too
   lpi: v => `${v} lpi`, angle: v => `Angle ${v}°`, shape: v => `Dot shape: ${v}`, k0: v => `Shirt shows through ${v}%`, k1: v => `Full ink from ${v}%`, clean: v => v ? 'Clean colour dots on' : 'Clean colour dots off', rich: v => v ? 'Rich fade dots on' : 'Rich fade dots off', crisp: v => v ? 'Crisp outlines on' : 'Crisp outlines off', speck: v => v ? 'Speck clean-up on' : 'Speck clean-up off', ktol: v => `Knock-out tolerance ${v}%`,
   hb: () => 'Halftone levels', hg: () => 'Halftone levels', hw: () => 'Halftone levels', hob: () => 'Halftone output levels', how: () => 'Halftone output levels',
-  mid: v => `Ink amount ${sign(v)}`, con: v => `Ink contrast ${sign(v)}`, drop: v => `Drop dots under ${v}%`, solid: v => `Solid above ${v}%`,
+  fullDark: v => `Dark areas ${v}%`, mid: v => `Ink amount ${sign(v)}`, con: v => `Ink contrast ${sign(v)}`, drop: v => `Drop dots under ${v}%`, solid: v => `Solid above ${v}%`,
   ink: v => INK_NAMES[v] || 'Original colours', inks: () => 'A colour prints as another', inkHex: v => `Solid colour ${v.toUpperCase()}`, shirt: () => 'Shirt colour',
   knock: v => v ? `Knock-out ${v.toUpperCase()}` : 'Knock-out follows the shirt',
   thruOn: v => v ? 'See-through areas made solid' : 'See-through areas left as they are', thruHex: v => v === 'shirt' ? 'Backing follows the shirt colour' : `Backing colour ${String(v).toUpperCase()}`, thruFloor: v => `Leave out fainter than ${v}%`,
@@ -8049,7 +8057,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
@@ -8144,7 +8152,7 @@ const TIPS = [
   ['#holdClear', 'Press and hold to see the print on transparent checks: the checks are clear film. Let go to come back. In Split, holding T does the same. Dimmed while the view is already transparent.'],
   ['#lifeSetup', 'Set up Life size: measure this screen with a bank card. Do it again on a different monitor, or after changing the display scaling.'],
   ['#resetAll', 'Put every setting back to the tool’s defaults and remove the crop. Undo brings them back.'],
-  ['#revertBtn', 'Back to this design as it was opened: its settings, crop, size and touch-ups. Undo brings your changes back.'],
+  ['#revertBtn', 'Puts the whole design back to how it was when it was opened: every setting, the crop, the size and the touch-ups. Undo brings your changes back.'],
   ['.step-reset', 'Put just this step back to its defaults. Undo brings yours back.'],
   ['#edge', 'How far in from the outside of the outline to trim. Off leaves the edge as it is.'],
   ['[data-emode="any"]', 'Trim every colour: shrinks the whole outline, like Photoshop’s Contract.'],
