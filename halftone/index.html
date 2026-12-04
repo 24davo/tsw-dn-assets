@@ -471,7 +471,7 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .batch-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
 .gang-set{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
 .gang-set label{display:inline-flex;align-items:center;gap:8px}
-.gang-set input[type=number]{width:88px;height:36px;padding:0 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
+.gang-set input[type=number],.gang-set #gangNo{width:88px;height:36px;padding:0 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
 .gang-sum{flex:1;min-width:220px;text-align:right;font-weight:700}
 .gang-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr)}
 .gang-list{overflow:auto;padding:16px;display:grid;gap:10px;align-content:start;border-right:1px solid var(--line)}
@@ -1899,6 +1899,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <label>Longest sheet <input type="number" id="gangMax" min="200" max="1500" step="10"> mm</label>
     <label><input type="checkbox" id="gangTurn"> Turn prints to save film</label>
     <label><input type="checkbox" id="gangByOrder"> Keep each order together</label>
+    <label data-tip="Goes in the saved file’s name and is printed small under the prints, to cut off after printing. It starts at the number after the last sheet saved on this computer: type over it if another computer has used that one. Leave it empty for no number.">Sheet number <input type="text" id="gangNo" inputmode="numeric" maxlength="12" placeholder="none" autocomplete="off" aria-label="Sheet number"></label>
     <span class="gang-sum" id="gangSum" aria-live="polite"></span>
   </div>
   <div class="gang-body"><div class="gang-list" id="gangList"></div><div class="gang-sheets" id="gangSheets"></div></div>
@@ -8993,6 +8994,13 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
 let gangItems = [], gangSeq = 0, gangBusy = false;
 const gangSet = Object.assign({w: 580, gap: 5, max: 1000, turn: true, byOrder: true}, (() => { try { return JSON.parse(localStorage.getItem('tsw-ge-gang')) || {}; } catch(e){ return {}; } })());
 const gangPx = mm => Math.round(mm/25.4*DPI), gangMm = px => Math.round(px/DPI*25.4);
+let gangNo = (() => { try { const l = localStorage.getItem('tsw-ge-sheetno'); return l && /^\d+$/.test(l) ? String(+l + 1).padStart(l.length, '0') : ''; } catch(e){ return ''; } })(); // the next sheet's number; '' = no number
+const gangNoAt = (i, n) => !gangNo ? '' : /^\d+$/.test(gangNo) ? String(+gangNo + i).padStart(gangNo.length, '0') : n > 1 ? `${gangNo}-${i + 1}` : gangNo; // sheet i of n in one save
+const gangStrip = () => gangNo ? Math.max(gangPx(gangSet.gap), gangPx(3)) + gangPx(6) : 0; // room under the prints for the printed number
+function gangStamp(x, sh, k, no, col, minPx){ // "Sheet 1234", bottom left, in the strip under the prints
+  x.save(); x.fillStyle = col; x.font = `700 ${Math.max(minPx || 0, Math.round(gangPx(5)*k))}px Arial, Helvetica, sans-serif`; x.textBaseline = 'bottom'; x.textAlign = 'left';
+  x.fillText('Sheet ' + no, Math.round(gangPx(1)*k), Math.round((sh.len + gangStrip())*k - gangPx(.5)*k)); x.restore();
+}
 async function gangAdd(src, info){ // src: a finished print's canvas. Trimmed to its ink, so no film is spent on empty edges
   const w = src.width, h = src.height, d = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -9035,7 +9043,7 @@ function gangDraw(ctx, q, k, img){ // one print at its place; k: sheet pixels to
 }
 function gangRender(){
   const list = $('gangList'), box = $('gangSheets'); list.textContent = ''; box.textContent = '';
-  $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder;
+  $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder; $('gangNo').value = gangNo;
   $('gangBtn').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
   if (!gangItems.length){
     list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add the design in the editor with “Add the open design”, or go to Batch, tick the sets and choose “Send ticked to a sheet”.</div>';
@@ -9052,14 +9060,15 @@ function gangRender(){
   const n = lay.sheets.length;
   lay.sheets.forEach((sh, i) => {
     const wrap = document.createElement('div'); wrap.className = 'gang-sheet';
-    const vw = Math.min(520, Math.max(260, box.clientWidth - 40 || 520)), k = vw/lay.W, c = document.createElement('canvas'); c.width = Math.round(vw); c.height = Math.max(1, Math.round(sh.len*k));
+    const vw = Math.min(520, Math.max(260, box.clientWidth - 40 || 520)), k = vw/lay.W, c = document.createElement('canvas'); c.width = Math.round(vw); c.height = Math.max(1, Math.round((sh.len + gangStrip())*k));
     const x = c.getContext('2d'); x.fillStyle = '#2b2b2e'; x.fillRect(0, 0, c.width, c.height);
     for (const q of sh.places){ gangDraw(x, q, k, q.it.thumb); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.strokeRect(Math.round(q.x*k) + .5, Math.round(q.y*k) + .5, Math.round(q.w*k) - 1, Math.round(q.h*k) - 1); }
-    const cap = document.createElement('div'); cap.className = 'gang-cap'; cap.textContent = `${n > 1 ? `Sheet ${i + 1} of ${n} · ` : ''}${gangSet.w} × ${gangMm(sh.len)} mm · ${sh.places.length} print${sh.places.length === 1 ? '' : 's'}`;
+    const no = gangNoAt(i, n); if (no) gangStamp(x, sh, k, no, '#ffffff', 11);
+    const cap = document.createElement('div'); cap.className = 'gang-cap'; cap.textContent = `${no ? `Sheet ${no} · ` : n > 1 ? `Sheet ${i + 1} of ${n} · ` : ''}${gangSet.w} × ${gangMm(sh.len + gangStrip())} mm · ${sh.places.length} print${sh.places.length === 1 ? '' : 's'}`;
     wrap.appendChild(cap); wrap.appendChild(c); box.appendChild(wrap);
   });
   const left = lay.over.size;
-  $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film)} mm of film · ${Math.round(lay.waste*100)}% unused` + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
+  $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
   $('gangSave').disabled = !lay.count || gangBusy; $('gangSave').textContent = n > 1 ? `Save ${n} sheets` : 'Save sheet'; $('gangClear').disabled = false;
 }
 function gangShow(){ hideWelcome(); $('gang').hidden = false; gangRender(); }
@@ -9067,19 +9076,23 @@ async function gangSave(){
   if (gangBusy || saving) return; const lay = gangPack(); if (!lay.count) return;
   gangBusy = true; $('gangBusy').hidden = false; let ok = false;
   try {
-    const clean = t => String(t).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-'), orders = [...new Set(gangItems.map(it => it.order).filter(Boolean))], base = (orders.length === 1 && clean(orders[0])) || 'gang-sheet', files = [], n = lay.sheets.length;
+    const clean = t => String(t).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-'), orders = [...new Set(gangItems.map(it => it.order).filter(Boolean))], one = (orders.length === 1 && clean(orders[0])) || '', base = one || 'gang-sheet', files = [], n = lay.sheets.length;
     for (let i = 0; i < n; i++){
       $('gangBusyTxt').textContent = n > 1 ? `Making sheet ${i + 1} of ${n}…` : 'Making the sheet…'; await new Promise(r => setTimeout(r, 30));
-      const sh = lay.sheets[i], c = document.createElement('canvas'); c.width = lay.W; c.height = sh.len; const x = c.getContext('2d'); if (!x) throw new Error('This sheet is too big for the browser. Try a shorter “Longest sheet”.');
+      const sh = lay.sheets[i], no = gangNoAt(i, n), c = document.createElement('canvas'); c.width = lay.W; c.height = sh.len + gangStrip(); const x = c.getContext('2d'); if (!x) throw new Error('This sheet is too big for the browser. Try a shorter “Longest sheet”.');
       const bmps = new Map();
       for (const q of sh.places){ let b = bmps.get(q.it.id); if (!b){ b = await createImageBitmap(q.it.blob); bmps.set(q.it.id, b); } gangDraw(x, q, 1, b); }
       for (const b of bmps.values()) if (b.close) b.close();
+      if (no) gangStamp(x, sh, 1, no, '#000000');
       const raw = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('This sheet is too big for the browser. Try a shorter “Longest sheet”.')), 'image/png'));
-      const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Gang sheet ${i + 1} of ${n}: ${sh.places.length} prints, ${gangSet.w} x ${gangMm(sh.len)} mm, gap ${gangSet.gap} mm`]]);
-      files.push({name: `${base}_sheet${n > 1 ? `-${i + 1}-of-${n}` : ''}_${gangSet.w}x${gangMm(sh.len)}mm.png`, blob: png});
+      const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Gang sheet ${no ? no + ', ' : ''}${i + 1} of ${n}: ${sh.places.length} prints, ${gangSet.w} x ${gangMm(c.height)} mm, gap ${gangSet.gap} mm`]]);
+      files.push({name: no ? `sheet-${no}${one ? '_' + one : ''}_${gangSet.w}x${gangMm(c.height)}mm.png` : `${base}_sheet${n > 1 ? `-${i + 1}-of-${n}` : ''}_${gangSet.w}x${gangMm(sh.len)}mm.png`, blob: png});
     }
     $('gangBusyTxt').textContent = 'Saving…';
-    ok = n === 1 ? await saveFile(files[0].blob, files[0].name) : await saveFile(await makeZip(files), `${base}_${n}-sheets.zip`);
+    ok = n === 1 ? await saveFile(files[0].blob, files[0].name) : await saveFile(await makeZip(files), gangNo ? `sheets-${gangNoAt(0, n)}-to-${gangNoAt(n - 1, n)}${one ? '_' + one : ''}.zip` : `${base}_${n}-sheets.zip`);
+    if (ok && gangNo){ const first = gangNoAt(0, n), last = gangNoAt(n - 1, n);
+      if (/^\d+$/.test(gangNo)){ try { localStorage.setItem('tsw-ge-sheetno', last); } catch(err){} gangNo = String(+last + 1).padStart(last.length, '0'); toast(n > 1 ? `Saved as sheets ${first} to ${last}. The next sheet is ${gangNo}.` : `Saved as sheet ${first}. The next sheet is ${gangNo}.`); }
+      else toast(n > 1 ? `Saved as sheets ${first} to ${last}.` : `Saved as sheet ${first}.`); }
     if (ok) for (const it of gangItems) if (it.orders && it.orders.length && !lay.over.has(it.id)){ artSaved(it.orders, it.artKey || 'g:' + it.id); for (const a of it.also || []) artSaved(a.orders, 'b:' + a.key); }
   } catch(err){ toast(err && err.message ? err.message : 'The sheet couldn’t be made.'); }
   gangBusy = false; $('gangBusy').hidden = true; $('gangBusyTxt').textContent = 'Working…'; gangRender();
@@ -9098,6 +9111,7 @@ $('gangAddOpen').addEventListener('click', async () => {
   gangBusy = false; $('gangBusy').hidden = true; $('gangBusyTxt').textContent = 'Working…'; gangRender();
 });
 for (const [id, key, lo, hi] of [['gangW', 'w', 100, 1600], ['gangGap', 'gap', 0, 30], ['gangMax', 'max', 200, 1500]]) $(id).addEventListener('change', e => { const v = Math.round(+e.target.value); gangSet[key] = isFinite(v) ? Math.max(lo, Math.min(hi, v)) : gangSet[key]; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
+$('gangNo').addEventListener('change', e => { gangNo = String(e.target.value).replace(/[^\w-]+/g, '').slice(0, 12); gangRender(); });
 for (const [id, key] of [['gangTurn', 'turn'], ['gangByOrder', 'byOrder']]) $(id).addEventListener('change', e => { gangSet[key] = e.target.checked; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
 $('gangList').addEventListener('click', e => { const b = e.target.closest('[data-q]'), row = e.target.closest('.gang-item'); if (!b || !row || gangBusy) return; const it = gangItems.find(x => x.id === +row.dataset.id); if (!it) return;
   if (b.dataset.q === 'x') gangItems = gangItems.filter(x => x !== it); else it.qty = Math.max(1, Math.min(500, it.qty + +b.dataset.q)); gangRender(); });
