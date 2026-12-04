@@ -902,6 +902,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .zoom-bar #zoomRange{width:110px}
 #holdTray .chip.is-same{opacity:.45}
 .mv-menu #edgeBtn{margin-top:4px}
+.mv-menu #rulerBtn{margin-top:4px}
 .tdrop-pop #inkQuick{display:grid;grid-template-columns:1fr;gap:8px;min-width:320px;align-items:stretch}
 .tdrop-pop #inkQuick > #blkQuick{grid-column:auto;grid-row:auto;width:100%;min-height:40px;padding:6px 12px}
 .tdrop-pop #inkQuick > #inkChips,.tdrop-pop #inkQuick > #inkRow{grid-column:auto}
@@ -1170,6 +1171,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
               <button class="chip" type="button" data-view="map" aria-pressed="false">Ink map</button>
               <button class="chip" type="button" data-view="sel" aria-pressed="false" hidden>Selection</button>
               <button class="chip" type="button" id="edgeBtn" aria-pressed="true" data-tip="A dashed black line round the art box on the shirt views (E key). It sits just outside the box, never over the art. Switch it off for no line at all.">Print edge</button>
+              <button class="chip" type="button" id="rulerBtn" aria-pressed="true" data-tip="Rulers along the bottom and left of the art, in mm at print size. Zero is the art’s top left corner; the pink bars are the art’s own width and height.">Rulers</button>
             </span></span>
         </div>
         <div class="tdrop" data-tdrop="shirt" data-stay><button class="chip tdrop-btn" type="button" id="shirtDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="The shirt colour the print is shown on. The list stays open while you try colours."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2L1.5 4.5l1.5 3 1.5-.8V14h7V6.700l1.500.800 1.500-3L10.500 2a2.500 2.500 0 01-5 0z"/></svg><span>Shirt</span><i class="tdrop-sw" id="shirtDropSw" aria-hidden="true"></i><b class="tdrop-val" id="shirtDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop" hidden>
@@ -3328,6 +3330,8 @@ let cropping = null; // while drawing a crop: {prev, F, rect: [x0, y0, x1, y1] i
 let folds = [];      // the panel's sections, filled once their titles become fold buttons
 let tuneOpen = false; // the Fine-tune block (every section but the three numbered steps), remembered on this computer
 try { tuneOpen = localStorage.getItem('tsw-dtf-tune') === 'open'; } catch(e){}
+let showRuler = true; // mm rulers along the bottom and left of each view
+try { showRuler = localStorage.getItem('tsw-dtf-ruler') !== 'off'; } catch(e){}
 let showEdge = true; // the dashed line round the art box on the shirt views
 let resetsReady = false; // each step's Reset link, set up near the end
 // tabs: every open design, each with its own art, settings, crop, touch-ups and history; cur is the one on screen
@@ -3821,7 +3825,9 @@ function render(){
   }
   geos = [];
   stage.style.background = paneBg(panes[0].kind);
+  if (showRuler && art) for (const p of panes){ p.bottom += RULER; p.left = RULER; } // room for the rulers, clear of the fitted art
   geos = panes.map(p => drawPane(p, dpr));
+  if (showRuler && art) panes.forEach((p, i) => drawRuler(p, geos[i], dpr));
   geo = geos[0];
   syncNav();
   if (panes.length > 1){
@@ -3830,6 +3836,31 @@ function render(){
     if (p.x > 0) vctx.fillRect(Math.round(p.x*dpr) - dpr, 0, 2*dpr, ch); else vctx.fillRect(0, Math.round(p.y*dpr) - dpr, cw, 2*dpr);
   }
   syncZoomUI(); drawBrush();
+}
+const RULER = 22; // the rulers' thickness, in screen pixels
+function drawRuler(p, g, dpr){ // mm at print size; zero at the art's top left; follows zoom and moving
+  if (!g || !g.OW || !art || !(st.widthCm > 0)) return;
+  const T = Math.round(RULER*dpr), ppm = (g.OW - (g.rw || 0))*g.k/(st.widthCm*10); if (!(ppm > 0)) return;
+  const X0 = g.dx + (g.px || 0)*g.k, Y0 = g.dy + (g.py || 0)*g.k, wMm = st.widthCm*10, hMm = wMm*art.crop.h/art.crop.w;
+  const L = Math.round(p.x*dpr), R = Math.round((p.x + p.w)*dpr), top = Math.round((p.y + p.top - 8)*dpr), by = Math.round((p.y + p.h - p.bottom + 4)*dpr);
+  let step = 1000; for (const c of [1, 2, 5, 10, 20, 50, 100, 200, 500]) if (c*ppm >= 46*dpr){ step = c; break; }
+  const minor = step/(String(step)[0] === '2' ? 4 : 5), x = vctx;
+  x.save(); x.beginPath(); x.rect(L, Math.round(p.y*dpr), R - L, Math.round(p.h*dpr)); x.clip();
+  x.fillStyle = paneBg(p.kind); x.fillRect(L, by + T, R - L, Math.round((p.y + p.h)*dpr) - by - T); // nothing peeks out under the bottom ruler
+  x.fillStyle = '#18181a'; x.fillRect(L + T, by, R - L - T, T); x.fillRect(L, top, T, by + T - top);
+  x.fillStyle = '#ff2d7a'; // the art's own width and height
+  const ax0 = Math.max(L + T, X0), ax1 = Math.min(R, X0 + wMm*ppm); if (ax1 > ax0) x.fillRect(ax0, by, ax1 - ax0, Math.max(2, Math.round(2*dpr)));
+  const ay0 = Math.max(top, Y0), ay1 = Math.min(by, Y0 + hMm*ppm); if (ay1 > ay0) x.fillRect(L + T - Math.max(2, Math.round(2*dpr)), ay0, Math.max(2, Math.round(2*dpr)), ay1 - ay0);
+  x.strokeStyle = '#8d8d94'; x.fillStyle = '#e6e6ea'; x.lineWidth = Math.max(1, Math.round(dpr)); x.font = `600 ${Math.round(10*dpr)}px Inter, Arial, Helvetica, sans-serif`;
+  x.beginPath();
+  for (let n = Math.floor((L + T - X0)/ppm/minor); ; n++){ const mm = n*minor, px = Math.round(X0 + mm*ppm) + .5; if (px > R) break; if (px < L + T) continue; const big = Math.abs(mm/step - Math.round(mm/step)) < 1e-6; x.moveTo(px, by); x.lineTo(px, by + (big ? T*0.55 : T*0.28)); }
+  for (let n = Math.floor((top - Y0)/ppm/minor); ; n++){ const mm = n*minor, py = Math.round(Y0 + mm*ppm) + .5; if (py > by) break; if (py < top) continue; const big = Math.abs(mm/step - Math.round(mm/step)) < 1e-6; x.moveTo(L + T, py); x.lineTo(L + T - (big ? T*0.55 : T*0.28), py); }
+  x.stroke();
+  x.textBaseline = 'bottom'; x.textAlign = 'left';
+  for (let n = Math.floor((L + T - X0)/ppm/step); ; n++){ const mm = n*step, px = Math.round(X0 + mm*ppm); if (px > R) break; if (px < L + T) continue; x.fillText(String(mm), px + 3*dpr, by + T - 1*dpr); }
+  for (let n = Math.floor((top - Y0)/ppm/step); ; n++){ const mm = n*step, py = Math.round(Y0 + mm*ppm); if (py > by - 4*dpr) break; if (py < top) continue; x.save(); x.translate(L + T - 11*dpr, py + 3*dpr); x.rotate(Math.PI/2); x.textBaseline = 'alphabetic'; x.fillText(String(mm), 0, 0); x.restore(); }
+  x.fillStyle = '#18181a'; x.fillRect(L, by, T, T); x.fillStyle = '#8d8d94'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${Math.round(9*dpr)}px Inter, Arial, Helvetica, sans-serif`; x.fillText('mm', L + T/2, by + T/2);
+  x.restore();
 }
 function place(el, x, y){ el.style.left = x + 'px'; el.style.top = y + 'px'; }
 function drawPane(p, dpr){
@@ -3845,10 +3876,10 @@ function drawPane(p, dpr){
   if (levels){
     const roomy = hasRoom() && outReady, inRoom = roomy && (levels === srcMips || levels === origMips); // the original, drawn where it sits in the bigger print
     const sc = levels.scale || 1, SW = Math.round(levels[0].width/sc), SH = Math.round(levels[0].height/sc), OW = inRoom ? SW + fadeRoom.l + fadeRoom.r : SW, OH = inRoom ? SH + fadeRoom.t + fadeRoom.b : SH, side = st.view === 'split' ? 12 : 24;
-    const bw = Math.max(40, p.w - side*2), bh = Math.max(40, p.h - p.top - p.bottom), s = Math.min(bw/OW, bh/OH);
+    const lf = p.left || 0, bw = Math.max(40, p.w - side*2 - lf), bh = Math.max(40, p.h - p.top - p.bottom), s = Math.min(bw/OW, bh/OH);
     g.fitK = s*dpr;
     if (st.zoom === 'fit'){
-      g.k = s*dpr; g.dx = X + (side + (bw - OW*s)/2)*dpr; g.dy = Y + (p.top + (bh - OH*s)/2)*dpr;
+      g.k = s*dpr; g.dx = X + (lf + side + (bw - OW*s)/2)*dpr; g.dy = Y + (p.top + (bh - OH*s)/2)*dpr;
     } else { // both sides share one centre, so they zoom and pan together
       g.k = +st.zoom;
       st.cx = Math.max(0, Math.min(OW, st.cx)); st.cy = Math.max(0, Math.min(OH, st.cy));
@@ -4088,6 +4119,8 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape') moreViews(fals
 new MutationObserver(syncMoreViews).observe($('moreViews'), {subtree: true, attributes: true, attributeFilter: ['aria-pressed']});
 function setEdge(on){ showEdge = on; $('edgeBtn').setAttribute('aria-pressed', String(on)); try { localStorage.setItem('tsw-dtf-edge', on ? 'on' : 'off'); } catch(e){} render(); }
 $('edgeBtn').addEventListener('click', () => setEdge(!showEdge));
+$('rulerBtn').setAttribute('aria-pressed', String(showRuler));
+$('rulerBtn').addEventListener('click', () => { showRuler = !showRuler; $('rulerBtn').setAttribute('aria-pressed', String(showRuler)); try { localStorage.setItem('tsw-dtf-ruler', showRuler ? 'on' : 'off'); } catch(e){} render(); });
 $('edgeBtn').setAttribute('aria-pressed', String(showEdge));
 window.addEventListener('keydown', e => {
   const t = e.target, typing = t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !/^(range|radio|checkbox|button|color)$/.test(t.type));
