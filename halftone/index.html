@@ -488,6 +488,16 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .gang-qty button{width:34px;height:36px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--panel);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer}
 .gang-qty input{width:52px;height:36px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-weight:800;text-align:center}
 .gang-qty .x{border-color:var(--line);font-size:14px}
+.gang-pick{padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.gang-pick-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.gang-pick-head b{font-size:15px}
+.gang-pick-head span{flex:1;min-width:160px;color:var(--muted);font-size:13px}
+.gang-pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:38vh;overflow:auto}
+.gang-pick-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);cursor:pointer;min-height:56px}
+.gang-pick-row img{flex:none;width:40px;height:40px;object-fit:contain;border-radius:2px;background:#2b2b2e}
+.gang-pick-row div{min-width:0;flex:1}
+.gang-pick-row b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gang-pick-row small{display:block;font-size:12px;color:var(--muted)}
 .gang-empty{padding:28px 16px;font-size:15px;color:var(--muted);line-height:1.5;max-width:520px}
 .gang-sheet{display:grid;gap:8px}
 .gang-sheet canvas{display:block;border:1px solid var(--line-strong);border-radius:2px}
@@ -1911,7 +1921,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <h2 id="gangTitle">Gang sheet</h2>
     <span class="batch-sub">Finished prints packed onto a sheet of film. Set how many of each and the sheet arranges itself.</span>
     <button class="btn primary" type="button" id="gangSave" disabled>Save sheet</button>
-    <button class="btn" type="button" id="gangAddOpen" data-tip="Adds the design in the editor, as it would save now.">Add the open design</button>
+    <button class="btn" type="button" id="gangAddOpen" data-tip="Adds designs open in the editor, each as it would save now. With several open, you tick the ones to add.">Add open designs</button>
     <button class="btn" type="button" id="gangToBatch" data-tip="Go to Batch to send whole sets here.">Batch</button>
     <button class="btn" type="button" id="gangClear" disabled>Clear</button>
     <button class="btn" type="button" id="gangClose">Back to the editor</button>
@@ -1924,6 +1934,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <label><input type="checkbox" id="gangByOrder"> Keep each order together</label>
     <label data-tip="Goes in the saved file’s name and is printed small under the prints, to cut off after printing. It starts at the number after the last sheet saved on this computer: type over it if another computer has used that one. Leave it empty for no number.">Sheet number <input type="text" id="gangNo" inputmode="numeric" maxlength="12" placeholder="none" autocomplete="off" aria-label="Sheet number"></label>
     <span class="gang-sum" id="gangSum" aria-live="polite"></span>
+  </div>
+  <div class="gang-pick" id="gangPick" hidden>
+    <div class="gang-pick-head"><b>Add open designs</b><span>Tick the designs to put on the sheet. Each goes on as it would save now.</span><button class="link" type="button" id="gangPickAll">Tick all</button><button class="btn primary" type="button" id="gangPickAdd">Add ticked</button><button class="btn" type="button" id="gangPickCancel">Cancel</button></div>
+    <div class="gang-pick-list" id="gangPickList"></div>
   </div>
   <div class="gang-body"><div class="gang-list" id="gangList"></div><div class="gang-sheets" id="gangSheets"></div></div>
   <div class="batch-busy" id="gangBusy" hidden><div><span id="gangBusyTxt">Working…</span></div></div>
@@ -9099,7 +9113,7 @@ async function gangAdd(src, info){ // src: a finished print's canvas. Trimmed to
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
   const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) return false;
   const k = Math.min(1, 360/Math.max(c.width, c.height)), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(c.width*k)); t.height = Math.max(1, Math.round(c.height*k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  gangItems.push({id: ++gangSeq, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, w: c.width, h: c.height, blob, thumb: t, qty: Math.min(500, needN(info.qty) || 1)});
+  gangItems.push({id: ++gangSeq, doc: info.doc || 0, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, w: c.width, h: c.height, blob, thumb: t, qty: Math.min(500, needN(info.qty) || 1)});
   return true;
 }
 function gangPack(){ // a skyline packer: each print goes where it ends lowest on the sheet; a new sheet starts when the longest sheet is reached
@@ -9136,7 +9150,7 @@ function gangRender(){
   $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder; $('gangNo').value = gangNo;
   $('gangBtn').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
   if (!gangItems.length){
-    list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add the design in the editor with “Add the open design”, or go to Batch, tick the sets and choose “Send ticked to a sheet”.</div>';
+    list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add designs from the editor with “Add open designs”, or go to Batch, tick the sets and choose “Send ticked to a sheet”.</div>';
     $('gangSum').textContent = ''; $('gangSave').disabled = true; $('gangClear').disabled = true; return;
   }
   const lay = gangPack();
@@ -9161,7 +9175,7 @@ function gangRender(){
   $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
   $('gangSave').disabled = !lay.count || gangBusy; $('gangSave').textContent = n > 1 ? `Save ${n} sheets` : 'Save sheet'; $('gangClear').disabled = false;
 }
-function gangShow(){ hideWelcome(); $('gang').hidden = false; gangRender(); }
+function gangShow(){ hideWelcome(); $('gang').hidden = false; $('gangPick').hidden = true; gangRender(); }
 async function gangSave(){
   if (gangBusy || saving) return; const lay = gangPack(); if (!lay.count) return;
   gangBusy = true; $('gangBusy').hidden = false; let ok = false;
@@ -9197,13 +9211,38 @@ $('gangClose').addEventListener('click', () => { if (!gangBusy) $('gang').hidden
 $('gangToBatch').addEventListener('click', () => { if (gangBusy) return; $('gang').hidden = true; batchShow(); });
 $('gangSave').addEventListener('click', gangSave);
 $('gangClear').addEventListener('click', () => { if (gangBusy) return; gangItems = []; gangRender(); });
-$('gangAddOpen').addEventListener('click', async () => {
-  if (gangBusy) return; if (!art || art.isSample && false){ toast('Open a design in the editor first.'); return; }
-  gangBusy = true; $('gangBusy').hidden = false; $('gangBusyTxt').textContent = 'Adding the design…';
-  try { await idle(); if (!outReady) throw new Error('The design isn’t ready yet. Try again in a moment.');
-    if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) throw new Error('That design has nothing to print.');
-  } catch(err){ toast(err && err.message ? err.message : 'The design couldn’t be added.'); }
+const gangOpenDocs = () => docs.filter(d => { const a = d === cur ? art : d.art; return a && !a.isSample; });
+async function gangAddDocs(list){ // each design goes on as it would save now; the editor ends on the design it started on
+  if (gangBusy || saving || !list.length) return; gangBusy = true; $('gangBusy').hidden = false;
+  const start = cur; let added = 0; const failed = [];
+  try {
+    for (let i = 0; i < list.length; i++){ const d = list[i];
+      $('gangBusyTxt').textContent = list.length > 1 ? `Adding design ${i + 1} of ${list.length}…` : 'Adding the design…';
+      if (!docs.includes(d)) continue; switchTo(d); await new Promise(r => setTimeout(r, 60)); await idle();
+      if (!art || !outReady || !await gangAdd(labelled(traceCanvas() || outCanvas), {doc: d.id, name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) failed.push(art ? art.name : 'a design'); else added++;
+    }
+  } catch(err){ toast(err && err.message ? err.message : 'The designs couldn’t be added.'); }
+  if (docs.includes(start) && cur !== start){ switchTo(start); await new Promise(r => setTimeout(r, 60)); await idle(); }
   gangBusy = false; $('gangBusy').hidden = true; $('gangBusyTxt').textContent = 'Working…'; gangRender();
+  if (failed.length) toast(`${added} added. Not added, nothing to print or not ready: ${failed.join(', ')}.`); else if (list.length > 1) toast(`Added ${added} designs to the sheet.`);
+}
+function gangPickSync(){ const boxes = [...$('gangPickList').querySelectorAll('input')], n = boxes.filter(b => b.checked).length; $('gangPickAdd').textContent = n ? `Add ${n} ticked` : 'Add ticked'; $('gangPickAdd').disabled = !n; $('gangPickAll').textContent = n === boxes.length ? 'Untick all' : 'Tick all'; }
+function gangPickShow(){
+  const list = gangOpenDocs(), onSheet = new Set(gangItems.map(it => it.doc).filter(Boolean));
+  $('gangPickList').innerHTML = list.map(d => { const a = d === cur ? art : d.art, th = artThumb(a), was = onSheet.has(d.id);
+    return `<label class="gang-pick-row"><input class="bg-tick" type="checkbox" data-doc="${d.id}"${was ? '' : ' checked'}>${th ? `<img src="${th}" alt="">` : ''}<div><b title="${esc(a.name)}">${esc(a.name)}</b><small>${[a.orders && a.orders[0] ? esc(String(a.orders[0])) : '', d === cur ? 'open in the editor' : '', was ? 'already on the sheet' : ''].filter(Boolean).join(' · ') || 'open design'}</small></div></label>`; }).join('');
+  $('gangPick').hidden = false; gangPickSync();
+}
+$('gangPickList').addEventListener('change', gangPickSync);
+$('gangPickAll').addEventListener('click', () => { const boxes = [...$('gangPickList').querySelectorAll('input')], all = boxes.every(b => b.checked); for (const b of boxes) b.checked = !all; gangPickSync(); });
+$('gangPickCancel').addEventListener('click', () => { $('gangPick').hidden = true; });
+$('gangPickAdd').addEventListener('click', async () => { const ids = new Set([...$('gangPickList').querySelectorAll('input:checked')].map(b => +b.dataset.doc)); $('gangPick').hidden = true; await gangAddDocs(docs.filter(d => ids.has(d.id))); });
+$('gangAddOpen').addEventListener('click', async () => {
+  if (gangBusy) return; const list = gangOpenDocs();
+  if (!list.length){ toast('Open a design in the editor first.'); return; }
+  if (list.length === 1){ await gangAddDocs(list); return; }
+  if (!$('gangPick').hidden){ $('gangPick').hidden = true; return; }
+  gangPickShow();
 });
 for (const [id, key, lo, hi] of [['gangW', 'w', 100, 1600], ['gangGap', 'gap', 0, 30], ['gangMax', 'max', 200, 1500]]) $(id).addEventListener('change', e => { const v = Math.round(+e.target.value); gangSet[key] = isFinite(v) ? Math.max(lo, Math.min(hi, v)) : gangSet[key]; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
 $('gangNo').addEventListener('change', e => { gangNo = String(e.target.value).replace(/[^\w-]+/g, '').slice(0, 12); gangRender(); });
