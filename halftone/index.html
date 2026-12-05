@@ -848,6 +848,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bi-own .link{font-weight:600}
 .bi-own span{flex:1 1 auto}
 .bt-pic.own{outline:3px solid #2f8fff;outline-offset:-3px}
+.bt-lost{position:absolute;right:4px;top:4px;padding:2px 7px;border-radius:4px;background:#c98a00;color:#111;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bt-own{position:absolute;left:4px;top:4px;padding:2px 7px;border-radius:4px;background:#2f8fff;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bt-sheet{position:absolute;left:4px;bottom:28px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:4px;background:#7a4ce0;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bi-sheet{flex:none;padding:2px 7px;border-radius:4px;background:#7a4ce0;color:#fff;font-size:12px;font-weight:800;line-height:1.3}
@@ -2627,7 +2628,7 @@ function engine(){
     amt = amn = amx = keepT = null;
     // Speck clean-up: stray specks of ink too small to be a dot (they don't hold on the film) go, and pinholes too small
     // to be a gap are filled. The sizes come from Dot limits, so every real dot and gap is kept.
-    let speck = 0, pin = 0, speckPx = 0;
+    let speck = 0, pin = 0, speckPx = 0, pinPx = 0;
     if (p.speck){
       const lim = Math.min(p.drop, 1 - p.solid), T = cut ? Math.max(3, p.speckT | 0) : lim > 0 ? Math.floor(0.4*lim*cell*cell) : 0;
       if (T >= 1){
@@ -2670,7 +2671,7 @@ function engine(){
             if (m < 0) continue;
             const mo = m*4; out[o] = out[mo]; out[o+1] = out[mo+1]; out[o+2] = out[mo+2]; out[o+3] = 255; cls[k] = cls[m]; if (cov) cov[k] = cov[m]; on++;
           }
-          pin++;
+          pin++; pinPx += tail;
         }
       }
     }
@@ -3076,7 +3077,7 @@ function engine(){
       }
       for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; out[j] = er; out[j+1] = eg; out[j+2] = eb; out[j+3] = 255; on++; }
     }
-    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, flat};
+    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, pinPx, flat};
   }
   // a's pixels (c values each, w × h) placed at l, t on a W × H sheet: bigger with l, t positive, cropped with them negative.
   // edge: the new room takes the nearest pixel of a, not clear.
@@ -3165,7 +3166,7 @@ function engine(){
       return {msg: {type: 'src', v: m.v, stats: setSrc(m.w, m.h, m.buf)}};
     }
     const r = run(m.p);
-    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, speckPx: r.speckPx, flat: r.flat},
+    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, speckPx: r.speckPx, pinPx: r.pinPx, flat: r.flat},
             transfer: r.sel ? [r.buf, r.cls, r.sel, r.ch] : [r.buf, r.cls, r.ch]};
   }
   return {handle};
@@ -3807,7 +3808,7 @@ function paint(m){
   lastCls = new Uint8Array(m.cls); lastSel = m.sel ? new Uint8Array(m.sel) : null; paintN++;
   chist = m.ch ? new Uint32Array(m.ch) : null; drawHhisto();
   prepareViews();
-  outReady = true; koMeasure(); lastOn = m.on; lastSpeck = [m.speck || 0, m.pin || 0, m.speckPx || 0, m.on || 0]; syncSpeck(); dtgHintSoon(m.bg, m.on); lastFlat = m.flat || null; syncFlat(); syncInkSet();
+  outReady = true; koMeasure(); lastOn = m.on; lastSpeck = [m.speck || 0, m.pin || 0, m.speckPx || 0, m.on || 0, m.pinPx || 0]; syncSpeck(); dtgHintSoon(m.bg, m.on); lastFlat = m.flat || null; syncFlat(); syncInkSet();
   $('saveBtn').disabled = false;
   render(); updateChecks(); syncLegend();
 }
@@ -5063,24 +5064,34 @@ $('crispOn').addEventListener('change', e => { st.crisp = e.target.checked; reme
 $('speckWarnShow').addEventListener('click', speckShow); $('speckWarnKeep').addEventListener('click', speckKeep);
 $('speckOn').addEventListener('change', e => { st.speck = e.target.checked; remember(); schedule(); });
 let lastSpeck = null;
-function speckLoss(){ // Clean cut cleared so many small dots that they are probably part of the design: {n, pct, mm}
+function speckLoss(){ // Clean cut changed so many small dots or gaps that they are probably part of the design
   const n = lastSpeck; if (!n || !st.speck || st.finish !== 'cut' || isAsis() || isDtg() || !outReady) return null;
-  const pct = n[2] + n[3] ? n[2]/(n[2] + n[3])*100 : 0;
-  return (n[0] >= 100 && pct >= 1) || (n[0] >= 30 && pct >= 3) ? {n: n[0], pct: pct < 10 ? Math.round(pct*10)/10 : Math.round(pct), mm: (+st.speckMm).toFixed(1)} : null;
+  const tot = n[0] + n[1], px = n[2] + (n[4] || 0), base = n[2] + n[3], p = base ? px/base*100 : 0;
+  if (!((tot >= 100 && p >= 1) || (tot >= 30 && p >= 3))) return null;
+  const pl = (v, w) => `${v.toLocaleString()} small ${w}${v === 1 ? '' : 's'}`, dots = n[0] >= 10 || !n[1], gaps = n[1] >= 10 || !n[0];
+  return {n: tot, pct: p < 10 ? Math.round(p*10)/10 : Math.round(p), mm: (+st.speckMm).toFixed(1), gaps: gaps && n[1] > 0,
+          what: [dots && n[0] ? `took out ${pl(n[0], 'dot')}` : '', gaps && n[1] ? `filled in ${pl(n[1], 'gap')}` : ''].filter(Boolean).join(' and ')};
 }
 function syncSpeckWarn(){
   const L = speckLoss(), box = $('speckWarn'); if (!box) return;
-  box.hidden = !L; if (L) $('speckWarnTxt').textContent = `Specks cleared took out ${L.n.toLocaleString()} small dots, ${L.pct}% of the ink. That many are usually part of the design, like a dotted shade.`;
+  box.hidden = !L; if (L) $('speckWarnTxt').textContent = `Specks cleared ${L.what}, ${L.pct}% of the ink. That many are usually part of the design, like a dotted shade.`;
 }
-function askSpeck(L){ // one question before the save; answers true to save anyway
+function askSpeck(L, send){ // one question before the save or the send; answers true to go ahead anyway
   return new Promise(done => {
-    const d = $('spkDlg'); $('spkText').textContent = `Specks cleared took out ${L.n.toLocaleString()} small dots, ${L.pct}% of the ink. At this print size they are under ${L.mm} mm, so they were treated as specks, but that many are usually part of the design. Compare Before and After at 1:1 before you save.`;
+    const d = $('spkDlg'); $('spkTitle').textContent = send ? 'Small dots were cleared. Check before you send?' : 'Small dots were cleared. Check before you save?'; $('spkYes').textContent = send ? 'Send anyway' : 'Save anyway';
+    $('spkText').textContent = `Specks cleared ${L.what}, ${L.pct}% of the ink. At this print size they are under ${L.mm} mm, so they were treated as specks, but that many are usually part of the design. Compare Before and After at 1:1 before you ${send ? 'send' : 'save'}.`;
     const end = v => { d.hidden = true; $('spkYes').onclick = $('spkLook').onclick = null; done(v); };
     $('spkYes').onclick = () => end(true); $('spkLook').onclick = () => { end(false); speckShow(); };
     d.hidden = false; $('spkLook').focus();
   });
 }
-function speckShow(){ const b = document.querySelector('[data-view="map"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); toast('Ink map: grey is what was removed. Click Ink map again to go back.'); }
+async function speckGate(send){ // true = go ahead. Asks once for each result
+  const L = speckLoss(); if (!L || !art) return true;
+  const key = `${L.n}:${L.mm}:${toMm(st.widthCm)}`; if (art.speckOk === key) return true;
+  if (!(await askSpeck(L, send))) return false;
+  art.speckOk = key; return true;
+}
+function speckShow(){ const b = document.querySelector('[data-view="map"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); toast('Ink map: grey is what was removed. Filled-in gaps show best in Split, Before beside After. Click Ink map again to go back.'); }
 function speckKeep(){ const el = $('speckMm'); if (!el) return; el.value = el.min; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); syncQuick(); toast('Specks cleared is at its smallest, so the dots stay. Dots this small can lift off the film: a shirt-colour edge (Edge step) helps them hold.'); }
 function syncSpeck(){
   syncSpeckWarn();
@@ -6169,7 +6180,7 @@ function updateChecks(){
   rows.push(['good', '✓', 'No see-through pixels',
     (softPct != null && softPct >= 1 ? `The art had ${softPct}% see-through pixels (glows, shadows, fades, soft edges). ` : '') + 'Every pixel is now solid ink or clear film, so the film has no haze.']);
   const md = minDotMm();
-  { const L = speckLoss(); if (L) rows.push(['warn', '!', `Specks cleared took out ${L.n.toLocaleString()} small dots`, `${L.pct}% of the ink, in pieces under ${L.mm} mm at this print size. That many are usually part of the design, like a dotted shade, not stray specks. Compare Before and After at 1:1. To keep them, lower “Specks cleared up to” in Quick adjust; a shirt-colour edge (Edge step) helps very small dots hold.`]); }
+  { const L = speckLoss(); if (L) rows.push(['warn', '!', `Specks cleared ${L.what}`, `${L.pct}% of the ink, in pieces under ${L.mm} mm at this print size. That many are usually part of the design, like a dotted shade, not stray specks. Compare Before and After at 1:1. To keep them, lower “Specks cleared up to” in Quick adjust; a shirt-colour edge (Edge step) helps very small dots hold.`]); }
   if (st.finish === 'cut') rows.push(['good', '✓', 'Clean cut, no dots', `Pixels at least ${st.cut}% solid print fully solid. The rest is removed.`]);
   if (koPc != null && koPc >= 1 && st.finish === 'cut' && st.look === 'knock') rows.push([art.clearBg ? 'warn' : 'info', '!', `The knock-out is taking ${Math.round(koPc)}% of the design`,
     `Solid parts close to ${(st.knock || st.shirt).toUpperCase()} (${st.knock ? 'the knock-out colour' : 'the shirt colour'}) drop out and won’t print.` + (art.clearBg ? ' This file is already on a clear background: if those parts should print, choose “Nothing removed (prep only)” in Quick start.' : ' Right for a background in that colour. If parts of the design are going too, lower the Knock-out tolerance or use Background removal instead.')]);
@@ -7193,8 +7204,7 @@ function settingsText(){
 let saving = false;
 async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
   if (saving || !art) return false;
-  const L = !labelHeld && speckLoss(), key = L ? `${L.n}:${L.mm}:${toMm(st.widthCm)}` : '';
-  if (L && art.speckOk !== key){ if (!(await askSpeck(L))) return false; art.speckOk = key; }
+  if (!labelHeld && !(await speckGate(false))) return false;
   return labelWrap(savePngNow, isDtg());
 }
 async function savePngNow(){
@@ -7242,6 +7252,7 @@ function syncSendBoard(){
 async function sendToBoard(){
   const ids0 = sendBoardIds(); if (!ids0.length || !pfOn || pfBusy || saving || !art) return false;
   if (labelHeld) return sendToBoardNow();
+  if (!(await speckGate(true))) return false;
   labelOnce = 'with'; labelHeld++; // never asked: the board's file is the print file, so it always has the label (DTG has none)
   try { return await sendToBoardNow(); } finally { labelHeld--; labelOnce = null; }
 }
@@ -8746,7 +8757,7 @@ function renderBatch(){
           <input class="bi-tick" type="checkbox" ${it.on ? 'checked' : ''}${L ? ' disabled' : ''} aria-label="Include ${esc(it.name)}">
           ${L ? '' : `<button class="bi-x" type="button" data-act="drop" aria-label="Remove ${esc(it.name)}">×</button>`}
           <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}
-          <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}${it.sheet ? `<span class="bi-sheet" data-tip="${sheetTip}">${esc(sheetTxt(it))}</span>` : ''}</div></div>`;
+          <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}${it.lost ? `<span class="bi-warn" data-tip="${esc(it.lost)}">Dots lost</span>` : ''}${it.sheet ? `<span class="bi-sheet" data-tip="${sheetTip}">${esc(sheetTxt(it))}</span>` : ''}</div></div>`;
       }).join('')}</div>`;
     const tick = `<input class="bg-tick" type="checkbox" ${g.on ? 'checked' : ''} aria-label="Include the set ${esc(g.name)} in Process ticked sets" data-tip="Ticked sets are worked out together by Process ticked sets.">`;
     if (batchAsTile(g)){ // v130: the set as a small card
@@ -8755,7 +8766,7 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
         <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
@@ -9112,6 +9123,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
         await new Promise(r => setTimeout(r, 30));
         for (let n = 0; n < 400; n++){ await idle(); if (outReady) break; await new Promise(r => setTimeout(r, 25)); }
         if (!outReady) throw new Error('not ready');
+        { const L = speckLoss(); it.lost = L ? `Specks cleared ${L.what}, ${L.pct}% of the ink. Open the file to check it.` : ''; }
         if (!it.own){ try { it.look = {thumb: batchThumbOf(traceCanvas() || outCanvas), key: batchLookKey(g)}; } catch(e){} } // the set's files show their result
         if (look){ files.push({name: '', blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         if (toSheet === 'check'){ await new Promise(r => setTimeout(r, 90)); files.push({name: fileName(), blob: null, it, g, check: {...chkCapture(), stamp: chkStamp(g, it)}}); URL.revokeObjectURL(url); continue; }
@@ -9164,6 +9176,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
   if (ok) for (const f of files){ f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
   batchBusy = false; saving = false; $('saveBtn').disabled = !outReady; $('batchBusyTxt').textContent = 'Working…'; $('batchBusy').hidden = true;
   batchKeepSoon(); renderBatch();
+  { const lostN = look || batchStopped ? 0 : files.filter(f => f.it.lost).length; if (lostN) setTimeout(() => toast(`${lostN} file${lostN === 1 ? '' : 's'} lost small dots to Specks cleared. ${lostN === 1 ? 'It is' : 'They are'} marked “Dots lost”: open ${lostN === 1 ? 'it' : 'one'} to check.`), 5200); }
   if (look){ if (batchStopped) toast('Stopped. The pictures not done yet show the files as they came in.'); else if (failed) toast(`${failed} picture${failed === 1 ? '' : 's'} couldn’t be updated. ${failed === 1 ? 'It shows' : 'They show'} the file as it came in.`); return; }
   if (toSheet === 'check'){ if (batchStopped) toast('Stopped. Nothing was checked.'); else if (files.length) chkRun(files, failed, left, !!only); else toast('Those files couldn’t be worked out.'); if (only && (batchStopped || !files.length) && chkItems.length) chkOpen(); return; }
   if (toSheet && !batchStopped){ if (files.length){ $('batch').hidden = true; $('batchBar').hidden = true; gangShow(); toast(`${files.length} print${files.length === 1 ? '' : 's'} added to the sheet.` + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: too big at this scale.` : '')); } else toast('Those files couldn’t be worked out.'); return; }
