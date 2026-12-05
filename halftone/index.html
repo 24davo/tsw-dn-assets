@@ -412,6 +412,9 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .tune-d{font-size:12px;color:var(--muted)}
 .tune-n{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
 .panel.tune-closed > .group.tune{display:none}
+.speck-warn{margin:0 0 10px;font-weight:500;line-height:1.4}
+.speck-warn-go{display:flex;gap:16px;margin-top:6px}
+.speck-warn .link{color:inherit;font-weight:700}
 .size-ask{margin:0;padding:9px 10px;border-radius:var(--r);background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:600}
 .size-over{display:grid;gap:8px;justify-items:start;font-weight:500}
 .size-over .btn{font-weight:700}
@@ -1318,6 +1321,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="ink-set" id="quickFlatTo"></div>
           <div class="vec-go"><button class="btn" type="button" id="vecBtn" data-tip="Turns these flat colours into smooth shapes and saves an SVG that opens in Illustrator. A bigger print size gives it more detail to work from.">Vector trace (SVG)</button></div>
         </div>
+        <div class="size-ask speck-warn" id="speckWarn" hidden><span id="speckWarnTxt"></span><span class="speck-warn-go"><button class="link" type="button" id="speckWarnShow" data-tip="Switches to Ink map, where grey is what was removed.">Show what’s gone</button><button class="link" type="button" id="speckWarnKeep" data-tip="Puts “Specks cleared up to” at its smallest, so the dots stay. Undo brings it back.">Keep the dots</button></span></div>
         <div class="quick-rows" id="quickRows"></div>
           <p class="f-note">Drag to balance the look. These are the same settings as in Fine-tune, where there are more.</p>
         </div>
@@ -1985,6 +1989,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <div class="cal-actions"><button class="btn" type="button" id="labCancel">Cancel</button><button class="btn" type="button" id="labNo" data-tip="A clean file with nothing added under the design, for a mockup upload to the website.">Without label</button><button class="btn primary" type="button" id="labYes" data-tip="For printing here: the label goes under the design. Enter does the same.">With label</button></div>
   </div>
 </div>
+<div class="cal" id="spkDlg" role="dialog" aria-modal="true" aria-labelledby="spkTitle" hidden>
+  <div class="cal-box ask-box">
+    <h2 class="cal-title" id="spkTitle">Small dots were cleared. Check before you save?</h2>
+    <p class="cal-text" id="spkText"></p>
+    <div class="cal-actions"><button class="btn" type="button" id="spkYes">Save anyway</button><button class="btn primary" type="button" id="spkLook" data-tip="Doesn’t save. Shows the Ink map, where grey is what was removed.">Show what’s gone</button></div>
+  </div>
+</div>
 <div class="cal" id="allDlg" role="dialog" aria-modal="true" aria-labelledby="allTitle" hidden>
   <div class="cal-box ask-box">
     <h2 class="cal-title" id="allTitle">Use these settings on every tab?</h2>
@@ -2616,7 +2627,7 @@ function engine(){
     amt = amn = amx = keepT = null;
     // Speck clean-up: stray specks of ink too small to be a dot (they don't hold on the film) go, and pinholes too small
     // to be a gap are filled. The sizes come from Dot limits, so every real dot and gap is kept.
-    let speck = 0, pin = 0;
+    let speck = 0, pin = 0, speckPx = 0;
     if (p.speck){
       const lim = Math.min(p.drop, 1 - p.solid), T = cut ? Math.max(3, p.speckT | 0) : lim > 0 ? Math.floor(0.4*lim*cell*cell) : 0;
       if (T >= 1){
@@ -2637,7 +2648,7 @@ function engine(){
           }
           if (big || tail > T){ for (let j = 0; j < tail; j++) seen[q[j]] = 1; continue; }
           for (let j = 0; j < tail; j++){ const k = q[j], o = k*4; cls[k] = 1; seen[k] = 0; out[o] = out[o+1] = out[o+2] = out[o+3] = 0; if (cov) cov[k] = 0; on--; }
-          speck++;
+          speck++; speckPx += tail;
         }
         seen.fill(0);
         for (let s0 = 0; s0 < n; s0++){
@@ -3065,7 +3076,7 @@ function engine(){
       }
       for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; out[j] = er; out[j+1] = eg; out[j+2] = eb; out[j+3] = 255; on++; }
     }
-    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, flat};
+    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, flat};
   }
   // a's pixels (c values each, w × h) placed at l, t on a W × H sheet: bigger with l, t positive, cropped with them negative.
   // edge: the new room takes the nearest pixel of a, not clear.
@@ -3154,7 +3165,7 @@ function engine(){
       return {msg: {type: 'src', v: m.v, stats: setSrc(m.w, m.h, m.buf)}};
     }
     const r = run(m.p);
-    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, flat: r.flat},
+    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, speckPx: r.speckPx, flat: r.flat},
             transfer: r.sel ? [r.buf, r.cls, r.sel, r.ch] : [r.buf, r.cls, r.ch]};
   }
   return {handle};
@@ -3796,7 +3807,7 @@ function paint(m){
   lastCls = new Uint8Array(m.cls); lastSel = m.sel ? new Uint8Array(m.sel) : null; paintN++;
   chist = m.ch ? new Uint32Array(m.ch) : null; drawHhisto();
   prepareViews();
-  outReady = true; koMeasure(); lastOn = m.on; lastSpeck = [m.speck || 0, m.pin || 0]; syncSpeck(); dtgHintSoon(m.bg, m.on); lastFlat = m.flat || null; syncFlat(); syncInkSet();
+  outReady = true; koMeasure(); lastOn = m.on; lastSpeck = [m.speck || 0, m.pin || 0, m.speckPx || 0, m.on || 0]; syncSpeck(); dtgHintSoon(m.bg, m.on); lastFlat = m.flat || null; syncFlat(); syncInkSet();
   $('saveBtn').disabled = false;
   render(); updateChecks(); syncLegend();
 }
@@ -5049,9 +5060,30 @@ $('fullBoostChips').addEventListener('click', e => { const b = e.target.closest(
 $('thinOn').addEventListener('change', e => { noteChange(e.target.checked ? 'Keep thin lines on' : 'Keep thin lines off'); st.thin = e.target.checked; remember(); schedule(); updateChecks(); });
 $('richOn').addEventListener('change', e => { st.rich = e.target.checked; if (st.rich) st.clean = false; syncKnock(); remember(); schedule(); updateChecks(); });
 $('crispOn').addEventListener('change', e => { st.crisp = e.target.checked; remember(); schedule(); });
+$('speckWarnShow').addEventListener('click', speckShow); $('speckWarnKeep').addEventListener('click', speckKeep);
 $('speckOn').addEventListener('change', e => { st.speck = e.target.checked; remember(); schedule(); });
 let lastSpeck = null;
+function speckLoss(){ // Clean cut cleared so many small dots that they are probably part of the design: {n, pct, mm}
+  const n = lastSpeck; if (!n || !st.speck || st.finish !== 'cut' || isAsis() || isDtg() || !outReady) return null;
+  const pct = n[2] + n[3] ? n[2]/(n[2] + n[3])*100 : 0;
+  return (n[0] >= 100 && pct >= 1) || (n[0] >= 30 && pct >= 3) ? {n: n[0], pct: pct < 10 ? Math.round(pct*10)/10 : Math.round(pct), mm: (+st.speckMm).toFixed(1)} : null;
+}
+function syncSpeckWarn(){
+  const L = speckLoss(), box = $('speckWarn'); if (!box) return;
+  box.hidden = !L; if (L) $('speckWarnTxt').textContent = `Specks cleared took out ${L.n.toLocaleString()} small dots, ${L.pct}% of the ink. That many are usually part of the design, like a dotted shade.`;
+}
+function askSpeck(L){ // one question before the save; answers true to save anyway
+  return new Promise(done => {
+    const d = $('spkDlg'); $('spkText').textContent = `Specks cleared took out ${L.n.toLocaleString()} small dots, ${L.pct}% of the ink. At this print size they are under ${L.mm} mm, so they were treated as specks, but that many are usually part of the design. Compare Before and After at 1:1 before you save.`;
+    const end = v => { d.hidden = true; $('spkYes').onclick = $('spkLook').onclick = null; done(v); };
+    $('spkYes').onclick = () => end(true); $('spkLook').onclick = () => { end(false); speckShow(); };
+    d.hidden = false; $('spkLook').focus();
+  });
+}
+function speckShow(){ const b = document.querySelector('[data-view="map"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); toast('Ink map: grey is what was removed. Click Ink map again to go back.'); }
+function speckKeep(){ const el = $('speckMm'); if (!el) return; el.value = el.min; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); syncQuick(); toast('Specks cleared is at its smallest, so the dots stay. Dots this small can lift off the film: a shirt-colour edge (Edge step) helps them hold.'); }
 function syncSpeck(){
+  syncSpeckWarn();
   const n = lastSpeck, pl = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
   $('speckNote').textContent = st.speck && n && (n[0] || n[1]) ? `Removed ${pl(n[0], 'speck')} and filled ${pl(n[1], 'pinhole')} too small to print.` : 'Removes specks of ink and fills pinholes too small to print.';
 }
@@ -6137,6 +6169,7 @@ function updateChecks(){
   rows.push(['good', '✓', 'No see-through pixels',
     (softPct != null && softPct >= 1 ? `The art had ${softPct}% see-through pixels (glows, shadows, fades, soft edges). ` : '') + 'Every pixel is now solid ink or clear film, so the film has no haze.']);
   const md = minDotMm();
+  { const L = speckLoss(); if (L) rows.push(['warn', '!', `Specks cleared took out ${L.n.toLocaleString()} small dots`, `${L.pct}% of the ink, in pieces under ${L.mm} mm at this print size. That many are usually part of the design, like a dotted shade, not stray specks. Compare Before and After at 1:1. To keep them, lower “Specks cleared up to” in Quick adjust; a shirt-colour edge (Edge step) helps very small dots hold.`]); }
   if (st.finish === 'cut') rows.push(['good', '✓', 'Clean cut, no dots', `Pixels at least ${st.cut}% solid print fully solid. The rest is removed.`]);
   if (koPc != null && koPc >= 1 && st.finish === 'cut' && st.look === 'knock') rows.push([art.clearBg ? 'warn' : 'info', '!', `The knock-out is taking ${Math.round(koPc)}% of the design`,
     `Solid parts close to ${(st.knock || st.shirt).toUpperCase()} (${st.knock ? 'the knock-out colour' : 'the shirt colour'}) drop out and won’t print.` + (art.clearBg ? ' This file is already on a clear background: if those parts should print, choose “Nothing removed (prep only)” in Quick start.' : ' Right for a background in that colour. If parts of the design are going too, lower the Knock-out tolerance or use Background removal instead.')]);
@@ -7160,6 +7193,8 @@ function settingsText(){
 let saving = false;
 async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
   if (saving || !art) return false;
+  const L = !labelHeld && speckLoss(), key = L ? `${L.n}:${L.mm}:${toMm(st.widthCm)}` : '';
+  if (L && art.speckOk !== key){ if (!(await askSpeck(L))) return false; art.speckOk = key; }
   return labelWrap(savePngNow, isDtg());
 }
 async function savePngNow(){
