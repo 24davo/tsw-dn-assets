@@ -171,7 +171,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <li><span class="n">6</span><span><b>Three steps.</b> Print size, Print style, Check &amp; save. One shows at a time. Click a box to jump to it.</span></li>
     <li><span class="n">7</span><span><b>This design.</b> A small picture of the print, the shirt colour behind it, and a way to try the design two ways.</span></li>
   </ul>
-  <p class="prose muted">Under the steps are Speed buttons, Fine-tune, Presets and History. The tool is dark so colours are easy to judge, like Photoshop. <span class="ui">More</span> at the top has <span class="ui">Light mode</span>, <span class="ui">Full screen</span>, this guide and the <b>Print tests</b>: two test charts (dots and lines, and dot gain in colour) and three test strips (dot sizes, pale colours, skin tones). The <b>Tools</b> tab on the edge of the panel folds the panel away for more room.</p>
+  <p class="prose muted">Under the steps are Speed buttons, Fine-tune, Presets and History. The tool is dark so colours are easy to judge, like Photoshop. <span class="ui">More</span> at the top has <span class="ui">Light mode</span>, <span class="ui">Full screen</span>, this guide and the <b>Print tests</b>: two test charts (dots and lines, and dot gain in colour) and four test strips (dot sizes, pale colours, skin tones, dark shirt dots). The <b>Tools</b> tab on the edge of the panel folds the panel away for more room.</p>
 </section>
 
 <section id="start">
@@ -523,7 +523,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
       <div class="row"><span>Threshold</span><span>Clean cut only. How solid a soft pixel must be to stay. The same as the Soft edges slider in Quick adjust.</span></div>
         <div class="row"><span>Keep thin lines</span><span>Clean cut only, under the Threshold slider, and on to start with. Hairlines, thin strokes and small lettering stay whole where the threshold alone would break them up. Edges of solid shapes, glows and fades are cut as usual. Untick it for grainy, see-through textures if they come out too heavy.</span></div>
       <div class="row"><span>Knock out</span><span>Which colour drops out to the shirt, and how close a colour has to be to go with it.</span></div>
-      <div class="row"><span>Ink density</span><span>Halftone only. Dot limits: Fine, Standard, Extra safe. Standard suits most prints.</span></div>
+      <div class="row"><span>Ink density</span><span>Halftone only. Dot limits: Fine, Standard, Extra safe. Standard suits most prints. <b>Dark shirt allowance</b> is for glows and fades that print stronger than they look on screen: on a dark shirt each dot has white ink under it and spreads a little. Pick 0.02 to 0.08 mm and every dot is saved that much smaller. It only works in Halftone on a dark shirt, it is kept on this computer for every design, and Check &amp; save says when it is on. To choose the amount, print <b>Test strip: dark shirt dots</b> (More, Print tests) on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.</span></div>
       <div class="row"><span>Ink colour</span><span>How grey our black ink prints. Set once for the printer and leave it.</span></div>
     </div>
   </div>
@@ -727,6 +727,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
     <div class="row"><span>I can’t find a button this guide mentions</span><span>Several live in short lists now: Crop, Select, Ink, Other views, Zoom, More and Options. If the Tools panel is missing, click the <b>Tools</b> tab on the right edge.</span></div>
     <div class="row"><span>The badge says “Upscale needed”</span><span>The file is too small for the size. Click the badge and follow the note: enlarge it in your upscaler, ask for a bigger file, or print it smaller.</span></div>
     <div class="row"><span>A soft glow turned into a solid ring</span><span>Clean cut does that. Choose Halftone, then <b>Fix soft edges</b>, or the Speed button <b>Glows &amp; soft shadows</b>. Already in Halftone? Untick Hard edge in the Edge section.</span></div>
+    <div class="row"><span>A glow or fade prints much stronger than it looks on screen</span><span>That happens on dark shirts: white ink sits under every dot, and the dots spread a little. Set <b>Dark shirt allowance</b> in Fine-tune, Ink density. Not sure how much? Print <b>Test strip: dark shirt dots</b> first. For one job only, lower <b>Ink amount</b> in Quick adjust instead.</span></div>
     <div class="row"><span>Parts of the design disappeared</span><span>They are close to the shirt colour you picked, so they were knocked out. In Clean cut choose <b>Nothing removed (prep only)</b>, or lower <b>Colour cleared near the shirt</b>. In Halftone choose <b>Fix soft edges</b>. Or add a part and choose Keep solid.</span></div>
     <div class="row"><span>The design looks dull or half missing on a dark shirt</span><span>It’s probably partly see-through. Read the check list, then tick <b>Make see-through areas solid</b> in Background.</span></div>
     <div class="row"><span>“Small dots were cleared” when I save or send</span><span>Clean cut’s Specks cleared took out a lot of small dots, or filled in a lot of small gaps, which usually means part of the design changed, not stray specks. It happens most at small print sizes. Click <b>Show what’s gone</b> and compare Before and After at 1:1. If detail is missing, click <b>Keep the dots</b> in Quick adjust, or lower <b>Specks cleared up to</b>. If it looks right, <b>Save anyway</b> or <b>Send anyway</b>. In a batch, look for the amber <b>Dots lost</b> mark on a file.</span></div>
@@ -757,7 +758,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
   </div>
 </section>
 
-<footer>Written for Graphic Engine version 180, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
+<footer>Written for Graphic Engine version 181, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
 
 </div>
 

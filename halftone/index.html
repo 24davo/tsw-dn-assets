@@ -1114,6 +1114,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" type="button" data-strip="lpi" data-tip="Halftone only. Click a part of the open design: the same 60 mm patch is saved at 25, 30, 35 and 45 lpi, labelled, to print and compare.">Test strip: dot sizes</button>
       <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at Off, A little and More.">Test strip: pale colours</button>
       <button class="btn" type="button" data-strip="skin" data-tip="Click a part of the open design, such as a face: the same 60 mm patch is saved with Calm skin tones at Off, A little and More.">Test strip: skin tones</button>
+      <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off, 0.02, 0.04, 0.06 and 0.08 mm. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
       </div></div>
       <button class="btn" type="button" id="openBtn">Open art</button>
       <input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg" hidden>
@@ -1659,6 +1660,18 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           </div>
           <p class="f-note" id="densNote"></p>
           <p class="f-note">New printer, film or powder? <a href="https://24davo.github.io/tsw-dn-assets/halftone/test-chart.png" target="_blank" rel="noopener">Print the test chart</a> at 100% (190 × 270 mm) to see the smallest dot and gap that hold.</p>
+        </div>
+        <div class="field dotf" id="spreadField">
+          <div class="f-head"><span>Dark shirt allowance</span></div>
+          <div class="chips" id="spreadChips" role="group" aria-label="Dark shirt allowance">
+            <button class="chip" type="button" data-spread="0" aria-pressed="true">Off</button>
+            <button class="chip" type="button" data-spread="0.02" aria-pressed="false">0.02 mm</button>
+            <button class="chip" type="button" data-spread="0.04" aria-pressed="false">0.04 mm</button>
+            <button class="chip" type="button" data-spread="0.06" aria-pressed="false">0.06 mm</button>
+            <button class="chip" type="button" data-spread="0.08" aria-pressed="false">0.08 mm</button>
+          </div>
+          <p class="f-note" id="spreadNote"></p>
+          <p class="f-note"><span>For glows and fades that print stronger than they look here.</span><span class="more-x" hidden> On a dark shirt each dot has white ink under it and spreads a little, so it prints bigger and brighter than on screen. This makes every dot that much smaller to allow for it, and the faintest dots drop out. It is kept on this computer and used for every Halftone design on a dark shirt. To choose it, print <b>Test strip: dark shirt dots</b> (More, Print tests) and pick the patch that looks most like the design does on screen with this set to Off.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
         <div class="field dotf">
           <div class="f-head"><label for="drop">Drop dots under</label><output id="dropOut" for="drop">14%</output></div>
@@ -2325,13 +2338,18 @@ function engine(){
     let cls = new Uint8Array(w*h); // what happened to each pixel: 0 clear, 1 removed, 2 gap between dots, 3 dot, 4 solid, 5 shirt-colour edge
     const lut = new Float32Array(1025);
     const hl = p.hlv; // Halftone levels, like Lightning DTF Prep's: on how much ink each part gets, not on its colour
+    const spr = p.spread > 0 && !p.cut ? p.spread*p.lpi/p.dpi : 0; // Dark shirt allowance: how far each dot's edge moves in, in cells
     for (let i = 0; i <= 1024; i++){
       let c = i/1024;
       if (hl){ let x = (c - hl.b)/Math.max(0.001, hl.w - hl.b); x = x < 0 ? 0 : x > 1 ? 1 : x; c = hl.ob + Math.pow(x, 1/hl.g)*(hl.ow - hl.ob); }
       if (p.gamma !== 1) c = Math.pow(c, p.gamma);
       c = (c - 0.5)*p.contrast + 0.5;
       c = c < 0 ? 0 : c > 1 ? 1 : c;
-      if (c >= p.solid) c = 1; else if (c < p.drop) c = 0;
+      if (c >= p.solid) c = 1;
+      else {
+        if (spr && c > 0){ const a = Math.sqrt(c/Math.PI) - spr, dot = a > 0 ? Math.PI*a*a : 0, b = Math.sqrt((1 - c)/Math.PI) + spr, hole = 1 - Math.PI*b*b; c = dot*(1 - c) + (hole > 0 ? hole : 0)*c; }
+        if (c < p.drop) c = 0;
+      }
       lut[i] = c;
     }
     lut[0] = 0;
@@ -3350,6 +3368,19 @@ let folds = [];      // the panel's sections, filled once their titles become fo
 let tuneOpen = false; // the Fine-tune block (every section but the three numbered steps), remembered on this computer
 try { tuneOpen = localStorage.getItem('tsw-dtf-tune') === 'open'; } catch(e){}
 let showRuler = true; // mm rulers along the bottom and left of each view
+let darkGain = 0; // Dark shirt allowance in mm: a setting of this computer, for every design
+try { const v = +localStorage.getItem('tsw-dtf-spread'); if (v > 0 && v <= 0.12) darkGain = v; } catch(e){}
+const SPREADS = [0, 0.02, 0.04, 0.06, 0.08];
+const spreadName = v => v ? v.toFixed(2) + ' mm' : 'Off';
+function darkShirt(){ try { if (st.shirtOff) return false; const c = hexRgb(st.shirt); return 0.299*c[0] + 0.587*c[1] + 0.114*c[2] < 70; } catch(e){ return false; } }
+function spreadOn(){ return darkGain > 0 && st.finish === 'dots' && darkShirt(); }
+function syncSpread(){
+  const box = $('spreadChips'); if (!box) return;
+  for (const b of box.querySelectorAll('[data-spread]')) b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.spread - darkGain) < 0.001));
+  $('spreadNote').textContent = !darkGain ? 'Off: dots are saved exactly as they look here.'
+    : darkShirt() ? `Every dot’s edge is pulled in by ${darkGain.toFixed(2)} mm, so dots look fainter here than they will print.`
+    : `Set to ${darkGain.toFixed(2)} mm, but not used on this design: it only works when a dark shirt is chosen.`;
+}
 try { showRuler = localStorage.getItem('tsw-dtf-ruler') !== 'off'; } catch(e){}
 let showEdge = true; // the dashed line round the art box on the shirt views
 let resetsReady = false; // each step's Reset link, set up near the end
@@ -3432,7 +3463,7 @@ function params(){
   return P;
 }
 function paramsBase(){
-  return {lpi: st.lpi, angle: st.angle, shape: st.shape, dpi: DPI,
+  return {lpi: st.lpi, angle: st.angle, shape: st.shape, dpi: DPI, spread: spreadOn() ? darkGain/25.4*DPI : 0,
           tone: knockLook(st.look) && shirtKnown(), metric: st.look === 'full' ? 'lum' : 'max',
           k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), thin: st.thin !== false, kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0, kdark: st.look === 'full' && st.finish !== 'cut' ? (+st.fullDark || 0)/100 : 0,
           gamma: st.finish === 'cut' ? 1 : Math.pow(2, -st.mid/50), contrast: st.finish === 'cut' ? 1 : Math.pow(2, st.con/50), // Ink density is a halftone step
@@ -4749,7 +4780,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { if (e.key === ' ' && spaceDown){ spaceDown = false; stage.classList.remove('space'); drawBrush(); } });
 
 /* ---------- test strip: one 60 mm patch of the print, saved at Off / A little / More, to print before committing ---------- */
-const STRIPS = {skin: 'Skin tones', pale: 'Pale colours', lpi: 'Dot sizes'};
+const STRIPS = {skin: 'Skin tones', pale: 'Pale colours', lpi: 'Dot sizes', spread: 'Dark shirt allowance'};
 const STRIP_LPI = [25, 30, 35, 45];
 /* The colour dot gain chart. Layout in mm (GAIN), drawn straight into pixels so nothing is half see-through. A tint of t
    is round dots of area t in each cell up to 50%, then round holes of area 1 - t, on the screen angle GE uses. */
@@ -4803,11 +4834,13 @@ function stripStart(key){
   if (stripBusy || !(key in STRIPS)) return;
   if (!art){ toast('Open a design first, then choose the test strip.'); return; }
   if (key === 'lpi' && st.finish !== 'dots'){ toast('The dot size strip is for Halftone. Choose Halftone in Print style first.'); return; }
+  if (key === 'spread' && st.finish !== 'dots'){ toast('The dark shirt strip is for Halftone. Choose Halftone in Print style first.'); return; }
+  if (key === 'spread' && !darkShirt()){ toast('The dark shirt strip needs a dark shirt. Choose the shirt colour first.'); return; }
   stripKey = key; startPick('strip');
 }
 async function stripMake(x, y){
-  const key = stripKey, was = st[key]; if (!art || stripBusy || !(key in STRIPS)) return;
-  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : ['Off', 'A little', 'More'];
+  const key = stripKey, isSpr = key === 'spread', was = isSpr ? darkGain : st[key]; if (!art || stripBusy || !(key in STRIPS)) return;
+  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : isSpr ? SPREADS : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : isSpr ? SPREADS.map(spreadName) : ['Off', 'A little', 'More'];
   const wasDens = {drop: st.drop, solid: st.solid}, level = isLpi ? densLevel() : null; // dot limits follow the lpi when they sit on a level, as with the slider
   stripBusy = true; let png = null, name = '';
   const settle = async () => { await new Promise(r => setTimeout(r, 200)); await idle(); await new Promise(r => setTimeout(r, 80)); await idle(); };
@@ -4815,7 +4848,7 @@ async function stripMake(x, y){
     $('busyTxt').textContent = 'Making the test strip…'; $('busy').hidden = false;
     const T = Math.round(60/25.4*DPI), fx = x/srcCanvas.width, fy = y/srcCanvas.height, tiles = [];
     for (const L of vals){
-      st[key] = L; if (level) Object.assign(st, densVals(level, L)); buildSrc(); await settle(); $('busy').hidden = false;
+      if (isSpr) darkGain = L; else st[key] = L; if (level) Object.assign(st, densVals(level, L)); buildSrc(); await settle(); $('busy').hidden = false;
       const W = outCanvas.width, H = outCanvas.height, tw = Math.min(T, W), th = Math.min(T, H);
       const sx = Math.max(0, Math.min(W - tw, Math.round(fx*W - tw/2))), sy = Math.max(0, Math.min(H - th, Math.round(fy*H - th/2)));
       const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(outCanvas, sx, sy, tw, th, 0, 0, tw, th); tiles.push(c);
@@ -4826,13 +4859,13 @@ async function stripMake(x, y){
     if (isDtg() && !dtgClear()){ ox.fillStyle = under; ox.fillRect(0, 0, o.width, o.height); }
     ox.fillStyle = 0.299*u[0] + 0.587*u[1] + 0.114*u[2] < 128 ? '#ffffff' : '#111111';
     ox.font = `700 ${Math.round(4/25.4*DPI)}px Inter, Arial, sans-serif`; ox.textBaseline = 'middle';
-    names.forEach((t, i) => { ox.drawImage(tiles[i], i*(tw + gap), 0); ox.fillText(isLpi ? t : `${STRIPS[key]}: ${t}`, i*(tw + gap), th + band/2 + 4, tw); });
+    names.forEach((t, i) => { ox.drawImage(tiles[i], i*(tw + gap), 0); ox.fillText(isLpi ? t : isSpr ? `Allowance: ${t}` : `${STRIPS[key]}: ${t}`, i*(tw + gap), th + band/2 + 4, tw); });
     const raw = await new Promise((res, rej) => o.toBlob(b => b ? res(b) : rej(new Error('The browser could not make the test strip.')), 'image/png'));
     png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Test strip: ${STRIPS[key]} at ${names.join(', ')}`]]);
     name = fileName().replace(/\.png$/i, '').replace(isLpi ? /_\d+lpi/ : /$^/, '') + `_test-strip-${key}.png`;
   } catch(err){ toast(err && err.message ? err.message : 'The test strip didn’t work.'); }
-  finally { st[key] = was; Object.assign(st, wasDens); buildSrc(); syncSliders(); await settle(); $('busy').hidden = true; $('busyTxt').textContent = 'Updating…'; stripBusy = false; }
-  if (png && await saveFile(png, name)) toast(isLpi ? 'Test strip saved. Print it, then set Lines per inch to the one that looks best.' : 'Test strip saved. Print it, then choose Off, A little or More.');
+  finally { if (isSpr) darkGain = was; else st[key] = was; Object.assign(st, wasDens); buildSrc(); syncSliders(); await settle(); $('busy').hidden = true; $('busyTxt').textContent = 'Updating…'; stripBusy = false; }
+  if (png && await saveFile(png, name)) toast(isLpi ? 'Test strip saved. Print it, then set Lines per inch to the one that looks best.' : isSpr ? 'Test strip saved. Print it on a dark shirt, then set Dark shirt allowance (Fine-tune, Ink density) to the patch that looks most like the design on screen with the allowance Off.' : 'Test strip saved. Print it, then choose Off, A little or More.');
 }
 document.addEventListener('click', e => { const b = e.target.closest ? e.target.closest('[data-strip]') : null; if (b) stripStart(b.dataset.strip); });
 
@@ -5296,6 +5329,10 @@ function syncDens(){
     ? `${DENS_NAMES[lvl]} at ${st.lpi} lpi: smallest dot about ${minDotMm().toFixed(2)} mm, smallest gap about ${minGapMm().toFixed(2)} mm.` + (lvl === 'std' ? ' Recommended for most prints.' : lvl === 'fine' ? ' The most detail in fades; test it on your fabric.' : ' Holds best in the wash and on textured fabric.')
     : 'Your own values below. Pick a button to go back to a tested setting. Each one follows the lines per inch.';
 }
+$('spreadChips').addEventListener('click', e => { const b = e.target.closest('[data-spread]'); if (!b) return; darkGain = +b.dataset.spread || 0;
+  try { localStorage.setItem('tsw-dtf-spread', String(darkGain)); } catch(e){}
+  syncSpread(); updateChecks(); schedule();
+  toast(!darkGain ? 'Dark shirt allowance is off.' : darkShirt() ? `Dark shirt allowance ${darkGain.toFixed(2)} mm: kept on this computer for every Halftone design on a dark shirt.` : `Dark shirt allowance ${darkGain.toFixed(2)} mm: kept on this computer. It starts working when a dark shirt is chosen.`); });
 $('densChips').addEventListener('click', e => { const b = e.target.closest('[data-dens]'); if (!b) return; Object.assign(st, densVals(b.dataset.dens)); syncSliders(); updateNotes(); remember(); schedule(); });
 function syncChips(boxId, attr, val){ for (const b of $(boxId).querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))); }
 $('angleChips').addEventListener('click', e => { const b = e.target.closest('[data-angle]'); if (!b) return; st.angle = +b.dataset.angle; syncChips('angleChips', 'angle', st.angle); remember(); schedule(); });
@@ -6166,8 +6203,10 @@ function koMeasure(){
   }
 }
 function updateChecks(){
+  syncSpread();
   if (!art) return;
   const rows = [];
+  if (spreadOn()) rows.push(['good', '✓', `Dark shirt allowance: dots ${darkGain.toFixed(2)} mm smaller`, 'Dots print bigger and brighter on a dark shirt than they look on screen, so every dot’s edge is pulled in to allow for it. Glows and fades look fainter here than they will print. Change it in Fine-tune, Ink density.']);
   if (trimIsOn()) rows.push(['info', '◱', 'Trimmed to the art', 'The empty space around the art is cut off, so the print size measures the art itself. “Trimmed to art”, above the art, puts the space back.']);
   if (art.sizeFrom === 'guess') rows.push(['warn', '!', 'Print size not chosen', `No size is saved in this file, so it opened at ${toMm(st.widthCm)} mm wide. Choose the print width in step 1.`]);
   if (st.shirtOff) rows.push(knockLook(st.look) && !st.knock && !isAsis() ? ['warn', '!', 'Shirt colour not chosen', `“${lookName()}” needs the shirt colour. Until you pick it (Shirt, above Print size), nothing is knocked out or faded into the shirt.`] : ['info', '◧', 'Shirt colour not chosen', 'The print is shown on clear film. Pick the shirt colour when you know it: Shirt, above Print size.']);
