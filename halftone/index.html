@@ -9423,12 +9423,41 @@ function gangMasks(d, W, x0, y0, w, h){ // where the ink is, on the grid, for th
   for (let y = 0; y < h; y++){ let o = ((y0 + y)*W + x0)*4 + 3; const cy = (y/C) | 0, ry = ((h - 1 - y)/C) | 0;
     for (let x = 0; x < w; x++, o += 4) if (d[o]){ const cx = (x/C) | 0, rx = ((w - 1 - x)/C) | 0;
       M[0][cy*a + cx] = 1; M[1][cx*b + ry] = 1; M[2][ry*a + rx] = 1; M[3][rx*b + cy] = 1; } }
+  { const J = gangJoin(M[0], a, b); // v191: a print in several pieces packs as one outline
+    if (J) for (let cy = 0; cy < b; cy++) for (let cx = 0; cx < a; cx++) if (J[cy*a + cx]){ const rx = a - 1 - cx, ry = b - 1 - cy; M[0][cy*a + cx] = 1; M[1][cx*b + ry] = 1; M[2][ry*a + rx] = 1; M[3][rx*b + cy] = 1; } }
   return M.map((m, r) => { const mw = r & 1 ? b : a, mh = r & 1 ? a : b, out = new Uint8Array(mw*mh), st = [];
     const push = i => { if (!m[i] && !out[i]){ out[i] = 1; st.push(i); } };
     for (let x = 0; x < mw; x++){ push(x); push((mh - 1)*mw + x); } for (let y = 0; y < mh; y++){ push(y*mw); push(y*mw + mw - 1); }
     while (st.length){ const i = st.pop(), x = i % mw; if (x > 0) push(i - 1); if (x < mw - 1) push(i + 1); if (i >= mw) push(i - mw); if (i < mw*(mh - 1)) push(i + mw); }
     let n = 0; for (let i = 0; i < m.length; i++){ if (!out[i]) m[i] = 1; n += m[i]; } // a spot the outside can't reach is a hole: nothing is packed inside a print
     return {w: mw, h: mh, d: m, n}; });
+}
+function gangParts(m, w, h){ // how many separate pieces (touching at a corner counts as joined)
+  const seen = new Uint8Array(w*h), st = []; let n = 0;
+  for (let i0 = 0; i0 < w*h; i0++){ if (!m[i0] || seen[i0]) continue; n++; seen[i0] = 1; st.push(i0);
+    while (st.length){ const i = st.pop(), x = i % w, y = (i/w) | 0;
+      for (let dy = -1; dy <= 1; dy++){ const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -1; dx <= 1; dx++){ const xx = x + dx; if (xx < 0 || xx >= w) continue; const j = yy*w + xx; if (m[j] && !seen[j]){ seen[j] = 1; st.push(j); } } } } }
+  return n;
+}
+function gangDist(m, w, h){ // about 3 × the distance, in cells, from each cell to the nearest filled one
+  const d = new Int32Array(w*h), BIG = 1 << 28;
+  for (let i = 0; i < w*h; i++) d[i] = m[i] ? 0 : BIG;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++){ let v = d[i]; if (!v) continue;
+    if (x > 0 && d[i - 1] + 3 < v) v = d[i - 1] + 3; if (y > 0){ if (d[i - w] + 3 < v) v = d[i - w] + 3; if (x > 0 && d[i - w - 1] + 4 < v) v = d[i - w - 1] + 4; if (x < w - 1 && d[i - w + 1] + 4 < v) v = d[i - w + 1] + 4; } d[i] = v; }
+  for (let y = h - 1, i = w*h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--){ let v = d[i]; if (!v) continue;
+    if (x < w - 1 && d[i + 1] + 3 < v) v = d[i + 1] + 3; if (y < h - 1){ if (d[i + w] + 3 < v) v = d[i + w] + 3; if (x < w - 1 && d[i + w + 1] + 4 < v) v = d[i + w + 1] + 4; if (x > 0 && d[i + w - 1] + 4 < v) v = d[i + w - 1] + 4; } d[i] = v; }
+  return d;
+}
+function gangJoin(m, w, h){ // null when the print is one piece already; else the print with the gaps between its pieces closed
+  if (gangParts(m, w, h) < 2) return null;
+  let out = null;
+  for (let R = 8; ; R *= 2){ const P = R + 2, W = w + 2*P, H = h + 2*P, big = new Uint8Array(W*H);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y*w + x]) big[(y + P)*W + x + P] = 1;
+    const d1 = gangDist(big, W, H), inv = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) inv[i] = d1[i] > 3*R ? 1 : 0; // grown by R, turned inside out
+    const d2 = gangDist(inv, W, H); out = new Uint8Array(w*h); // shrunk back by R: only the gaps stay filled
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = y*w + x; out[i] = m[i] || d2[(y + P)*W + x + P] > 3*R ? 1 : 0; }
+    if (gangParts(out, w, h) < 2 || R >= 512) break; }
+  return out;
 }
 function gangBits(m){ const n = (m.w + 31) >> 5, b = new Uint32Array(n*m.h); for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++, i++) if (m.d[i]) b[y*n + (x >> 5)] |= 1 << (x & 31); return {w: m.w, h: m.h, n, b, last: 0}; }
 function gangGrow(m, rad){ // the outline grown by the cutting space, as a round brush
@@ -9530,6 +9559,8 @@ function gangRender(){
     const wrap = document.createElement('div'); wrap.className = 'gang-sheet';
     const vw = Math.min(520, Math.max(260, box.clientWidth - 40 || 520)), k = vw/lay.W, c = document.createElement('canvas'); c.width = Math.round(vw); c.height = Math.max(1, Math.round((sh.len + gangStrip())*k));
     const x = c.getContext('2d'); x.fillStyle = '#2b2b2e'; x.fillRect(0, 0, c.width, c.height);
+    if (lay.shape){ x.fillStyle = '#47474d'; for (const q of sh.places){ const m = q.it.masks[q.r || 0], ck = GCELL*k;
+        for (let cy = 0; cy < m.h; cy++){ let cx = 0; while (cx < m.w){ if (!m.d[cy*m.w + cx]){ cx++; continue; } let c1 = cx; while (c1 + 1 < m.w && m.d[cy*m.w + c1 + 1]) c1++; x.fillRect(Math.floor(q.x*k + cx*ck), Math.floor(q.y*k + cy*ck), Math.ceil((c1 - cx + 1)*ck) + 1, Math.ceil(ck) + 1); cx = c1 + 1; } } } }
     for (const q of sh.places){ gangDraw(x, q, k, q.it.thumb); if (lay.shape) continue; x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.strokeRect(Math.round(q.x*k) + .5, Math.round(q.y*k) + .5, Math.round(q.w*k) - 1, Math.round(q.h*k) - 1); }
     const no = gangNoAt(i, n); if (no) gangStamp(x, sh, k, no, '#ffffff', 11);
     const cap = document.createElement('div'); cap.className = 'gang-cap'; cap.textContent = `${no ? `Sheet ${no} · ` : n > 1 ? `Sheet ${i + 1} of ${n} · ` : ''}${gangSet.w} × ${gangMm(sh.len + gangStrip())} mm · ${sh.places.length} print${sh.places.length === 1 ? '' : 's'}`;
