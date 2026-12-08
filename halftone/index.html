@@ -847,6 +847,14 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bi-own::before{content:"";flex:none;width:10px;height:10px;border-radius:2px;background:#2f8fff}
 .bi-own .link{font-weight:600}
 .bi-own span{flex:1 1 auto}
+.bitem.chk,.bitem.chk.on{border-color:#1f9d55;box-shadow:inset 0 0 0 1.5px #1f9d55}
+.bi-note.bi-chk{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;white-space:normal;overflow:visible;font-weight:700;color:var(--ink)}
+.bi-chk::before{content:"";flex:none;width:10px;height:10px;border-radius:2px;background:#1f9d55}
+.bi-chk .link,.bi-todo .link{font-weight:600}
+.bi-chk span{flex:1 1 auto}
+.bi-note.bi-todo{white-space:normal;overflow:visible}
+.bt-pic.chk{outline:3px solid #1f9d55;outline-offset:-3px}
+.bt-chk{position:absolute;left:4px;bottom:4px;padding:2px 7px;border-radius:4px;background:#1f9d55;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bt-pic.own{outline:3px solid #2f8fff;outline-offset:-3px}
 .bt-lost{position:absolute;right:4px;top:4px;padding:2px 7px;border-radius:4px;background:#c98a00;color:#111;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
 .bt-own{position:absolute;left:4px;top:4px;padding:2px 7px;border-radius:4px;background:#2f8fff;color:#fff;font-size:12px;font-weight:800;font-style:normal;line-height:1.3}
@@ -2486,10 +2494,11 @@ function engine(){
     if (pass === 1 && thin){ // the tops of thin strokes that sit under the cut-off, and their near neighbours
       const n = w*h, T = cut*255, F = Math.max(26, T*0.5), DS = [1, w, w + 1, w - 1]; let any = 0; keepT = new Uint8Array(n);
       for (let y = 3; y < h - 3; y++) for (let x = 3, k = y*w + 3; x < w - 3; x++, k++){
-        const v = amt[k]; if (v < F || v >= T) continue;
+        const v = amt[k]; if (v < 26 || v >= T) continue;
         const lim = v*0.6;
         for (let q = 0; q < 4; q++){ const st = DS[q];
           if (amt[k - st] > v || amt[k + st] > v) continue; // not the top of the stroke this way
+          if (v < F && v + amt[k - st] + amt[k + st] + amt[k - 2*st] + amt[k + 2*st] < 100) continue; // too faint, even counting the rows it shares the stroke with (under about 0.4 px of solid line)
           if ((amt[k - st] <= lim || amt[k - 2*st] <= lim || amt[k - 3*st] <= lim) && (amt[k + st] <= lim || amt[k + 2*st] <= lim || amt[k + 3*st] <= lim)){ keepT[k] = 1; any = 1; break; }
         }
       }
@@ -2528,7 +2537,7 @@ function engine(){
         if (bgm){ const v = bgm[i >> 2]; if (v === 255){ cls[i >> 2] = 1; continue; } if (v) c *= v/255; }
         if (hard){ if (c < hard){ cls[i >> 2] = 1; continue; } c = 1; }
         let r = d[i], g = d[i+1], b = d[i+2];
-        if (lv){ tone3(r, g, b); r = px3[0]; g = px3[1]; b = px3[2]; }
+        if (lv && !gout){ tone3(r, g, b); r = px3[0]; g = px3[1]; b = px3[2]; } // outside a selection the colours stay as opened
         if (recol.length){
           const L0 = (0.299*r + 0.587*g + 0.114*b)/255;
           for (const k of recol){
@@ -2618,7 +2627,8 @@ function engine(){
           const yp = 0.2126*L2[R8 > blk.rgb[0] ? R8 : blk.rgb[0]] + 0.7152*L2[G8 > blk.rgb[1] ? G8 : blk.rgb[1]] + 0.0722*L2[B8 > blk.rgb[2] ? B8 : blk.rgb[2]];
           if (yt < yp){ // greys and near-blacks only: coloured darks are printed with the colour inks and are meant to show
             const mx = R8 > G8 ? (R8 > B8 ? R8 : B8) : (G8 > B8 ? G8 : B8), mn = R8 < G8 ? (R8 < B8 ? R8 : B8) : (G8 < B8 ? G8 : B8);
-            const wn = 1 - (mx - mn)/255/0.15, f = (yt - blk.ys)/(yp - blk.ys);
+            let wn = 1 - (mx - mn)/255/0.15; const f = (yt - blk.ys)/(yp - blk.ys), pk = blk.rgb[0];
+            if (wn > 0 && mx > pk/2){ const rl = mx >= pk ? 1 : (mx - pk/2)/(pk/2), sf = 1 - ((mx - mn)/mx - 0.15)/0.2; wn *= 1 - rl*(1 - (sf < 0 ? 0 : sf > 1 ? 1 : sf)); } // a dark brown is a colour, not a near-black: it keeps its ink
             if (wn > 0){ const fe = 1 - (wn > 1 ? 1 : wn)*(1 - (f < 0 ? 0 : f)); if (fe <= 0){ cls[i >> 2] = 1; continue; } c *= fe; }
           }
         }
@@ -2629,7 +2639,7 @@ function engine(){
         }
         if (nd){ if (c < nd){ cls[i >> 2] = 1; continue; } c = 1; } // No dots: solid or removed, never screened
         else { ch[(c > 1 ? 100 : c*100 + 0.5) | 0]++; c = lut[(c*1024) | 0]; } // ch: the chart of ink amounts
-        if (c <= 0 || (c < cut && !(keepT && keepT[i >> 2]))){ cls[i >> 2] = 1; continue; }
+        if (c <= 0 || (c < (gout && cut ? 0.5 : cut) && !(keepT && keepT[i >> 2]))){ cls[i >> 2] = 1; continue; } // outside a selection Soft edges stays at the standard 50%
         let zv = 0;
         if (zn){ const Lz = (0.299*r + 0.587*g + 0.114*b)/255; for (const k of inkr){ const s = wt(k, r, g, b, Lz, x, y); if (k === selOut) sel[i >> 2] = (s*255 + 0.5) | 0; if (s >= 0.5) zv = k + 1; } zn[i >> 2] = zv; }
         if (cov) cov[i >> 2] = nd && !fo ? 0 : c >= 1 ? 255 : Math.max(1, (c*255 + 0.5) | 0); // a No dots part is never faded inward
@@ -3352,8 +3362,9 @@ function buildInkView(px, W, H){ // ink as it prints: no channel below the black
     const r = v[i], g = v[i+1], b = v[i+2];
     if (r >= pb && g >= pb && b >= pb) continue;
     const mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const wn = Math.max(0, Math.min(1, 1 - (mx - mn)/255/0.15)), k = 1 - mx/255, fl = pb*(wn + (1 - wn)*k); // greys: the full grey; colours: by their black part
-    if (r < fl) v[i] = fl; if (g < fl) v[i+1] = fl; if (b < fl) v[i+2] = fl;
+    let wn = Math.max(0, Math.min(1, 1 - (mx - mn)/255/0.15)); if (wn > 0 && mx > pb/2){ const rl = mx >= pb ? 1 : (mx - pb/2)/(pb/2), sf = 1 - ((mx - mn)/mx - 0.15)/0.2; wn *= 1 - rl*(1 - (sf < 0 ? 0 : sf > 1 ? 1 : sf)); } // as in the engine: a dark brown is a colour
+    const k = 1 - mx/255, fl = pb*(wn + (1 - wn)*k); // greys: the full grey; colours: by their black part
+    if (mn < fl){ const q = (255 - fl)/(255 - mn); v[i] = fl + (r - mn)*q; v[i+1] = fl + (g - mn)*q; v[i+2] = fl + (b - mn)*q; } // a grey becomes the ink's grey; a dark brown stays brown
   }
   inkCanvas.width = W; inkCanvas.height = H; inkCtx.putImageData(new ImageData(v, W, H), 0, 0);
   viewMips = buildMips(inkCanvas);
@@ -8803,11 +8814,11 @@ function renderBatch(){
     const save = `<button class="btn" type="button" data-act="save"${ready.length ? '' : ' disabled'}>Save ${ready.length || ''} PNG${ready.length === 1 ? '' : 's'}${batchZipKind === 'none' ? '' : ' as a zip'}</button>`;
     const grid = L && !g.open ? '' : `<div class="bg-grid">${g.items.map(it => {
         const big = batchBigIt(g, it);
-        return `<div class="bitem${it.on ? ' on' : ''}${it.own ? ' own' : ''}${big ? ' big' : ''}${batchLand.has(it.key) ? ' land' : ''}" data-k="${esc(it.key)}"${L ? '' : ' draggable="true"'}>
+        return `<div class="bitem${it.on ? ' on' : ''}${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}${big ? ' big' : ''}${batchLand.has(it.key) ? ' land' : ''}" data-k="${esc(it.key)}"${L ? '' : ' draggable="true"'}>
           <div class="bi-pic"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`}>${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="" draggable="false">` : ''}</div>
           <input class="bi-tick" type="checkbox" ${it.on ? 'checked' : ''}${L ? ' disabled' : ''} aria-label="Include ${esc(it.name)}">
           ${L ? '' : `<button class="bi-x" type="button" data-act="drop" aria-label="Remove ${esc(it.name)}">×</button>`}
-          <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}
+          <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}${it.chk ? `<div class="bi-note bi-chk" title="Marked as checked and done by hand. It changes nothing in the file, and stays until you undo it."><span>Checked</span>${L ? '' : '<button class="link" type="button" data-act="unchk" data-tip="Takes the Checked mark off this file.">Undo</button>'}</div>` : L ? '' : '<div class="bi-note bi-todo"><button class="link" type="button" data-act="chk" data-tip="Mark this file as checked and done, so you can see where you are up to. It changes nothing in the file.">Mark as checked</button></div>'}
           <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}${it.lost ? `<span class="bi-warn" data-tip="${esc(it.lost)}">Dots lost</span>` : ''}${it.sheet ? `<span class="bi-sheet" data-tip="${sheetTip}">${esc(sheetTxt(it))}</span>` : ''}</div></div>`;
       }).join('')}</div>`;
     const tick = `<input class="bg-tick" type="checkbox" ${g.on ? 'checked' : ''} aria-label="Include the set ${esc(g.name)} in Process ticked sets" data-tip="Ticked sets are worked out together by Process ticked sets.">`;
@@ -8817,8 +8828,8 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
-        <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
+        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as checked and done by hand.">Checked</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} checked` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
         <div class="bt-set${g.snap ? '' : ' todo'}" title="${esc(g.snap ? g.desc || 'Set up' : 'Not set up yet')}">${g.snap ? esc(g.desc || 'Set up') : 'Not set up yet'}</div>
@@ -8912,6 +8923,8 @@ $('batchBody').addEventListener('click', e => {
   else if (act === 'add'){ batchAddTo = g; $('batchIn').click(); return; }
   else if (act === 'del'){ batchForget(g.items); batchGroups.splice(batchGroups.indexOf(g), 1); }
   else if (act === 'drop' && it){ batchForget([it]); g.items.splice(g.items.indexOf(it), 1); }
+  else if (act === 'chk' && it){ it.chk = true; }
+  else if (act === 'unchk' && it){ it.chk = false; }
   else if (act === 'unown' && it){ it.own = null; it.saved = false; }
   else if (act === 'open' && it){ batchSetup(g, it); return; }
   else if (act === 'setup'){ const first = g.items.find(x => x.on && !x.own) || g.items.find(x => !x.own) || g.items.find(x => x.on) || g.items[0]; if (first) batchSetup(g, first); return; }
@@ -9408,7 +9421,7 @@ async function batchKeepNow(){
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
   const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, fold: !!g.fold, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
-    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
+    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, chk: !!it.chk, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
 async function batchForget(items){
@@ -9425,7 +9438,7 @@ async function batchRestore(){
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
-      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
+      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, chk: x.chk === true, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
     }
   }
   renderBatch(); batchTrims(); batchSigs();
