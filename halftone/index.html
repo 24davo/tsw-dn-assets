@@ -1120,7 +1120,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <a class="btn" id="testChart" href="https://24davo.github.io/tsw-dn-assets/halftone/test-chart.png" target="_blank" rel="noopener" style="text-decoration:none" data-tip="One sheet, 190 × 270 mm, to print at 100%: fades at 25 to 45 lpi, tints, and dots, gaps and lines from 0.08 to 0.85 mm. Print it once for each printer, film or powder.">Test chart: dots and lines</a>
       <button class="btn" type="button" id="testGain" data-tip="Makes one sheet, 190 × 270 mm, to print at 100%: flat tints from 5% to 100% in cyan, magenta, yellow, black, red, green, blue and white, at 25, 30, 35 and 45 lpi. Where a tint looks solid before 100%, the dots are spreading (dot gain).">Test chart: dot gain in colour</button>
       <button class="btn" type="button" data-strip="lpi" data-tip="Halftone only. Click a part of the open design: the same 60 mm patch is saved at 25, 30, 35 and 45 lpi, labelled, to print and compare.">Test strip: dot sizes</button>
-      <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at Off, A little and More.">Test strip: pale colours</button>
+      <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at Off, A little, More, Strong and Strongest.">Test strip: pale colours</button>
       <button class="btn" type="button" data-strip="skin" data-tip="Click a part of the open design, such as a face: the same 60 mm patch is saved with Calm skin tones at Off, A little and More.">Test strip: skin tones</button>
       <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off and every step from 0.02 to 0.14 mm, in two rows. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
       </div></div>
@@ -1565,9 +1565,26 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <button class="chip" type="button" data-pale="0" aria-pressed="true">Off</button>
           <button class="chip" type="button" data-pale="1" aria-pressed="false">A little</button>
           <button class="chip" type="button" data-pale="2" aria-pressed="false">More</button>
+          <button class="chip" type="button" data-pale="3" aria-pressed="false">Strong</button>
+          <button class="chip" type="button" data-pale="4" aria-pressed="false">Strongest</button>
         </div>
-        <p class="f-note"><span>For creams and other light tints that print as white. Makes them a little darker and stronger so they hold their colour.</span><span class="more-x" hidden> True white, light greys and all the darker colours stay as they are. The hue stays the same. Print a test before a big run: how much is needed depends on the colour and the shirt.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>For creams and other light tints that print as white. Makes them darker and stronger so they hold their colour. Strong and Strongest go a lot further.</span><span class="more-x" hidden> True white, light greys and all the darker colours stay as they are. The hue stays the same. Print a test before a big run: how much is needed depends on the colour and the shirt.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <p class="f-note"><button class="link" type="button" data-strip="pale">Save a test strip for pale colours</button></p>
+        <div class="lv-sub">Deepen one colour</div>
+        <div class="knock"><span class="eswatch bgsw" id="oneSwatch" aria-hidden="true"></span><span id="oneTxt">No colour picked yet.</span></div>
+        <div class="preset-actions"><button class="chip" type="button" id="onePick" aria-pressed="false">Pick from art</button><button class="link" type="button" id="oneClear" hidden>Clear</button></div>
+        <div class="chips" id="oneChips" role="group" aria-label="Deepen one colour">
+          <button class="chip" type="button" data-one="0" aria-pressed="true">Off</button>
+          <button class="chip" type="button" data-one="1" aria-pressed="false">A little</button>
+          <button class="chip" type="button" data-one="2" aria-pressed="false">More</button>
+          <button class="chip" type="button" data-one="3" aria-pressed="false">Strong</button>
+          <button class="chip" type="button" data-one="4" aria-pressed="false">Strongest</button>
+        </div>
+        <div class="field" id="oneTolField" hidden>
+          <div class="f-head"><label for="oneTol">How close</label><output id="oneTolOut" for="oneTol">10%</output></div>
+          <input type="range" id="oneTol" min="3" max="30" step="1" value="10">
+        </div>
+        <p class="f-note"><span>Click one colour in the design, such as a cream. Only colours close to it get darker and stronger. Everything else stays as it is.</span><span class="more-x" hidden> The hue stays the same. How close decides how near to the picked colour a colour must be: raise it to catch more shades, lower it if other colours start to change. In Batch, set this up on one file and every file in the set gets it, so the same cream deepens across the whole set. Print a test before a big run.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="lv-sub">Calm skin tones</div>
         <div class="chips" id="skinChips" role="group" aria-label="Calm skin tones">
           <button class="chip" type="button" data-skin="0" aria-pressed="true">Off</button>
@@ -2234,7 +2251,7 @@ function engine(){
   }
   /* Deepen pale colours: a light, tinted pixel moves further from white along its own hue (its distance from white is
      multiplied). How light it is and how much colour it has decide how much: white and near-greys get none. */
-  const PALE = [0, 1.7, 2.6];
+  const PALE = [0, 1.7, 2.6, 3.6, 5];
   function deepenPale(d, w, h, level){
     const k = PALE[level]; if (!k) return;
     for (let i = 0, n = w*h*4; i < n; i += 4){
@@ -2244,8 +2261,27 @@ function engine(){
       const c = mx - mn; if (c <= 5) continue;
       let wl = (L - 0.62)/0.16; if (wl > 1) wl = 1; wl = wl*wl*(3 - 2*wl);
       let wc = (c - 5)/12; if (wc > 1) wc = 1; wc = wc*wc*(3 - 2*wc);
-      const f = 1 + (k - 1)*wl*wc;
+      let f = 1 + (k - 1)*wl*wc;
+      if (level > 2){ const lim = 0.5/(1 - L); if (f > lim) f = lim; } // v184: the heavier steps stop at a mid tone, so a pale colour never ends up darker than the colours that were darker than it
       d[i] = 255 - (255 - r)*f; d[i + 1] = 255 - (255 - g)*f; d[i + 2] = 255 - (255 - b)*f; // the clamped array keeps 0-255
+    }
+  }
+  /* Deepen one colour (v184): pixels close to a picked colour move further from white along their own hue, the same way
+     Deepen pale colours works, so they print darker and stronger. Full strength within the tolerance, easing to nothing
+     at 1.6 times it. The change stops well before any channel reaches 0, so the hue holds. */
+  const ONE = [0, 1.4, 1.9, 2.6, 3.4];
+  function deepenOne(d, w, h, o){
+    const k = ONE[o.amt]; if (!k) return;
+    const R = o.rgb[0], G = o.rgb[1], B = o.rgb[2], t0 = o.tol*4.417, t1 = t0*1.6, t0q = t0*t0, t1q = t1*t1;
+    for (let i = 0, n = w*h*4; i < n; i += 4){
+      if (!d[i + 3]) continue;
+      const r = d[i], g = d[i + 1], b = d[i + 2], dr = r - R, dg = g - G, db = b - B, dm = (dr + dg + db)/3;
+      const q = 3*((dr - dm)*(dr - dm) + (dg - dm)*(dg - dm) + (db - dm)*(db - dm)) + 1.8*dm*dm; // a different hue counts for much more than lighter or darker, so a pale blue beside a cream is left alone
+      if (q >= t1q) continue;
+      let wt = 1; if (q > t0q){ wt = (t1 - Math.sqrt(q))/(t1 - t0); wt = wt*wt*(3 - 2*wt); }
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b); if (mn >= 255) continue;
+      let f = 1 + (k - 1)*wt; const lim = (255 - mn*0.35)/(255 - mn); if (f > lim) f = lim; // never to black: the darkest channel keeps a third of itself
+      d[i] = 255 - (255 - r)*f; d[i + 1] = 255 - (255 - g)*f; d[i + 2] = 255 - (255 - b)*f;
     }
   }
   /* Calm skin tones: skin-like colours (red-orange to pink hues, medium strength, not dark) lose a little colour, and the
@@ -3187,6 +3223,7 @@ function engine(){
     if (m.type === 'src'){
       const selM = m.sel ? new Uint8Array(m.sel) : null, selKeep = selM ? new Uint8ClampedArray(m.buf.slice(0)) : null;
       if (m.noise) denoiseData(new Uint8ClampedArray(m.buf), m.w, m.h, m.noise);
+      if (m.one) deepenOne(new Uint8ClampedArray(m.buf), m.w, m.h, m.one); // before the others, so it is judged by the file's own colour
       if (m.skin) calmSkin(new Uint8ClampedArray(m.buf), m.w, m.h, m.skin);
       if (m.pale) deepenPale(new Uint8ClampedArray(m.buf), m.w, m.h, m.pale);
       if (m.sharp) sharpenData(new Uint8ClampedArray(m.buf), m.w, m.h, m.sharp.amount, m.sharp.sigma);
@@ -3328,7 +3365,7 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50, thin: true,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
 const KEEP = ['look','fullBoost','fullDark','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
@@ -3746,10 +3783,11 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') + (dtgKo() ? 'k' : '') : '');
+const oneOn = () => !!(st.one && st.oneHex && /^#[0-9a-f]{6}$/i.test(st.oneHex));
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (oneOn() ? `o${st.one}${st.oneHex}${st.oneTol}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') + (dtgKo() ? 'k' : '') : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
-const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin); // the settings a selection limits
+const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin || oneOn()); // the settings a selection limits
 function selPath(ctx, sel, X, Y){
   const q = sel.pts; ctx.beginPath();
   if (sel.kind === 'box') ctx.rect(X(Math.min(q[0], q[2])), Y(Math.min(q[1], q[3])), Math.abs(X(q[2]) - X(q[0])), Math.abs(Y(q[3]) - Y(q[1])));
@@ -3832,7 +3870,7 @@ function buildSrc(){
   srcV++; srcStats = null;
   srcSharp = sharpKey();
   const selBuf = art.sel && selWorks() ? selMask(W, H) : null;
-  bus.post({type: 'src', v: srcV, w: W, h: H, buf: data.data.buffer, sharp: st.sharp ? {amount: st.sharp, sigma: st.sradius} : null, noise: st.noise || 0, pale: st.pale || 0, skin: st.skin || 0, sel: selBuf ? selBuf.buffer : null}, selBuf ? [data.data.buffer, selBuf.buffer] : [data.data.buffer]);
+  bus.post({type: 'src', v: srcV, w: W, h: H, buf: data.data.buffer, sharp: st.sharp ? {amount: st.sharp, sigma: st.sradius} : null, noise: st.noise || 0, pale: st.pale || 0, skin: st.skin || 0, one: oneOn() ? {amt: st.one, rgb: hexRgb(st.oneHex), tol: st.oneTol || 10} : null, sel: selBuf ? selBuf.buffer : null}, selBuf ? [data.data.buffer, selBuf.buffer] : [data.data.buffer]);
   srcMips = buildMips(srcCanvas);
   prepareViews();
   if (W !== srcW0 || H !== srcH0){ st.cx = W/2; st.cy = H/2; srcW0 = W; srcH0 = H; }
@@ -4854,7 +4892,7 @@ function stripStart(key){
 }
 async function stripMake(x, y){
   const key = stripKey, isSpr = key === 'spread', was = isSpr ? darkGain : st[key]; if (!art || stripBusy || !(key in STRIPS)) return;
-  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : isSpr ? SPREADS : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : isSpr ? SPREADS.map(spreadName) : ['Off', 'A little', 'More'];
+  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : isSpr ? SPREADS : key === 'pale' ? [0, 1, 2, 3, 4] : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : isSpr ? SPREADS.map(spreadName) : ['Off', 'A little', 'More', 'Strong', 'Strongest'].slice(0, vals.length);
   const wasDens = {drop: st.drop, solid: st.solid}, level = isLpi ? densLevel() : null; // dot limits follow the lpi when they sit on a level, as with the slider
   stripBusy = true; let png = null, name = '';
   const settle = async () => { await new Promise(r => setTimeout(r, 200)); await idle(); await new Promise(r => setTimeout(r, 80)); await idle(); };
@@ -4948,7 +4986,7 @@ function syncDrops(){ // the buttons say what is on, so nothing is hidden by bei
 function startPick(target){ // target: 'knock', or the number of the colour range being sampled
   endBrush();
   pickFor = target; picking = true; stage.classList.add('picking');
-  $('pickHint').textContent = target === 'cc' ? 'Click any colour you can see to use it · Esc to cancel' : target === 'tray' ? 'Click any colour you can see to keep it · Esc to cancel' : target === 'strip' ? 'Click the part to test, such as a face · Esc to cancel' : target === 'knock' ? 'Click the colour to knock out · Esc to cancel' : target === 'bg' ? 'Click the background colour · Esc to cancel' : 'Click a colour in the art to add it to the selection · Esc to cancel';
+  $('pickHint').textContent = target === 'cc' ? 'Click any colour you can see to use it · Esc to cancel' : target === 'tray' ? 'Click any colour you can see to keep it · Esc to cancel' : target === 'strip' ? 'Click the part to test, such as a face · Esc to cancel' : target === 'one' ? 'Click the colour to deepen · Esc to cancel' : target === 'knock' ? 'Click the colour to knock out · Esc to cancel' : target === 'bg' ? 'Click the background colour · Esc to cancel' : 'Click a colour in the art to add it to the selection · Esc to cancel';
   $('pickHint').hidden = false; syncPickChips();
 }
 function endPick(){ picking = false; pickFor = null; stage.classList.remove('picking'); $('pickHint').hidden = true; $('pickLive').hidden = true; syncPickChips(); colsSync(); }
@@ -5086,6 +5124,7 @@ function pickAt(e){
   const target = pickFor, hex = rgbHex(c3[0], c3[1], c3[2]);
   endPick();
   if (target === 'knock'){ st.knock = hex; knockFrom = 'art'; syncKnock(); }
+  else if (target === 'one'){ st.oneHex = rgbHex(p[0], p[1], p[2]); if (!st.one) st.one = 2; noteChange(`Deepen one colour: ${st.oneHex.toUpperCase()}`); syncSliders(); syncSums(); remember(); updateChecks(); } // the file's own colour, before Levels
   else if (target === 'bg'){ st.bgHex = rgbHex(p[0], p[1], p[2]); syncBg(); noteChange(`Background colour ${st.bgHex.toUpperCase()}`); } // the file's own colour, before Levels
   else if (rules[target]){
     const R = rules[target];
@@ -5270,7 +5309,7 @@ $('bgOn').addEventListener('change', e => { st.bgOn = e.target.checked; syncBg()
 $('bgPick').addEventListener('click', () => picking ? endPick() : startPick('bg'));
 $('bgAuto').addEventListener('click', () => { st.bgHex = null; syncBg(); noteChange('Background colour found on the edge'); schedule(); });
 let hardWas = 50; // the hard edge threshold to go back to when it's ticked again
-const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['fullDark', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
+const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['oneTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['fullDark', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
                  ['con', v => (v > 0 ? `+${v}` : `${v}`)], ['drop', v => `${v}%`], ['solid', v => `${v}%`], ['cut', v => `${v}%`], ['speckMm', v => `${(+v).toFixed(1)} mm`], ['flatTidy', v => +v ? `${(+v).toFixed(1)} mm` : 'Off'], ['flatSmooth', v => +v ? `${+v}` : 'Off']];
 /* Quick adjust: which sliders suit each print style. [slider id, name, left end, right end] */
 const QUICK = {
@@ -5306,7 +5345,7 @@ function syncQuick(){
   for (const [id] of rows){ const q = $('q-' + id), o = $(id + 'Out'); if (q.value !== $(id).value) q.value = $(id).value; $('q-' + id + '-out').textContent = o ? o.textContent : $(id).value; }
   for (const b of $('quickRows').querySelectorAll('[data-qedge]')) b.setAttribute('aria-pressed', String(+b.dataset.qedge === +st.edge));
 }
-function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale === undefined) st.pale = 0; if (st.skin === undefined) st.skin = 0; syncChips('paleChips', 'pale', st.pale); syncChips('skinChips', 'skin', st.skin); syncChips('noiseChips', 'noise', st.noise); for (const K of [BG_KEYS, FLAT_KEYS]) for (const k in K) if (st[k] === undefined) st[k] = K[k]; // designs kept from before a setting existed
+function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale === undefined) st.pale = 0; for (const k in ONE_KEYS) if (st[k] === undefined) st[k] = ONE_KEYS[k]; syncOne(); if (st.skin === undefined) st.skin = 0; syncChips('paleChips', 'pale', st.pale); syncChips('skinChips', 'skin', st.skin); syncChips('noiseChips', 'noise', st.noise); for (const K of [BG_KEYS, FLAT_KEYS]) for (const k in K) if (st[k] === undefined) st[k] = K[k]; // designs kept from before a setting existed
   for (const [id, fmt] of SLIDERS){ $(id).value = st[id]; $(id + 'Out').textContent = fmt(st[id]); } syncChips('lpiChips', 'lpi', st.lpi);
   syncBg(); syncThru();
   for (const b of $('sharpChips').querySelectorAll('[data-sharp]')) b.setAttribute('aria-pressed', String(+b.dataset.sharp === st.sharp && (!st.sharp || Math.abs(+b.dataset.sr - st.sradius) < 1e-6)));
@@ -5315,6 +5354,17 @@ function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale ==
   syncChips('fadeChips', 'fadedir', st.fadeDir); syncChips('texChips', 'tex', TEX_NAMES[st.texKind] ? st.texKind : 'rough'); $('texShuffle').disabled = !st.tex; $('texLess').disabled = !st.tex; $('texMore').disabled = st.tex >= 40; $('fadeInNote').hidden = st.fadeDir !== 'in'; $('fadeOutNote').hidden = st.fadeDir !== 'out'; $('fadeSpreadNote').hidden = st.fadeDir !== 'spread'; syncFadeClip();
   syncDens(); if (typeof syncHlv === 'function' && $('hlvB')) try { syncHlv(); } catch(e){} syncBack(); $('crispOn').checked = !!st.crisp; $('speckOn').checked = !!st.speck; $('hardOn').checked = st.hard > 0; $('hardT').hidden = !st.hard; if (st.hard){ hardWas = st.hard; } else { $('hard').value = hardWas; $('hardOut').textContent = `${hardWas}%`; } }
 $('skinChips').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (!b) return; noteChange(`Calm skin tones: ${b.textContent}`); st.skin = +b.dataset.skin; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
+function syncOne(){
+  const has = !!st.oneHex; syncChips('oneChips', 'one', has ? st.one : 0);
+  $('oneSwatch').style.background = has ? st.oneHex : 'transparent';
+  const t = has ? `Picked: ${st.oneHex.toUpperCase()}` : 'No colour picked yet.'; if ($('oneTxt').textContent !== t) $('oneTxt').textContent = t;
+  $('oneClear').hidden = !has; $('oneTolField').hidden = !oneOn(); $('onePick').setAttribute('aria-pressed', String(pickFor === 'one'));
+}
+$('onePick').addEventListener('click', () => picking ? endPick() : startPick('one'));
+$('oneClear').addEventListener('click', () => { st.oneHex = null; st.one = 0; noteChange('Deepen one colour: Off'); syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
+$('oneChips').addEventListener('click', e => { const b = e.target.closest('[data-one]'); if (!b) return;
+  if (!st.oneHex){ if (+b.dataset.one) toast('Pick the colour first: Pick from art, then click it in the design.'); return; }
+  noteChange(`Deepen one colour: ${b.textContent}`); st.one = +b.dataset.one; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
 $('paleChips').addEventListener('click', e => { const b = e.target.closest('[data-pale]'); if (!b) return; noteChange(`Deepen pale colours: ${b.textContent}`); st.pale = +b.dataset.pale; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
 $('noiseChips').addEventListener('click', e => { const b = e.target.closest('[data-noise]'); if (!b) return; noteChange(`Smooth out noise: ${b.textContent}`); st.noise = +b.dataset.noise; syncSliders(); remember(); schedule(); updateChecks(); });
 $('sharpChips').addEventListener('click', e => { const b = e.target.closest('[data-sharp]'); if (!b) return; st.sharp = +b.dataset.sharp; if (st.sharp) st.sradius = +b.dataset.sr; syncSliders(); remember(); schedule(); });
@@ -5912,7 +5962,7 @@ function syncRules(){
   else { prepareViews(); syncLegend(); render(); }
 }
 function syncShowChips(){ for (const b of $('rules').querySelectorAll('[data-act="show"]')) b.setAttribute('aria-pressed', String(st.view === 'sel' && +b.closest('.rule').dataset.i === activeRule)); }
-function syncPickChips(){ for (const b of $('rules').querySelectorAll('[data-act="pick"]')) b.setAttribute('aria-pressed', String(pickFor === +b.closest('.rule').dataset.i)); }
+function syncPickChips(){ if ($('onePick')) $('onePick').setAttribute('aria-pressed', String(pickFor === 'one')); for (const b of $('rules').querySelectorAll('[data-act="pick"]')) b.setAttribute('aria-pressed', String(pickFor === +b.closest('.rule').dataset.i)); }
 function setActive(i){
   if (activeRule === i) return;
   activeRule = i;
@@ -6257,7 +6307,8 @@ function updateChecks(){
   if (st.bgOn && Array.isArray(bgFound)) rows.push(['info', '✂', `Background removed (${(st.bgHex || rgbHex(bgFound[0], bgFound[1], bgFound[2])).toUpperCase()})`, `Cleared where it joins the outside edge, within ${st.bgTol}%. The same colour inside the design stays.`]);
   if (art && art.sel) rows.push(['info', '◐', 'A selected area is on', selGuardOn() ? 'The knock-out, shadow removal and other changes happen inside the selection only. The rest prints as opened, with nothing removed. Clear it (above the art) to change the whole design.' : selWorks() ? 'Skin tones, pale colours, smoothing and sharpen change only inside the selection. Clear it (above the art) to change the whole design.' : 'Nothing is using it yet: it limits Calm skin tones, Deepen pale colours, Smooth out noise and Sharpen.']);
   if (st.skin) rows.push(['info', '◐', `Skin tones calmed: ${['', 'a little', 'more'][st.skin]}`, 'Skin-like colours are eased back so faces don’t print too orange or red. Print a test strip to check.']);
-  if (st.pale) rows.push(['info', '◐', `Pale colours deepened: ${['', 'a little', 'more'][st.pale]}`, 'Creams and other light tints are a little darker and stronger so they don’t print as white. White itself is unchanged.']);
+  if (st.pale) rows.push(['info', '◐', `Pale colours deepened: ${['', 'a little', 'more', 'strong', 'strongest'][st.pale]}`, 'Creams and other light tints are darker and stronger so they don’t print as white. White itself is unchanged.']);
+  if (oneOn()) rows.push(['info', '◐', `One colour deepened: ${st.oneHex.toUpperCase()}, ${['', 'a little', 'more', 'strong', 'strongest'][st.one]}`, 'Colours close to the picked colour are darker and stronger. Everything else is unchanged.']);
   if (st.noise) rows.push(['info', '≈', `Noise smoothed: ${['', 'Light', 'Medium', 'Strong'][st.noise]}`, 'Speckle and patchy colour evened out on the art at print size, before the dots.']);
   if (st.sharp) rows.push(['info', '↗', `Sharpened ${st.sharp}% at ${(+st.sradius).toFixed(1)} px`, 'Unsharp mask on the art at print size, before the dots.']);
   if (st.clean && st.finish !== 'cut' && knockLook(st.look) && st.ink !== 'one' && linY(hexRgb(st.knock || st.shirt)) < linY([70, 70, 70]))
@@ -6570,7 +6621,7 @@ function loadDoc(d){ // puts a tab's design on screen: its art, settings, histor
   restoring = true;
   const snap = d.snap;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
+  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('one' in snap.s)) Object.assign(st, ONE_KEYS); if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(d.activeRule || 0, Math.max(0, rules.length - 1));
@@ -7425,7 +7476,8 @@ async function sampleArt(){
 const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJPsS8Ac67rNqvHTWuqGLqN7mCPy0iX_NQNZzwda5-wBRZZLgZMq/exec'; // the "DTF Halftone Presets" web app; '' keeps presets in this browser only
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
+const ONE_KEYS = {one: 0, oneHex: null, oneTol: 10}; // Deepen one colour: what a preset from before v184 means
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -7511,7 +7563,7 @@ function applyPreset(p){
   lookHomeDrop();
   if ('shirt' in p.s && !('shirtOff' in p.s)) st.shirtOff = false; // a preset saved before v142 carries its shirt colour
   if (p.trim && art){ const t = findTrim(); if (t && !(t.x === 0 && t.y === 0 && t.w >= art.fullW && t.h >= art.fullH)) trimToArt(art.sizeFrom === 'user'); }
-  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; else if (k === 'dtgTrim') st[k] = dtgOldPx(p.s.dtgEdge); // older presets: these steps off (a v148 trim in px becomes mm)
+  for (const k of PRESET_KEYS) if (k in p.s) st[k] = p.s[k]; else if (k in ONE_KEYS) st[k] = ONE_KEYS[k]; else if (k in EDGE_KEYS) st[k] = EDGE_KEYS[k]; else if (k in SHARP_KEYS) st[k] = SHARP_KEYS[k]; else if (k in BG_KEYS) st[k] = BG_KEYS[k]; else if (k in FLAT_KEYS) st[k] = FLAT_KEYS[k]; else if (k === 'dtgTrim') st[k] = dtgOldPx(p.s.dtgEdge); // older presets: these steps off (a v148 trim in px becomes mm)
   if ('edge' in p.s && !('emode' in p.s)){ st.emode = p.s.edge ? 'near' : 'any'; if (!p.s.edge && p.s.contract){ st.edge = p.s.contract; } } // the first Edge step had two sliders
   st.knock = p.s.knock || null; knockFrom = st.knock ? (p.s.knockFrom || 'hand') : 'shirt';
   Object.assign(lv, LV0, p.levels || {});
@@ -7870,7 +7922,7 @@ function resetSteps(label){ clearTimeout(stepTimer); stepLabel = null; steps = [
 function applySnap(snap){
   restoring = true;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
-  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
+  if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('one' in snap.s)) Object.assign(st, ONE_KEYS); if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
   rules = snap.rules.map(R => ({...R, samples: [...R.samples]})); activeRule = Math.min(activeRule, Math.max(0, rules.length - 1));
@@ -8132,7 +8184,7 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
   let n = 0;
   const c = art.crop; if (!(c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH)) n++;
   for (const id of ['bgGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
-  if (!lvIdentity() || st.pale || st.skin) n++;
+  if (!lvIdentity() || st.pale || st.skin || oneOn()) n++;
   if (!$('toneGroup').hidden && (st.mid !== lookVal('mid') || st.con !== lookVal('con') || Object.keys(HLV0).some(k => st[k] !== HLV0[k]))) n++;
   const t = n ? `${n} changed` : ''; if ($('tuneSum').textContent !== t) $('tuneSum').textContent = t;
 }
@@ -8165,7 +8217,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
