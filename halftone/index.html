@@ -323,6 +323,7 @@ h2{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:u
 #labelBox[hidden]{display:none}
 .trace-body{display:grid;gap:12px}
 .eswatch.bgsw{width:22px;height:22px;vertical-align:middle}
+.hex-in{width:9.5ch;padding:6px 8px;border:1px solid var(--line-strong);border-radius:var(--r);background:transparent;color:inherit;font:inherit;text-transform:uppercase}
 .warn-t{color:var(--warn);font-weight:600}
 .eswatch{display:inline-block;width:12px;height:12px;border:1px solid var(--line-strong);border-radius:var(--r);vertical-align:-1px}
 .name-field .opt{font-weight:500;color:var(--muted)}
@@ -1553,13 +1554,14 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="f-head"><label for="cwarm">Warmth</label><output id="cwarmOut" for="cwarm">0</output></div>
           <input type="range" id="cwarm" min="-100" max="100" step="1" value="0">
         </div>
-        <label class="check-row" data-tip="Like Colorize in Photoshop’s Hue/Saturation: the whole design takes one colour, and keeps its light and dark."><input type="checkbox" id="ctintOn"> Recolour to one colour</label>
+        <label class="check-row" data-tip="Like Colorize in Photoshop’s Hue/Saturation: the whole design takes one colour, and keeps its light and dark. Pale parts come out as a pale wash of it, not the exact colour."><input type="checkbox" id="ctintOn"> Tint the whole design one colour</label>
         <div class="field" id="ctintField" hidden>
-          <div class="ca-col"><input type="color" id="ctintHex" value="#e6007e" aria-label="Colour to recolour to"><span id="ctintTxt">#E6007E</span></div>
+          <div class="ca-col"><input type="color" id="ctintHex" value="#e6007e" aria-label="Colour to tint with"><span id="ctintTxt">#E6007E</span></div>
           <div class="f-head"><label for="ctintAmt">Strength</label><output id="ctintAmtOut" for="ctintAmt">100%</output></div>
           <input type="range" id="ctintAmt" min="0" max="100" step="1" value="100">
         </div>
-        <p class="f-note"><span>Changes the colour of the whole design, before the dots.</span><span class="more-x" hidden> Like Photoshop’s Hue/Saturation. Saturation makes colours stronger or greyer (−100 is black and white). Hue turns every colour around the colour wheel. Warmth leans the design toward orange or blue. Each keeps how light or dark the art is. Recolour gives the whole design one colour. These run first, then Brightness, Contrast and Levels. Hold: Original shows the art as it came in. Double-click a slider to put it back to 0.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <div class="preset-actions"><button class="chip" type="button" id="exactBtn" data-tip="For an exact match, such as a brand colour. Adds a part in Parts set to Recolour and lets you click the colour to change. Then choose the new colour there, or paste its hex code. Fuzziness there decides how many nearby shades change too.">Change a colour to an exact colour</button></div>
+        <p class="f-note"><span>Changes the colour of the whole design, before the dots.</span><span class="more-x" hidden> Like Photoshop’s Hue/Saturation. Saturation makes colours stronger or greyer (−100 is black and white). Hue turns every colour around the colour wheel. Warmth leans the design toward orange or blue. Each keeps how light or dark the art is. Tint gives the whole design one colour and keeps its light and dark, so it is a wash of that colour, not an exact match. For an exact colour, use Change a colour to an exact colour below, or One solid colour in Print style. These run first, then Brightness, Contrast and Levels. Hold: Original shows the art as it came in. Double-click a slider to put it back to 0.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="lv-sub">Deepen pale colours</div>
         <div class="chips" id="paleChips" role="group" aria-label="Deepen pale colours">
           <button class="chip" type="button" data-pale="0" aria-pressed="true">Off</button>
@@ -1588,7 +1590,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="f-head"><label for="oneTol">How close</label><output id="oneTolOut" for="oneTol">10%</output></div>
           <input type="range" id="oneTol" min="3" max="30" step="1" value="10">
         </div>
-        <p class="f-note"><span>Click one colour in the design, such as a cream. Only colours close to it get darker and stronger. Everything else stays as it is.</span><span class="more-x" hidden> The hue stays the same. How close decides how near to the picked colour a colour must be: raise it to catch more shades, lower it if other colours start to change. In Batch, set this up on one file and every file in the set gets it, so the same cream deepens across the whole set. If the design is recoloured (Recolour to one colour, or a Recolour part in Colour ranges), this works on the new colour: do the recolour first, then pick the colour. Print a test before a big run.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>Click one colour in the design, such as a cream. Only colours close to it get darker and stronger. Everything else stays as it is.</span><span class="more-x" hidden> The hue stays the same. How close decides how near to the picked colour a colour must be: raise it to catch more shades, lower it if other colours start to change. In Batch, set this up on one file and every file in the set gets it, so the same cream deepens across the whole set. If the design is recoloured (Tint the whole design, or a Recolour part in Parts), this works on the new colour: do the recolour first, then pick the colour. Print a test before a big run.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="lv-sub">Calm skin tones</div>
         <div class="chips" id="skinChips" role="group" aria-label="Calm skin tones">
           <button class="chip" type="button" data-skin="0" aria-pressed="true">Off</button>
@@ -6010,7 +6012,7 @@ function renderRules(){
       ${R.action === 'ramp' ? ruleSlider(i, 'k0', 'Shirt shows through up to', R.k0 == null ? 10 : R.k0) + ruleSlider(i, 'k1', 'Full ink from', R.k1 == null ? 30 : R.k1) + `<p class="f-note">${st.finish === 'cut' ? 'Clean cut has no dots anywhere, so this changes nothing. Choose Halftone to use it.' : 'These parts get their own dots. As in the Quick start: 0% is the shirt colour, 100% is as far from it as a colour can be. Bring the two closer together for fewer dots and more solid ink; the rest of the design keeps its own settings.'}</p>` + (st.finish === 'cut' ? '' : `<label class="check-row" data-tip="This part’s fades keep more colour as they thin out, like a hand-made halftone glow. For dark tees."><input type="checkbox" data-k="rich"${R.rich ? ' checked' : ''}> Rich fade dots in this part</label>`) : ''}
       ${R.action === 'keepas' ? `<p class="f-note">This part keeps the main settings. Move Brightness to lighten or darken just this part.</p>` : ''}
       ${R.action === 'nodots' ? ruleSlider(i, 'cut', 'Threshold', R.cut == null ? 50 : R.cut) + `<p class="f-note">${st.finish === 'cut' ? 'Clean cut has no dots anywhere, so this changes nothing. Choose Halftone to use it.' : `No dots here: these parts print solid, or are removed where they are less solid than the threshold. Only colours within ${st.ktol}% of the knock-out colour drop out (the Knock-out tolerance), so the part keeps its shading as solid ink.`}</p>` : ''}
-      ${R.action === 'recolour' ? `<div class="knock"><span class="colorbox"><input type="color" data-k="to" value="${R.to || '#ffffff'}" aria-label="New colour for part ${i + 1}"></span><span>The selected colours become this colour, before the knock-out.</span></div>` : ''}
+      ${R.action === 'recolour' ? `<div class="knock"><span class="colorbox"><input type="color" data-k="to" value="${R.to || '#ffffff'}" aria-label="New colour for part ${i + 1}"></span><input type="text" class="hex-in" data-k="toHex" value="${(R.to || '#ffffff').toUpperCase()}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex code of the new colour for part ${i + 1}" data-tip="Type or paste a hex code, such as #1040C0, for an exact match."><span>The selected colours become exactly this colour, before the knock-out.</span></div>` : ''}
       ${R.action === 'ink' ? `<div class="knock"><span class="colorbox"><input type="color" data-k="to" value="${R.to || '#ffffff'}" aria-label="Colour for part ${i + 1}"></span><span>What prints in this part prints in this colour.</span></div>` : ''}
       ${R.action !== 'remove' && R.action !== 'recolour' && R.action !== 'ink' && st.finish !== 'cut' ? briSlider(i, R.bri || 0) : ''}
     </div>`).join('');
@@ -6041,10 +6043,24 @@ $('addRule').addEventListener('click', () => {
   syncRules(); schedule();
   if (d[0] === 'sample') startPick(activeRule);
 });
+$('exactBtn').addEventListener('click', () => { // v188: the quick way to a Recolour part
+  if (!art){ toast('Open a design first.'); return; }
+  const f = folds.find(f => f.g.id === 'rangeGroup');
+  if ($('rangeGroup').hidden){ toast('This print style has no Parts, so one colour can’t be changed here.'); return; }
+  if (rules.length >= MAX_RULES){ if (f){ f.set(true); syncFoldAll(); } $('rangeGroup').scrollIntoView({block: 'nearest', behavior: 'smooth'}); toast('All the parts are in use. Change one of them to Recolour in Parts.'); return; }
+  { const R = newRule('sample', 'recolour'); R.fuzz = 10; rules.push(R); } activeRule = rules.length - 1; // a tighter Fuzziness than a hand-made part, so near-whites and neighbours keep their colour
+  syncRules(); schedule();
+  if (f){ f.set(true); syncFoldAll(); }
+  $('rangeGroup').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  startPick(activeRule);
+});
 const rulesBox = $('rules');
 rulesBox.addEventListener('input', e => {
   const k = e.target.dataset.k, card = e.target.closest('.rule');
-  if (card && k === 'to' && e.target.type === 'color'){ const i = +card.dataset.i; rules[i].to = e.target.value.toLowerCase(); setActive(i); schedule(); return; }
+  if (card && k === 'to' && e.target.type === 'color'){ const i = +card.dataset.i; rules[i].to = e.target.value.toLowerCase(); const hx = card.querySelector('[data-k="toHex"]'); if (hx) hx.value = rules[i].to.toUpperCase(); setActive(i); schedule(); return; }
+  if (card && k === 'toHex'){ let v = e.target.value.trim(); if (/^[0-9a-f]{6}$/i.test(v)) v = '#' + v; // a pasted code with or without the #
+    if (/^#[0-9a-f]{6}$/i.test(v)){ const i = +card.dataset.i; rules[i].to = v.toLowerCase(); const c = card.querySelector('[data-k="to"]'); if (c) c.value = rules[i].to; setActive(i); schedule(); }
+    return; }
   if (!card || !k || e.target.type !== 'range') return;
   const i = +card.dataset.i, R = rules[i];
   if (k === 'areaV'){ st.areaV = +e.target.value; $(`r${i}areaVOut`).textContent = mmTxt(areaMm()); remember(); return; }
@@ -7360,7 +7376,7 @@ function settingsText(){
   const finish = st.finish === 'cut' ? `clean cut at ${st.cut}%` + (st.flat ? `; flat colours (${st.flatN || 'auto'}${lastFlat ? ': ' + lastFlat.pal.filter(c => !c[4]).map(c => rgbHex(c[0], c[1], c[2]).toUpperCase()).join(' ') : ''}); tidy under ${st.flatTidy} mm; smooth edges ${st.flatSmooth == null ? 4 : st.flatSmooth}` + (traceBgHex() ? `; tracing background ${traceBgHex().toUpperCase()}` : '') : '') : `${st.lpi} lpi; ${st.angle} deg; ${st.shape} dots; drop under ${st.drop}%; solid above ${st.solid}%`;
   const ruleText = (R, i) => `range ${i + 1}: ${R.type === 'sample' ? 'colours ' + R.samples.join(' ').toUpperCase() : R.type + ' ' + R.range + '%'}` +
     ` fuzziness ${R.fuzz}%${R.invert ? ' inverted' : ''} -> ${R.action}${R.action === 'fade' ? ' ' + R.keep + '%' : ''}${R.action === 'ramp' ? ` ${R.k0 == null ? 10 : R.k0}-${R.k1 == null ? 30 : R.k1}%` : ''}${R.action === 'nodots' ? ' at ' + (R.cut == null ? 50 : R.cut) + '%' : ''}${R.action === 'recolour' ? ' ' + (R.to || '#ffffff').toUpperCase() : ''}`;
-  const levels = (lv.sat ? (lv.sat === -100 ? '; black and white' : `; saturation ${lv.sat > 0 ? '+' : ''}${lv.sat}`) : '') + (lv.hue ? `; hue ${lv.hue > 0 ? '+' : ''}${lv.hue}°` : '') + (lv.warm ? `; ${lv.warm > 0 ? 'warmer' : 'cooler'} ${Math.abs(lv.warm)}` : '') + (lv.tintOn && lv.tintAmt ? `; recoloured ${String(lv.tint).toUpperCase()} ${lv.tintAmt}%` : '') +
+  const levels = (lv.sat ? (lv.sat === -100 ? '; black and white' : `; saturation ${lv.sat > 0 ? '+' : ''}${lv.sat}`) : '') + (lv.hue ? `; hue ${lv.hue > 0 ? '+' : ''}${lv.hue}°` : '') + (lv.warm ? `; ${lv.warm > 0 ? 'warmer' : 'cooler'} ${Math.abs(lv.warm)}` : '') + (lv.tintOn && lv.tintAmt ? `; tinted ${String(lv.tint).toUpperCase()} ${lv.tintAmt}%` : '') +
     (lv.bri ? `; brightness ${lv.bri > 0 ? '+' : ''}${lv.bri}` : '') + (lv.bc ? `; contrast ${lv.bc > 0 ? '+' : ''}${lv.bc}` : '') + ((lv.bri || lv.bc) && lv.lum !== false ? ' (colour strength kept)' : '') +
     (levelsOnlyIdentity() ? '' : `; levels ${lv.b} ${lv.g.toFixed(2)} ${lv.w} output ${lv.ob}-${lv.ow}`);
   return `${look}${levels}; ${finish}` + (rules.length ? '; ' + rules.map(ruleText).join('; ') : '') +
