@@ -1114,7 +1114,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" type="button" data-strip="lpi" data-tip="Halftone only. Click a part of the open design: the same 60 mm patch is saved at 25, 30, 35 and 45 lpi, labelled, to print and compare.">Test strip: dot sizes</button>
       <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at Off, A little and More.">Test strip: pale colours</button>
       <button class="btn" type="button" data-strip="skin" data-tip="Click a part of the open design, such as a face: the same 60 mm patch is saved with Calm skin tones at Off, A little and More.">Test strip: skin tones</button>
-      <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off, 0.02, 0.04, 0.06 and 0.08 mm. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
+      <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off and every step from 0.02 to 0.14 mm, in two rows. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
       </div></div>
       <button class="btn" type="button" id="openBtn">Open art</button>
       <input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg" hidden>
@@ -1669,6 +1669,9 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <button class="chip" type="button" data-spread="0.04" aria-pressed="false">0.04 mm</button>
             <button class="chip" type="button" data-spread="0.06" aria-pressed="false">0.06 mm</button>
             <button class="chip" type="button" data-spread="0.08" aria-pressed="false">0.08 mm</button>
+            <button class="chip" type="button" data-spread="0.1" aria-pressed="false">0.10 mm</button>
+            <button class="chip" type="button" data-spread="0.12" aria-pressed="false">0.12 mm</button>
+            <button class="chip" type="button" data-spread="0.14" aria-pressed="false">0.14 mm</button>
           </div>
           <p class="f-note" id="spreadNote"></p>
           <p class="f-note"><span>For glows and fades that print stronger than they look here.</span><span class="more-x" hidden> On a dark shirt each dot has white ink under it and spreads a little, so it prints bigger and brighter than on screen. This makes every dot that much smaller to allow for it, and the faintest dots drop out. It is kept on this computer and used for every Halftone design on a dark shirt. To choose it, print <b>Test strip: dark shirt dots</b> (More, Print tests) and pick the patch that looks most like the design does on screen with this set to Off.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
@@ -3369,8 +3372,8 @@ let tuneOpen = false; // the Fine-tune block (every section but the three number
 try { tuneOpen = localStorage.getItem('tsw-dtf-tune') === 'open'; } catch(e){}
 let showRuler = true; // mm rulers along the bottom and left of each view
 let darkGain = 0; // Dark shirt allowance in mm: a setting of this computer, for every design
-try { const v = +localStorage.getItem('tsw-dtf-spread'); if (v > 0 && v <= 0.12) darkGain = v; } catch(e){}
-const SPREADS = [0, 0.02, 0.04, 0.06, 0.08];
+try { const v = +localStorage.getItem('tsw-dtf-spread'); if (v > 0 && v <= 0.2) darkGain = v; } catch(e){}
+const SPREADS = [0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14];
 const spreadName = v => v ? v.toFixed(2) + ' mm' : 'Off';
 function darkShirt(){ try { if (st.shirtOff) return false; const c = hexRgb(st.shirt); return 0.299*c[0] + 0.587*c[1] + 0.114*c[2] < 70; } catch(e){ return false; } }
 function spreadOn(){ return darkGain > 0 && st.finish === 'dots' && darkShirt(); }
@@ -4854,12 +4857,12 @@ async function stripMake(x, y){
       const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(outCanvas, sx, sy, tw, th, 0, 0, tw, th); tiles.push(c);
     }
     const gap = Math.round(4/25.4*DPI), band = Math.round(9/25.4*DPI), tw = tiles[0].width, th = tiles[0].height;
-    const o = document.createElement('canvas'); o.width = tw*vals.length + gap*(vals.length - 1); o.height = th + band; const ox = o.getContext('2d');
+    const o = document.createElement('canvas'); const cols = isSpr ? 4 : vals.length, rws = Math.ceil(vals.length/cols); o.width = tw*cols + gap*(cols - 1); o.height = (th + band)*rws + gap*(rws - 1); const ox = o.getContext('2d');
     const under = isDtg() ? dtgColour() : st.shirt, u = hexRgb(under);
     if (isDtg() && !dtgClear()){ ox.fillStyle = under; ox.fillRect(0, 0, o.width, o.height); }
     ox.fillStyle = 0.299*u[0] + 0.587*u[1] + 0.114*u[2] < 128 ? '#ffffff' : '#111111';
     ox.font = `700 ${Math.round(4/25.4*DPI)}px Inter, Arial, sans-serif`; ox.textBaseline = 'middle';
-    names.forEach((t, i) => { ox.drawImage(tiles[i], i*(tw + gap), 0); ox.fillText(isLpi ? t : isSpr ? `Allowance: ${t}` : `${STRIPS[key]}: ${t}`, i*(tw + gap), th + band/2 + 4, tw); });
+    names.forEach((t, i) => { const cx = (i % cols)*(tw + gap), cy = Math.floor(i/cols)*(th + band + gap); ox.drawImage(tiles[i], cx, cy); ox.fillText(isLpi ? t : isSpr ? `Allowance: ${t}` : `${STRIPS[key]}: ${t}`, cx, cy + th + band/2 + 4, tw); });
     const raw = await new Promise((res, rej) => o.toBlob(b => b ? res(b) : rej(new Error('The browser could not make the test strip.')), 'image/png'));
     png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Test strip: ${STRIPS[key]} at ${names.join(', ')}`]]);
     name = fileName().replace(/\.png$/i, '').replace(isLpi ? /_\d+lpi/ : /$^/, '') + `_test-strip-${key}.png`;
@@ -7459,6 +7462,12 @@ const STARTERS = [ // v65: tuned on the owner's example designs (sky collage, da
    s: {look: 'knock', k0: 8, k1: 45}},
   {name: 'Vintage full halftone · dark tee', desc: 'The whole design becomes dots by brightness, in rich colour, for a worn, vintage feel on dark tees.',
    s: {look: 'full', shirt: '#111111', k0: 0, k1: 55, rich: true, drop: 18, solid: 92}} // full ink from 55%: at 100% a dark design (Elefus) nearly vanished
+  ,{name: 'Premium · black tee', desc: 'The everyday black tee look with finer dots: 35 lines per inch, the smoothest fade our printer held on the test chart. Dots show less up close. Dot limits stay on Standard, so the smallest dots and gaps still hold. Best for art that is sharp at the print size.',
+   s: {look: 'deep', shirt: '#111111', k0: 8, k1: 30, lpi: 35, drop: 19, solid: 84}},
+  {name: 'Premium · white tee', desc: 'The everyday white tee look with finer dots: 35 lines per inch, the smoothest fade our printer held on the test chart. Dots show less up close. Dot limits stay on Standard. Best for art that is sharp at the print size.',
+   s: {look: 'deep', shirt: '#ffffff', k0: 8, k1: 30, lpi: 35, drop: 19, solid: 84}},
+  {name: 'Premium · glows & soft shadows', desc: 'Glows, drop shadows and fades turn into finer dots: 35 lines per inch, the smoothest fade our printer held on the test chart. Solid parts stay solid. Keeps the shirt colour you have. On a dark shirt, set Dark shirt allowance too (Fine-tune, Ink density).',
+   s: {look: 'edges', k0: 0, k1: 100, hard: 0, lpi: 35, drop: 19, solid: 84}}
 ];
 const RECIPES = [
   {name: 'Elefus · flames fade, skull stays solid', desc: 'From the Elefus job (red flames, grey skull, black tee). Flames fade into the shirt through rich dots; the grey skull stays solid, a little brighter, with dots only in its shadows. For solid lettering in the same colour as the flames, add a part: Everything (in a marked area), box the word, Own dots 6 to 30.',
@@ -7509,7 +7518,7 @@ function syncPresets(selName, where){
   const opt = (p, key) => `<option value="${key}">${esc(p.name)}</option>`;
   const fits = p => !p.s || !p.s.finish || routeOf(p.s.finish) === routeOf(st.finish); // this print style's presets (older ones without one show in both)
   const opts = (list, w) => list.map((p, i) => fits(p) ? opt(p, w + i) : '').join('');
-  let html = '<option value="">Choose a preset…</option>' + (st.finish === 'cut' ? '' : `<optgroup label="Starters · 30 lpi">${STARTERS.map((p, i) => opt(p, 'b' + i)).join('')}</optgroup><optgroup label="Claude recipes">${RECIPES.map((p, i) => opt(p, 'c' + i)).join('')}</optgroup>`), any = st.finish !== 'cut';
+  let html = '<option value="">Choose a preset…</option>' + (st.finish === 'cut' ? '' : `<optgroup label="Starters">${STARTERS.map((p, i) => opt(p, 'b' + i)).join('')}</optgroup><optgroup label="Claude recipes">${RECIPES.map((p, i) => opt(p, 'c' + i)).join('')}</optgroup>`), any = st.finish !== 'cut';
   const add = (label, o) => { if (o){ html += `<optgroup label="${label}">${o}</optgroup>`; any = true; } };
   if (SYNC_URL){ add('Shared with all computers', opts(shared, 's')); add('This computer only', opts(presets, 'l')); }
   else add('Saved on this computer', opts(presets, 'l'));
@@ -7611,7 +7620,10 @@ const SPEED_BUILT = [
   {label: 'White tee', short: 'Everyday prints on white', starter: 'White tee · everyday'},
   {label: 'Coloured tee', swatch: 'multi', short: 'Everyday prints on a colour', starter: 'Coloured tee · everyday'},
   {label: 'Dark photo on black', short: 'Brightens a dim photo', starter: 'Black tee · dark photo, brightened'},
-  {label: 'Glows & soft shadows', short: 'Soft glows become dots', starter: 'Glows & soft shadows · any tee'}
+  {label: 'Glows & soft shadows', short: 'Soft glows become dots', starter: 'Glows & soft shadows · any tee'},
+  {label: 'Premium black tee', short: 'Finer dots, 35 lines per inch', starter: 'Premium · black tee'},
+  {label: 'Premium white tee', short: 'Finer dots, 35 lines per inch', starter: 'Premium · white tee'},
+  {label: 'Premium glows', short: 'Finer dots for glows and fades', starter: 'Premium · glows & soft shadows'}
 ];
 const SPEED_N = 6;
 let slots = (() => { const a = [].concat(readJSON('tsw-dtf-slots', [])); return Array.from({length: SPEED_N}, (_, i) => a[i] && isPreset(a[i]) ? a[i] : null); })();
@@ -8626,7 +8638,7 @@ const batchLists = () => ({b: STARTERS, c: RECIPES, s: shared, l: presets});
 function batchPresetOpts(g){
   const sel = g.preset, L = batchLists();
   const grp = (label, w) => L[w].length ? `<optgroup label="${label}">${L[w].map((p, i) => `<option value="${w}${i}"${sel && sel.where === w && sameName(sel.name, p.name) ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>` : '';
-  return `<option value="">${g.snap && !sel ? 'Set up by hand' : 'Choose a preset…'}</option>` + grp('Starters · 30 lpi', 'b') + grp('Claude recipes', 'c')
+  return `<option value="">${g.snap && !sel ? 'Set up by hand' : 'Choose a preset…'}</option>` + grp('Starters', 'b') + grp('Claude recipes', 'c')
     + (SYNC_URL ? grp('Shared with all computers', 's') + grp('This computer only', 'l') : grp('Saved on this computer', 'l'));
 }
 function batchUsePreset(g, key){
