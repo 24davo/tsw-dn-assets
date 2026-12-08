@@ -1120,7 +1120,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <a class="btn" id="testChart" href="https://24davo.github.io/tsw-dn-assets/halftone/test-chart.png" target="_blank" rel="noopener" style="text-decoration:none" data-tip="One sheet, 190 × 270 mm, to print at 100%: fades at 25 to 45 lpi, tints, and dots, gaps and lines from 0.08 to 0.85 mm. Print it once for each printer, film or powder.">Test chart: dots and lines</a>
       <button class="btn" type="button" id="testGain" data-tip="Makes one sheet, 190 × 270 mm, to print at 100%: flat tints from 5% to 100% in cyan, magenta, yellow, black, red, green, blue and white, at 25, 30, 35 and 45 lpi. Where a tint looks solid before 100%, the dots are spreading (dot gain).">Test chart: dot gain in colour</button>
       <button class="btn" type="button" data-strip="lpi" data-tip="Halftone only. Click a part of the open design: the same 60 mm patch is saved at 25, 30, 35 and 45 lpi, labelled, to print and compare.">Test strip: dot sizes</button>
-      <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at Off, A little, More, Strong and Strongest.">Test strip: pale colours</button>
+      <button class="btn" type="button" data-strip="pale" data-tip="Click a part of the open design: the same 60 mm patch is saved with Deepen pale colours at every step from Off to Strongest, in two rows.">Test strip: pale colours</button>
       <button class="btn" type="button" data-strip="skin" data-tip="Click a part of the open design, such as a face: the same 60 mm patch is saved with Calm skin tones at Off, A little and More.">Test strip: skin tones</button>
       <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off and every step from 0.02 to 0.14 mm, in two rows. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
       </div></div>
@@ -1564,6 +1564,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="chips" id="paleChips" role="group" aria-label="Deepen pale colours">
           <button class="chip" type="button" data-pale="0" aria-pressed="true">Off</button>
           <button class="chip" type="button" data-pale="1" aria-pressed="false">A little</button>
+          <button class="chip" type="button" data-pale="1.33" aria-pressed="false">Some</button>
+          <button class="chip" type="button" data-pale="1.67" aria-pressed="false">Medium</button>
           <button class="chip" type="button" data-pale="2" aria-pressed="false">More</button>
           <button class="chip" type="button" data-pale="3" aria-pressed="false">Strong</button>
           <button class="chip" type="button" data-pale="4" aria-pressed="false">Strongest</button>
@@ -1576,6 +1578,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="chips" id="oneChips" role="group" aria-label="Deepen one colour">
           <button class="chip" type="button" data-one="0" aria-pressed="true">Off</button>
           <button class="chip" type="button" data-one="1" aria-pressed="false">A little</button>
+          <button class="chip" type="button" data-one="1.33" aria-pressed="false">Some</button>
+          <button class="chip" type="button" data-one="1.67" aria-pressed="false">Medium</button>
           <button class="chip" type="button" data-one="2" aria-pressed="false">More</button>
           <button class="chip" type="button" data-one="3" aria-pressed="false">Strong</button>
           <button class="chip" type="button" data-one="4" aria-pressed="false">Strongest</button>
@@ -2251,9 +2255,9 @@ function engine(){
   }
   /* Deepen pale colours: a light, tinted pixel moves further from white along its own hue (its distance from white is
      multiplied). How light it is and how much colour it has decide how much: white and near-greys get none. */
-  const PALE = [0, 1.7, 2.6, 3.6, 5];
+  const PALE = [0, 1.7, 2.6, 3.6, 5], PALE_MID = {1.33: 2.0, 1.67: 2.3}; // v186: Some and Medium, evenly between A little and More
   function deepenPale(d, w, h, level){
-    const k = PALE[level]; if (!k) return;
+    const k = PALE[level] || PALE_MID[level]; if (!k) return;
     for (let i = 0, n = w*h*4; i < n; i += 4){
       if (!d[i + 3]) continue;
       const r = d[i], g = d[i + 1], b = d[i + 2], mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
@@ -2273,9 +2277,9 @@ function engine(){
   /* Deepen one colour (v184): pixels close to a picked colour move further from white along their own hue, the same way
      Deepen pale colours works, so they print darker and stronger. Full strength within the tolerance, easing to nothing
      at 1.6 times it. The change stops well before any channel reaches 0, so the hue holds. */
-  const ONE = [0, 1.4, 1.9, 2.6, 3.4];
+  const ONE = [0, 1.4, 1.9, 2.6, 3.4], ONE_MID = {1.33: 1.57, 1.67: 1.73};
   function deepenOne(d, w, h, o){
-    const k = ONE[o.amt]; if (!k) return;
+    const k = ONE[o.amt] || ONE_MID[o.amt]; if (!k) return;
     const R = o.rgb[0], G = o.rgb[1], B = o.rgb[2], t0 = o.tol*4.417, t1 = t0*1.6, t0q = t0*t0, t1q = t1*t1;
     for (let i = 0, n = w*h*4; i < n; i += 4){
       if (!d[i + 3]) continue;
@@ -3787,6 +3791,7 @@ function buildOrigMask(){
 }
 
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
+const DEEP_WORD = {1: 'a little', 1.33: 'some', 1.67: 'medium', 2: 'more', 3: 'strong', 4: 'strongest'};
 const oneOn = () => !!(st.one && st.oneHex && /^#[0-9a-f]{6}$/i.test(st.oneHex));
 const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (oneOn() ? `o${st.one}${st.oneHex}${st.oneTol}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') + (dtgKo() ? 'k' : '') : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
@@ -4896,7 +4901,7 @@ function stripStart(key){
 }
 async function stripMake(x, y){
   const key = stripKey, isSpr = key === 'spread', was = isSpr ? darkGain : st[key]; if (!art || stripBusy || !(key in STRIPS)) return;
-  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : isSpr ? SPREADS : key === 'pale' ? [0, 1, 2, 3, 4] : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : isSpr ? SPREADS.map(spreadName) : ['Off', 'A little', 'More', 'Strong', 'Strongest'].slice(0, vals.length);
+  const isLpi = key === 'lpi', vals = isLpi ? STRIP_LPI : isSpr ? SPREADS : key === 'pale' ? [0, 1, 1.33, 1.67, 2, 3, 4] : [0, 1, 2], names = isLpi ? STRIP_LPI.map(v => v + ' lpi') : isSpr ? SPREADS.map(spreadName) : key === 'pale' ? ['Off', 'A little', 'Some', 'Medium', 'More', 'Strong', 'Strongest'] : ['Off', 'A little', 'More'];
   const wasDens = {drop: st.drop, solid: st.solid}, level = isLpi ? densLevel() : null; // dot limits follow the lpi when they sit on a level, as with the slider
   stripBusy = true; let png = null, name = '';
   const settle = async () => { await new Promise(r => setTimeout(r, 200)); await idle(); await new Promise(r => setTimeout(r, 80)); await idle(); };
@@ -4910,7 +4915,7 @@ async function stripMake(x, y){
       const c = document.createElement('canvas'); c.width = tw; c.height = th; c.getContext('2d').drawImage(outCanvas, sx, sy, tw, th, 0, 0, tw, th); tiles.push(c);
     }
     const gap = Math.round(4/25.4*DPI), band = Math.round(9/25.4*DPI), tw = tiles[0].width, th = tiles[0].height;
-    const o = document.createElement('canvas'); const cols = isSpr ? 4 : vals.length, rws = Math.ceil(vals.length/cols); o.width = tw*cols + gap*(cols - 1); o.height = (th + band)*rws + gap*(rws - 1); const ox = o.getContext('2d');
+    const o = document.createElement('canvas'); const cols = isSpr || vals.length > 5 ? 4 : vals.length, rws = Math.ceil(vals.length/cols); o.width = tw*cols + gap*(cols - 1); o.height = (th + band)*rws + gap*(rws - 1); const ox = o.getContext('2d');
     const under = isDtg() ? dtgColour() : st.shirt, u = hexRgb(under);
     if (isDtg() && !dtgClear()){ ox.fillStyle = under; ox.fillRect(0, 0, o.width, o.height); }
     ox.fillStyle = 0.299*u[0] + 0.587*u[1] + 0.114*u[2] < 128 ? '#ffffff' : '#111111';
@@ -6311,8 +6316,8 @@ function updateChecks(){
   if (st.bgOn && Array.isArray(bgFound)) rows.push(['info', '✂', `Background removed (${(st.bgHex || rgbHex(bgFound[0], bgFound[1], bgFound[2])).toUpperCase()})`, `Cleared where it joins the outside edge, within ${st.bgTol}%. The same colour inside the design stays.`]);
   if (art && art.sel) rows.push(['info', '◐', 'A selected area is on', selGuardOn() ? 'The knock-out, shadow removal and other changes happen inside the selection only. The rest prints as opened, with nothing removed. Clear it (above the art) to change the whole design.' : selWorks() ? 'Skin tones, pale colours, smoothing and sharpen change only inside the selection. Clear it (above the art) to change the whole design.' : 'Nothing is using it yet: it limits Calm skin tones, Deepen pale colours, Smooth out noise and Sharpen.']);
   if (st.skin) rows.push(['info', '◐', `Skin tones calmed: ${['', 'a little', 'more'][st.skin]}`, 'Skin-like colours are eased back so faces don’t print too orange or red. Print a test strip to check.']);
-  if (st.pale) rows.push(['info', '◐', `Pale colours deepened: ${['', 'a little', 'more', 'strong', 'strongest'][st.pale]}`, 'Creams and other light tints are darker and stronger so they don’t print as white. White itself is unchanged.']);
-  if (oneOn()) rows.push(['info', '◐', `One colour deepened: ${st.oneHex.toUpperCase()}, ${['', 'a little', 'more', 'strong', 'strongest'][st.one]}`, 'Colours close to the picked colour are darker and stronger. Everything else is unchanged.']);
+  if (st.pale) rows.push(['info', '◐', `Pale colours deepened: ${DEEP_WORD[st.pale] || ''}`, 'Creams and other light tints are darker and stronger so they don’t print as white. White itself is unchanged.']);
+  if (oneOn()) rows.push(['info', '◐', `One colour deepened: ${st.oneHex.toUpperCase()}, ${DEEP_WORD[st.one] || ''}`, 'Colours close to the picked colour are darker and stronger. Everything else is unchanged.']);
   if (st.noise) rows.push(['info', '≈', `Noise smoothed: ${['', 'Light', 'Medium', 'Strong'][st.noise]}`, 'Speckle and patchy colour evened out on the art at print size, before the dots.']);
   if (st.sharp) rows.push(['info', '↗', `Sharpened ${st.sharp}% at ${(+st.sradius).toFixed(1)} px`, 'Unsharp mask on the art at print size, before the dots.']);
   if (st.clean && st.finish !== 'cut' && knockLook(st.look) && st.ink !== 'one' && linY(hexRgb(st.knock || st.shirt)) < linY([70, 70, 70]))
@@ -8874,7 +8879,7 @@ function renderBatch(){
           <div class="bi-pic"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`}>${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="" draggable="false">` : ''}</div>
           <input class="bi-tick" type="checkbox" ${it.on ? 'checked' : ''}${L ? ' disabled' : ''} aria-label="Include ${esc(it.name)}">
           ${L ? '' : `<button class="bi-x" type="button" data-act="drop" aria-label="Remove ${esc(it.name)}">×</button>`}
-          <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}${it.chk ? `<div class="bi-note bi-chk" title="Marked as checked and done by hand. It changes nothing in the file, and stays until you undo it."><span>Checked</span>${L ? '' : '<button class="link" type="button" data-act="unchk" data-tip="Takes the Checked mark off this file.">Undo</button>'}</div>` : L ? '' : '<div class="bi-note bi-todo"><button class="link" type="button" data-act="chk" data-tip="Mark this file as checked and done, so you can see where you are up to. It changes nothing in the file.">Mark as checked</button></div>'}
+          <div class="bi-name" title="${esc(it.name)}">${esc(it.name)}</div>${dup.has(it) ? `<div class="bi-note bi-dup" title="The same file as ${esc(dup.get(it).name)}">Same file as ${esc(dup.get(it).name)}</div>` : ''}${needTxt(it) ? `<div class="bi-note bi-need" title="From the Workboard: how many prints this design needs.">${needTxt(it)}</div>` : ''}${it.note ? `<div class="bi-note" title="${esc(it.note)}">${esc(it.note)}</div>` : ''}${it.own ? `<div class="bi-note bi-own" title="${esc('This file has its own edit' + (it.own.desc ? ': ' + it.own.desc : '') + '. It saves with the set. The set’s settings does not change it.' + (it.own.sized ? ' It keeps its own print size too.' : ' It still follows the set’s print size.'))}"><span>Own edit${it.own.sized ? ' · own size' : ''}</span>${L ? '' : '<button class="link" type="button" data-act="unown" data-tip="Drops this file’s own edit. It goes back to the set’s settings.">Back to set</button>'}</div>` : ''}${it.chk ? `<div class="bi-note bi-chk" title="Marked as edited and done by hand. It changes nothing in the file, and stays until you undo it."><span>Edited</span>${L ? '' : '<button class="link" type="button" data-act="unchk" data-tip="Takes the Edited mark off this file.">Undo</button>'}</div>` : L ? '' : '<div class="bi-note bi-todo"><button class="link" type="button" data-act="chk" data-tip="Mark this file as edited and done, so you can see where you are up to. It changes nothing in the file.">Mark as edited</button></div>'}
           <div class="bi-row">${big ? '<span class="bi-warn">Over 400 × 500 mm</span>' : `<span>${batchSizeTxt(g, it)}</span>`}${it.saved ? '<span class="bi-done" data-tip="Processed with the settings it has now. The label goes when the settings change.">Processed</span>' : ''}${it.lost ? `<span class="bi-warn" data-tip="${esc(it.lost)}">Dots lost</span>` : ''}${it.sheet ? `<span class="bi-sheet" data-tip="${sheetTip}">${esc(sheetTxt(it))}</span>` : ''}</div></div>`;
       }).join('')}</div>`;
     const tick = `<input class="bg-tick" type="checkbox" ${g.on ? 'checked' : ''} aria-label="Include the set ${esc(g.name)} in Process ticked sets" data-tip="Ticked sets are worked out together by Process ticked sets.">`;
@@ -8884,8 +8889,8 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as checked and done by hand.">Checked</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
-        <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} checked` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
+        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as edited and done by hand.">Edited</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} edited` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
         <div class="bt-set${g.snap ? '' : ' todo'}" title="${esc(g.snap ? g.desc || 'Set up' : 'Not set up yet')}">${g.snap ? esc(g.desc || 'Set up') : 'Not set up yet'}</div>
