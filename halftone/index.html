@@ -1570,7 +1570,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <button class="chip" type="button" data-pale="3" aria-pressed="false">Strong</button>
           <button class="chip" type="button" data-pale="4" aria-pressed="false">Strongest</button>
         </div>
-        <p class="f-note"><span>For creams and other light tints that print as white. Makes them darker and stronger so they hold their colour. Strong and Strongest go a lot further.</span><span class="more-x" hidden> True white, light greys and all the darker colours stay as they are. The hue stays the same. Print a test before a big run: how much is needed depends on the colour and the shirt.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>For creams and other light tints that print as white. Makes them darker and stronger so they hold their colour. Strong and Strongest go a lot further.</span><span class="more-x" hidden> True white, light greys and all the darker colours stay as they are. The hue stays the same. If the design is recoloured, the new colours are the ones deepened. Print a test before a big run: how much is needed depends on the colour and the shirt.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <p class="f-note"><button class="link" type="button" data-strip="pale">Save a test strip for pale colours</button></p>
         <div class="lv-sub">Deepen one colour</div>
         <div class="knock"><span class="eswatch bgsw" id="oneSwatch" aria-hidden="true"></span><span id="oneTxt">No colour picked yet.</span></div>
@@ -1588,7 +1588,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="f-head"><label for="oneTol">How close</label><output id="oneTolOut" for="oneTol">10%</output></div>
           <input type="range" id="oneTol" min="3" max="30" step="1" value="10">
         </div>
-        <p class="f-note"><span>Click one colour in the design, such as a cream. Only colours close to it get darker and stronger. Everything else stays as it is.</span><span class="more-x" hidden> The hue stays the same. How close decides how near to the picked colour a colour must be: raise it to catch more shades, lower it if other colours start to change. In Batch, set this up on one file and every file in the set gets it, so the same cream deepens across the whole set. Print a test before a big run.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>Click one colour in the design, such as a cream. Only colours close to it get darker and stronger. Everything else stays as it is.</span><span class="more-x" hidden> The hue stays the same. How close decides how near to the picked colour a colour must be: raise it to catch more shades, lower it if other colours start to change. In Batch, set this up on one file and every file in the set gets it, so the same cream deepens across the whole set. If the design is recoloured (Recolour to one colour, or a Recolour part in Colour ranges), this works on the new colour: do the recolour first, then pick the colour. Print a test before a big run.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="lv-sub">Calm skin tones</div>
         <div class="chips" id="skinChips" role="group" aria-label="Calm skin tones">
           <button class="chip" type="button" data-skin="0" aria-pressed="true">Off</button>
@@ -2292,6 +2292,33 @@ function engine(){
       d[i] = 255 - (255 - r)*f; d[i + 1] = 255 - (255 - g)*f; d[i + 2] = 255 - (255 - b)*f;
     }
   }
+  /* v187: Deepen pale colours and Deepen one colour for one pixel, the same sums as above. Used after a Recolour. */
+  const dq = new Float32Array(3);
+  function palePx(r, g, b, level){
+    dq[0] = r; dq[1] = g; dq[2] = b; const k = PALE[level] || PALE_MID[level]; if (!k) return;
+    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const L = (mx + mn)/510; if (L <= 0.62) return;
+    const c = mx - mn; if (c <= 5) return;
+    let wl = (L - 0.62)/0.16; if (wl > 1) wl = 1; wl = wl*wl*(3 - 2*wl);
+    let wc = (c - 5)/12; if (wc > 1) wc = 1; wc = wc*wc*(3 - 2*wc);
+    const ww = wl*wc; let f = 1 + (k - 1)*ww;
+    if (level > 2){
+      const f2 = 1 + (PALE[2] - 1)*ww; let f3 = 1 + (PALE[3] - 1)*ww; const l3 = 0.5/(1 - L); if (f3 > l3) f3 = l3; if (f3 < f2) f3 = f2;
+      if (level === 3) f = f3;
+      else { let l4 = 0.64/(1 - L); const hl = 235/(255 - mn); if (hl < l4) l4 = hl; if (f > l4) f = l4; if (f < f3) f = f3; }
+    }
+    let v = 255 - (255 - r)*f; dq[0] = v < 0 ? 0 : v; v = 255 - (255 - g)*f; dq[1] = v < 0 ? 0 : v; v = 255 - (255 - b)*f; dq[2] = v < 0 ? 0 : v;
+  }
+  function onePx(r, g, b, o){
+    dq[0] = r; dq[1] = g; dq[2] = b; const k = ONE[o.amt] || ONE_MID[o.amt]; if (!k) return;
+    const t0 = o.tol*4.417, t1 = t0*1.6, dr = r - o.rgb[0], dg = g - o.rgb[1], db = b - o.rgb[2], dm = (dr + dg + db)/3;
+    const q = 3*((dr - dm)*(dr - dm) + (dg - dm)*(dg - dm) + (db - dm)*(db - dm)) + 1.8*dm*dm;
+    if (q >= t1*t1) return;
+    let wt = 1; if (q > t0*t0){ wt = (t1 - Math.sqrt(q))/(t1 - t0); wt = wt*wt*(3 - 2*wt); }
+    const mn = r < g ? (r < b ? r : b) : (g < b ? g : b); if (mn >= 255) return;
+    let f = 1 + (k - 1)*wt; const lim = (255 - mn*0.35)/(255 - mn); if (f > lim) f = lim;
+    let v = 255 - (255 - r)*f; dq[0] = v < 0 ? 0 : v; v = 255 - (255 - g)*f; dq[1] = v < 0 ? 0 : v; v = 255 - (255 - b)*f; dq[2] = v < 0 ? 0 : v;
+  }
   /* Calm skin tones: skin-like colours (red-orange to pink hues, medium strength, not dark) lose a little colour, and the
      reddest of them lean slightly towards yellow. Strong pure reds are left alone, so a red logo isn't dulled. */
   const SKIN = [0, 0.16, 0.30];
@@ -2491,6 +2518,7 @@ function engine(){
     }
     // colour ranges, applied in order to each pixel's ink amount; sel keeps one range's selection for the Selection view.
     // Recolour ranges run first, before the knock-out, so a recoloured part is judged by its new colour.
+    const deep = p.deep || null; // v187: Deepen, done here after the recolour
     const rules = p.rules || [], nr = rules.length, selOut = p.selOut;
     const recol = rules.map((R, k) => R.action === 'recolour' ? k : -1).filter(k => k >= 0);
     const nc = rules.filter(R => R.action === 'remove' || R.action === 'fade' || R.action === 'solid').length; // nc: ranges that change the ink
@@ -2589,6 +2617,10 @@ function engine(){
             if (k === selOut) sel[i >> 2] = (s*255 + 0.5) | 0;
             if (s > 0){ r += (R.to[0] - r)*s; g += (R.to[1] - g)*s; b += (R.to[2] - b)*s; }
           }
+        }
+        if (deep && !gout){ // v187: the recoloured colour is the one that gets deepened
+          if (deep.one){ onePx(r, g, b, deep.one); r = dq[0]; g = dq[1]; b = dq[2]; }
+          if (deep.pale){ palePx(r, g, b, deep.pale); r = dq[0]; g = dq[1]; b = dq[2]; }
         }
         if (pre.length){
           const Lp = (0.299*r + 0.587*g + 0.114*b)/255, r0 = r, g0 = g, b0 = b;
@@ -3527,6 +3559,7 @@ function paramsBase(){
           k0: st.k0/100, k1: st.k1/100, ktol: st.ktol/100, knock: hexRgb(st.knock || st.shirt), thin: st.thin !== false, kmix: st.look === 'full' && st.finish !== 'cut' ? (+st.fullBoost || 0)/100 : 0, kdark: st.look === 'full' && st.finish !== 'cut' ? (+st.fullDark || 0)/100 : 0,
           gamma: st.finish === 'cut' ? 1 : Math.pow(2, -st.mid/50), contrast: st.finish === 'cut' ? 1 : Math.pow(2, st.con/50), // Ink density is a halftone step
           drop: st.finish === 'cut' ? 0 : st.drop/100, solid: st.finish === 'cut' ? 1 : st.solid/100, one: st.ink === 'one', ink: hexRgb(st.inkHex),
+          deep: deepAfter() ? {pale: st.pale || 0, one: oneOn() ? {amt: st.one, rgb: hexRgb(st.oneHex), tol: st.oneTol || 10} : null} : null,
           cut: st.finish === 'cut' ? st.cut/100 : 0, rules: rules.map(partParams), guard: selGuardOn() ? areaMask(art.selA).id : null, selOut: rules.length ? activeRule : -1,
           hlv: st.finish === 'cut' || hlvIdentity() ? null : {b: st.hb/100, g: st.hg, w: st.hw/100, ob: st.hob/100, ow: st.how/100},
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
@@ -3793,7 +3826,10 @@ function buildOrigMask(){
 let srcTimer = 0, srcW0 = 0, srcH0 = 0, srcSharp = ''; // srcSharp: the sharpening the engine's copy of the art has
 const DEEP_WORD = {1: 'a little', 1.33: 'some', 1.67: 'medium', 2: 'more', 3: 'strong', 4: 'strongest'};
 const oneOn = () => !!(st.one && st.oneHex && /^#[0-9a-f]{6}$/i.test(st.oneHex));
-const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (st.pale ? `p${st.pale}` : '') + (oneOn() ? `o${st.one}${st.oneHex}${st.oneTol}` : '') + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') + (dtgKo() ? 'k' : '') : '');
+const recolOn = () => { try { return !!((lv.tintOn && lv.tintAmt) || rules.some(R => R.action === 'recolour' && !R.off)); } catch(e){ return false; } }; // Recolour to one colour, or a Recolour part
+const deepLate = () => recolOn() && !(art && art.sel); // v187: with a recolour, Deepen is done after it (in the engine); a drawn selection keeps it where it was
+const deepAfter = () => !!((st.pale || oneOn()) && deepLate());
+const sharpKey = () => (st.sharp ? `${st.sharp}:${st.sradius}` : '') + (st.noise ? `n${st.noise}` : '') + (deepAfter() ? 'A' : (st.pale ? `p${st.pale}` : '') + (oneOn() ? `o${st.one}${st.oneHex}${st.oneTol}` : '')) + (st.skin ? `s${st.skin}` : '') + (art && art.sel ? `a${art.selV || 0}` : '') + (isDtg() ? 'd' + (dtgClear() ? 'clear' : dtgColour()) + 'e' + dtgTrimMm() + (dtgBgCut() ? 'b' : '') + (dtgKo() ? 'k' : '') : '');
 /* Select area: art.sel = {kind: 'box' | 'loop', pts: [x, y, ...]} in the file's own pixels */
 let selTool = null, selDraw = null;
 const selWorks = () => !!(st.sharp || st.noise || st.pale || st.skin || oneOn()); // the settings a selection limits
@@ -3879,7 +3915,7 @@ function buildSrc(){
   srcV++; srcStats = null;
   srcSharp = sharpKey();
   const selBuf = art.sel && selWorks() ? selMask(W, H) : null;
-  bus.post({type: 'src', v: srcV, w: W, h: H, buf: data.data.buffer, sharp: st.sharp ? {amount: st.sharp, sigma: st.sradius} : null, noise: st.noise || 0, pale: st.pale || 0, skin: st.skin || 0, one: oneOn() ? {amt: st.one, rgb: hexRgb(st.oneHex), tol: st.oneTol || 10} : null, sel: selBuf ? selBuf.buffer : null}, selBuf ? [data.data.buffer, selBuf.buffer] : [data.data.buffer]);
+  bus.post({type: 'src', v: srcV, w: W, h: H, buf: data.data.buffer, sharp: st.sharp ? {amount: st.sharp, sigma: st.sradius} : null, noise: st.noise || 0, pale: deepAfter() ? 0 : st.pale || 0, skin: st.skin || 0, one: oneOn() && !deepAfter() ? {amt: st.one, rgb: hexRgb(st.oneHex), tol: st.oneTol || 10} : null, sel: selBuf ? selBuf.buffer : null}, selBuf ? [data.data.buffer, selBuf.buffer] : [data.data.buffer]);
   srcMips = buildMips(srcCanvas);
   prepareViews();
   if (W !== srcW0 || H !== srcH0){ st.cx = W/2; st.cy = H/2; srcW0 = W; srcH0 = H; }
@@ -5133,7 +5169,7 @@ function pickAt(e){
   const target = pickFor, hex = rgbHex(c3[0], c3[1], c3[2]);
   endPick();
   if (target === 'knock'){ st.knock = hex; knockFrom = 'art'; syncKnock(); }
-  else if (target === 'one'){ st.oneHex = rgbHex(p[0], p[1], p[2]); if (!st.one) st.one = 2; noteChange(`Deepen one colour: ${st.oneHex.toUpperCase()}`); syncSliders(); syncSums(); remember(); updateChecks(); } // the file's own colour, before Levels
+  else if (target === 'one'){ const oc = deepLate() ? recolSeen(c3[0], c3[1], c3[2]) : [p[0], p[1], p[2]]; st.oneHex = rgbHex(oc[0], oc[1], oc[2]); if (!st.one) st.one = 2; noteChange(`Deepen one colour: ${st.oneHex.toUpperCase()}`); syncSliders(); syncSums(); remember(); updateChecks(); } // the file's own colour, before Levels
   else if (target === 'bg'){ st.bgHex = rgbHex(p[0], p[1], p[2]); syncBg(); noteChange(`Background colour ${st.bgHex.toUpperCase()}`); } // the file's own colour, before Levels
   else if (rules[target]){
     const R = rules[target];
@@ -5908,6 +5944,25 @@ function ruleParams(R){
   return {k0, k1: Math.max(k0 + 0.01, (R.k1 == null ? 30 : R.k1)/100), type: R.type, samples: R.samples.map(hexRgb), invert: R.invert, action: R.action, keep: R.keep/100, to: hexRgb(R.to || '#ffffff'), cut: Math.max(1, R.cut == null ? 50 : R.cut)/100,
           bri: R.bri || 0, rich: R.rich ? true : undefined,
           reach: Math.max(0.01, fz*0.6), band: R.type === 'midtones' ? rg*0.25 : R.type === 'greys' ? rg*0.3 : rg*0.5, soft: Math.max(0.01, fz*0.5)};
+}
+function recolSeen(r, g, b){ // v187: one colour as the Recolour parts leave it, the engine's sums (parts limited to a painted area are left out)
+  for (const R0 of rules){
+    if (R0.action !== 'recolour' || R0.off || hasArea(R0) || R0.type === 'all') continue;
+    const R = ruleParams(R0), L = (0.299*r + 0.587*g + 0.114*b)/255; let s;
+    if (R.type === 'sample'){
+      let best = 1e12;
+      for (const c of R.samples){ const rm = (r + c[0])/2, dr = r - c[0], dg = g - c[1], db = b - c[2], dd = (2 + rm/256)*dr*dr + 4*dg*dg + (2 + (255 - rm)/256)*db*db; if (dd < best) best = dd; }
+      s = R.samples.length ? 1 - Math.sqrt(best)/765/R.reach : 0;
+    } else {
+      let off;
+      if (R.type === 'greys'){ const mx = Math.max(r, g, b), mn = Math.min(r, g, b); off = (mx ? (mx - mn)/mx : 0) - R.band; }
+      else off = R.type === 'shadows' ? L - R.band : R.type === 'highlights' ? (1 - R.band) - L : Math.abs(L - 0.5) - R.band;
+      s = off <= 0 ? 1 : 1 - off/R.soft;
+    }
+    s = s < 0 ? 0 : s > 1 ? 1 : s; if (R.invert) s = 1 - s;
+    if (s > 0){ r += (R.to[0] - r)*s; g += (R.to[1] - g)*s; b += (R.to[2] - b)*s; }
+  }
+  return [Math.round(r), Math.round(g), Math.round(b)];
 }
 function ruleNote(R){ // what a range picks, in brightness from 0% (black) to 100% (white)
   if (R.type === 'all') return hasArea(R) ? 'Everything inside the marked area.' : 'Mark the area below: paint it, or drag a box over it. Until then this part does nothing.';
