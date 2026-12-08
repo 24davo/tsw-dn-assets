@@ -480,6 +480,9 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .gang-set label{display:inline-flex;align-items:center;gap:8px}
 .gang-set input[type=number],.gang-set #gangNo{width:88px;height:36px;padding:0 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--bg);color:var(--ink);font:inherit;font-weight:700}
 .gang-sum{flex:1;min-width:220px;text-align:right;font-weight:700}
+.gang-set label[hidden]{display:none}
+.gang-set input[type=range]{width:170px}
+#gangCutV{min-width:52px}
 .gang-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr)}
 .gang-list{overflow:auto;padding:16px;display:grid;gap:10px;align-content:start;border-right:1px solid var(--line)}
 .gang-sheets{overflow:auto;padding:16px;display:flex;flex-wrap:wrap;gap:24px;align-content:flex-start;align-items:flex-start}
@@ -1989,7 +1992,9 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
   </div>
   <div class="gang-set">
     <label>Film width <input type="number" id="gangW" min="100" max="1600" step="1"> mm</label>
-    <label>Gap between prints <input type="number" id="gangGap" min="0" max="30" step="1"> mm</label>
+    <label id="gangGapL">Gap between prints <input type="number" id="gangGap" min="0" max="30" step="1"> mm</label>
+    <label data-tip="Fits prints together by the edge of the ink, not by their boxes, so one print can sit in another’s empty corner. Best for round, slanted and L-shaped prints. Nested prints are cut apart by hand, not with straight cuts. If it saves no film, the sheet stays packed by box."><input type="checkbox" id="gangShape"> Pack by shape</label>
+    <label id="gangCutL" hidden data-tip="The least space left between the ink of any two prints. Slide it up for more room to cut.">Cutting space <input type="range" id="gangCut" min="0" max="30" step="1" aria-label="Cutting space between prints, in mm"> <b id="gangCutV"></b></label>
     <label>Longest sheet <input type="number" id="gangMax" min="200" max="1500" step="10"> mm</label>
     <label><input type="checkbox" id="gangTurn"> Turn prints to save film</label>
     <label><input type="checkbox" id="gangByOrder"> Keep each order together</label>
@@ -6055,6 +6060,11 @@ $('exactBtn').addEventListener('click', () => { // v188: the quick way to a Reco
   startPick(activeRule);
 });
 const rulesBox = $('rules');
+rulesBox.addEventListener('change', e => { /* v189: leaving the hex box shows the colour in use, tidily */
+  const t = e.target; if (!t || !t.dataset || t.dataset.k !== 'toHex') return;
+  const card = t.closest('.rule'); if (!card) return;
+  const R = rules[+card.dataset.i]; if (R) t.value = (R.to || '#ffffff').toUpperCase();
+});
 rulesBox.addEventListener('input', e => {
   const k = e.target.dataset.k, card = e.target.closest('.rule');
   if (card && k === 'to' && e.target.type === 'color'){ const i = +card.dataset.i; rules[i].to = e.target.value.toLowerCase(); const hx = card.querySelector('[data-k="toHex"]'); if (hx) hx.value = rules[i].to.toUpperCase(); setActive(i); schedule(); return; }
@@ -9383,7 +9393,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
 
 /* ---------- gang sheet: finished prints, a quantity each, packed onto film ---------- */
 let gangItems = [], gangSeq = 0, gangBusy = false;
-const gangSet = Object.assign({w: 580, gap: 5, max: 1000, turn: true, byOrder: true}, (() => { try { return JSON.parse(localStorage.getItem('tsw-ge-gang')) || {}; } catch(e){ return {}; } })());
+const gangSet = Object.assign({w: 580, gap: 5, max: 1000, turn: true, byOrder: true, shape: false}, (() => { try { return JSON.parse(localStorage.getItem('tsw-ge-gang')) || {}; } catch(e){ return {}; } })());
 const gangPx = mm => Math.round(mm/25.4*DPI), gangMm = px => Math.round(px/DPI*25.4);
 let gangNo = (() => { try { const l = localStorage.getItem('tsw-ge-sheetno'); return l && /^\d+$/.test(l) ? String(+l + 1).padStart(l.length, '0') : ''; } catch(e){ return ''; } })(); // the next sheet's number; '' = no number
 const gangNoAt = (i, n) => !gangNo ? '' : /^\d+$/.test(gangNo) ? String(+gangNo + i).padStart(gangNo.length, '0') : n > 1 ? `${gangNo}-${i + 1}` : gangNo; // sheet i of n in one save
@@ -9399,13 +9409,72 @@ async function gangAdd(src, info){ // src: a finished print's canvas. Trimmed to
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0, o = 3; y < h; y++) for (let x = 0; x < w; x++, o += 4) if (d[o]){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return false;
+  const masks = gangMasks(d, w, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
   const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) return false;
   const k = Math.min(1, 360/Math.max(c.width, c.height)), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(c.width*k)); t.height = Math.max(1, Math.round(c.height*k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  gangItems.push({id: ++gangSeq, doc: info.doc || 0, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, w: c.width, h: c.height, blob, thumb: t, qty: Math.min(500, needN(info.qty) || 1)});
+  gangItems.push({id: ++gangSeq, doc: info.doc || 0, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, w: c.width, h: c.height, masks, blob, thumb: t, qty: Math.min(500, needN(info.qty) || 1)});
   return true;
 }
-function gangPack(){ // a skyline packer: each print goes where it ends lowest on the sheet; a new sheet starts when the longest sheet is reached
+/* v190: pack by shape. GCELL: the grid the ink outlines are kept on (1 mm). */
+const GCELL = gangPx(1), GPAD = 32;
+function gangMasks(d, W, x0, y0, w, h){ // where the ink is, on the grid, for the print as it is and turned 90, 180 and 270; holes filled
+  const C = GCELL, a = Math.ceil(w/C), b = Math.ceil(h/C), M = [new Uint8Array(a*b), new Uint8Array(a*b), new Uint8Array(a*b), new Uint8Array(a*b)];
+  for (let y = 0; y < h; y++){ let o = ((y0 + y)*W + x0)*4 + 3; const cy = (y/C) | 0, ry = ((h - 1 - y)/C) | 0;
+    for (let x = 0; x < w; x++, o += 4) if (d[o]){ const cx = (x/C) | 0, rx = ((w - 1 - x)/C) | 0;
+      M[0][cy*a + cx] = 1; M[1][cx*b + ry] = 1; M[2][ry*a + rx] = 1; M[3][rx*b + cy] = 1; } }
+  return M.map((m, r) => { const mw = r & 1 ? b : a, mh = r & 1 ? a : b, out = new Uint8Array(mw*mh), st = [];
+    const push = i => { if (!m[i] && !out[i]){ out[i] = 1; st.push(i); } };
+    for (let x = 0; x < mw; x++){ push(x); push((mh - 1)*mw + x); } for (let y = 0; y < mh; y++){ push(y*mw); push(y*mw + mw - 1); }
+    while (st.length){ const i = st.pop(), x = i % mw; if (x > 0) push(i - 1); if (x < mw - 1) push(i + 1); if (i >= mw) push(i - mw); if (i < mw*(mh - 1)) push(i + mw); }
+    let n = 0; for (let i = 0; i < m.length; i++){ if (!out[i]) m[i] = 1; n += m[i]; } // a spot the outside can't reach is a hole: nothing is packed inside a print
+    return {w: mw, h: mh, d: m, n}; });
+}
+function gangBits(m){ const n = (m.w + 31) >> 5, b = new Uint32Array(n*m.h); for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++, i++) if (m.d[i]) b[y*n + (x >> 5)] |= 1 << (x & 31); return {w: m.w, h: m.h, n, b, last: 0}; }
+function gangGrow(m, rad){ // the outline grown by the cutting space, as a round brush
+  const e = Math.floor(rad), w = m.w + 2*e, h = m.h + 2*e, d = new Uint8Array(w*h), hw = []; for (let dy = -e; dy <= e; dy++) hw.push(Math.floor(Math.sqrt(rad*rad - dy*dy)));
+  for (let y = 0; y < m.h; y++){ let x = 0; while (x < m.w){ if (!m.d[y*m.w + x]){ x++; continue; } let x1 = x; while (x1 + 1 < m.w && m.d[y*m.w + x1 + 1]) x1++;
+      for (let dy = -e; dy <= e; dy++){ const k = hw[dy + e], o = (y + e + dy)*w; d.fill(1, o + x + e - k, o + x1 + e + k + 1); } x = x1 + 1; } }
+  return {w, h, d};
+}
+function gangNestPack(){ // each print goes in the lowest free spot that keeps the cutting space, whichever way round ends lowest
+  const C = GCELL, Wpx = gangPx(gangSet.w), maxL = gangPx(gangSet.max), gc = gangPx(gangSet.gap)/C, rad = gc > 0 ? gc + 1.5 : 0, e = Math.floor(rad); // + 1.5: the grid rounds, the space is never under the slider's
+  const Wc = Math.ceil(Wpx/C), rows = Math.ceil(maxL/C) + 1, nw = ((Wc + 2*GPAD) >> 5) + 2, list = [], over = new Set(), sheets = [];
+  for (const it of gangItems) for (let n = 0; n < it.qty; n++) list.push(it);
+  const big = it => Math.max(it.w, it.h);
+  list.sort((a, b) => (gangSet.byOrder ? String(a.order).localeCompare(String(b.order)) : 0) || big(b) - big(a) || a.id - b.id);
+  const shapes = it => { if (!it.nest || it.nest.rad !== rad) it.nest = {rad, R: it.masks.map((m, r) => ({r, pw: r & 1 ? it.h : it.w, ph: r & 1 ? it.w : it.h, n: m.n, und: gangBits(m), dil: gangBits(e ? gangGrow(m, rad) : m)}))}; return it.nest.R; };
+  const hitRow = (occ, y, B, j, X) => { const base = y*nw + (X >> 5), sh = X & 31, mo = j*B.n;
+    for (let k = 0; k < B.n; k++){ const m = B.b[mo + k]; if (!m) continue; if ((m << sh) & occ[base + k]) return true; if (sh && ((m >>> (32 - sh)) & occ[base + k + 1])) return true; } return false; };
+  const hit = (sh, B, X, Y) => { let j = B.last, y = Y + j; if (y >= 0 && y < rows && hitRow(sh.occ, y, B, j, X)) return true;
+    for (j = 0; j < B.h; j++){ y = Y + j; if (y < 0) continue; if (y >= rows) break; if (hitRow(sh.occ, y, B, j, X)){ B.last = j; return true; } } return false; };
+  const fit = (sh, it, R) => { const maxX = Math.floor((Wpx - R.pw)/C), maxY = Math.floor((maxL - R.ph)/C); if (maxX < 0 || maxY < 0) return null;
+    const key = it.id*4 + R.r; let cy = sh.hint.get(key) || 0; // the sheet only fills up, so the same print never fits higher than last time
+    for (; cy <= maxY; cy++) for (let cx = 0; cx <= maxX; cx++) if (!hit(sh, R.dil, cx - e + GPAD, cy - e)){ sh.hint.set(key, cy); return {cx, cy, R, end: cy*C + R.ph}; }
+    sh.hint.set(key, maxY + 1); return null; };
+  const open = () => { const sh = {places: [], len: 0, occ: new Uint32Array(rows*nw), hint: new Map(), ink: 0}; sheets.push(sh); return sh; };
+  const tryAll = (sh, it, Rs) => { let b = null; for (const R of Rs){ const f = fit(sh, it, R); if (f && (!b || f.end < b.end || (f.end === b.end && (f.cy < b.cy || (f.cy === b.cy && f.cx < b.cx))))) b = f; } return b; };
+  for (const it of list){
+    const Rs = shapes(it).filter(R => (gangSet.turn || R.r === 0) && R.pw <= Wpx && R.ph <= maxL); if (!Rs.length){ over.add(it.id); continue; }
+    let f = null, sh = null; for (let k = 0; k < sheets.length; k++){ sh = sheets[k]; f = tryAll(sh, it, Rs); if (f && (k === sheets.length - 1 || f.end <= sh.len)) break; f = null; }
+    if (!f){ sh = open(); f = tryAll(sh, it, Rs); } if (!f){ over.add(it.id); continue; }
+    const U = f.R.und, X = f.cx + GPAD; for (let j = 0; j < U.h; j++){ const base = (f.cy + j)*nw + (X >> 5), s2 = X & 31; for (let k = 0; k < U.n; k++){ const m = U.b[j*U.n + k]; if (!m) continue; sh.occ[base + k] |= m << s2; if (s2) sh.occ[base + k + 1] |= m >>> (32 - s2); } }
+    sh.places.push({it, x: f.cx*C, y: f.cy*C, w: f.R.pw, h: f.R.ph, r: f.R.r, rot: f.R.r === 1}); sh.ink += f.R.n*C*C; if (f.end > sh.len) sh.len = f.end;
+  }
+  const live = sheets.filter(sh => sh.places.length), film = live.reduce((t, sh) => t + sh.len, 0), ink = live.reduce((t, sh) => t + sh.ink, 0);
+  return {sheets: live, over, W: Wpx, film, waste: film ? Math.max(0, 1 - ink/(Wpx*film)) : 0, count: live.reduce((t, sh) => t + sh.places.length, 0), shape: true};
+}
+let gangLay = null;
+function gangPack(){ // the layout in use; worked out once for each change
+  const key = JSON.stringify(gangSet) + '|' + gangItems.map(it => it.id + ':' + it.qty).join();
+  if (gangLay && gangLay.key === key) return gangLay.lay;
+  let lay = gangBoxPack();
+  if (gangSet.shape && lay.count){ const t0 = performance.now(), n = gangNestPack(); n.ms = Math.round(performance.now() - t0);
+    if (n.over.size <= lay.over.size && n.count >= lay.count && (n.sheets.length < lay.sheets.length || (n.sheets.length === lay.sheets.length && n.film < lay.film))){ n.saved = lay.film - n.film; n.fewer = lay.sheets.length - n.sheets.length; lay = n; }
+    else lay.noGain = true; }
+  gangLay = {key, lay}; return lay;
+}
+function gangBoxPack(){ // a skyline packer: each print goes where it ends lowest on the sheet; a new sheet starts when the longest sheet is reached
   const gap = gangPx(gangSet.gap), W = gangPx(gangSet.w) + gap, maxL = gangPx(gangSet.max), list = [], over = new Set(), sheets = [];
   for (const it of gangItems) for (let n = 0; n < it.qty; n++) list.push(it);
   const big = it => Math.max(it.w, it.h);
@@ -9428,15 +9497,21 @@ function gangPack(){ // a skyline packer: each print goes where it ends lowest o
     if (!r){ open(); r = tryAll(); } if (!r){ over.add(it.id); continue; }
     put(r); cur.places.push({it, x: r.x, y: r.y, w: r.pw, h: r.ph, rot: r.rot}); if (r.y + r.ph > cur.len) cur.len = r.y + r.ph;
   }
-  const live = sheets.filter(sh => sh.places.length), film = live.reduce((t, sh) => t + sh.len, 0), ink = live.reduce((t, sh) => t + sh.places.reduce((a, q) => a + q.w*q.h, 0), 0);
-  return {sheets: live, over, W: W - gap, film, waste: film ? 1 - ink/((W - gap)*film) : 0, count: live.reduce((t, sh) => t + sh.places.length, 0)};
+  const live = sheets.filter(sh => sh.places.length), film = live.reduce((t, sh) => t + sh.len, 0), ink = live.reduce((t, sh) => t + sh.places.reduce((a, q) => a + (q.it.masks ? q.it.masks[0].n*GCELL*GCELL : q.w*q.h), 0), 0);
+  return {sheets: live, over, W: W - gap, film, waste: film ? Math.max(0, 1 - ink/((W - gap)*film)) : 0, count: live.reduce((t, sh) => t + sh.places.length, 0)};
 }
 function gangDraw(ctx, q, k, img){ // one print at its place; k: sheet pixels to canvas pixels
-  ctx.save(); if (q.rot){ ctx.translate((q.x + q.w)*k, q.y*k); ctx.rotate(Math.PI/2); ctx.drawImage(img, 0, 0, q.h*k, q.w*k); } else ctx.drawImage(img, q.x*k, q.y*k, q.w*k, q.h*k); ctx.restore();
+  const r = q.r || (q.rot ? 1 : 0); ctx.save();
+  if (r === 1){ ctx.transform(0, 1, -1, 0, (q.x + q.w)*k, q.y*k); ctx.drawImage(img, 0, 0, q.h*k, q.w*k); } /* exact quarter turns: no soft edge row */
+  else if (r === 2){ ctx.transform(-1, 0, 0, -1, (q.x + q.w)*k, (q.y + q.h)*k); ctx.drawImage(img, 0, 0, q.w*k, q.h*k); }
+  else if (r === 3){ ctx.transform(0, -1, 1, 0, q.x*k, (q.y + q.h)*k); ctx.drawImage(img, 0, 0, q.h*k, q.w*k); }
+  else ctx.drawImage(img, q.x*k, q.y*k, q.w*k, q.h*k);
+  ctx.restore();
 }
 function gangRender(){
   const list = $('gangList'), box = $('gangSheets'); list.textContent = ''; box.textContent = '';
   $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder; $('gangNo').value = gangNo;
+  $('gangShape').checked = !!gangSet.shape; $('gangCut').value = gangSet.gap; $('gangCutV').textContent = gangSet.gap + ' mm'; $('gangCutL').hidden = !gangSet.shape; $('gangGapL').hidden = !!gangSet.shape;
   $('gangBtn').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
   if (!gangItems.length){
     list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add designs from the editor with “Add open designs”, or go to Batch, tick the sets and choose “Send ticked to a sheet”.</div>';
@@ -9455,13 +9530,13 @@ function gangRender(){
     const wrap = document.createElement('div'); wrap.className = 'gang-sheet';
     const vw = Math.min(520, Math.max(260, box.clientWidth - 40 || 520)), k = vw/lay.W, c = document.createElement('canvas'); c.width = Math.round(vw); c.height = Math.max(1, Math.round((sh.len + gangStrip())*k));
     const x = c.getContext('2d'); x.fillStyle = '#2b2b2e'; x.fillRect(0, 0, c.width, c.height);
-    for (const q of sh.places){ gangDraw(x, q, k, q.it.thumb); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.strokeRect(Math.round(q.x*k) + .5, Math.round(q.y*k) + .5, Math.round(q.w*k) - 1, Math.round(q.h*k) - 1); }
+    for (const q of sh.places){ gangDraw(x, q, k, q.it.thumb); if (lay.shape) continue; x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.strokeRect(Math.round(q.x*k) + .5, Math.round(q.y*k) + .5, Math.round(q.w*k) - 1, Math.round(q.h*k) - 1); }
     const no = gangNoAt(i, n); if (no) gangStamp(x, sh, k, no, '#ffffff', 11);
     const cap = document.createElement('div'); cap.className = 'gang-cap'; cap.textContent = `${no ? `Sheet ${no} · ` : n > 1 ? `Sheet ${i + 1} of ${n} · ` : ''}${gangSet.w} × ${gangMm(sh.len + gangStrip())} mm · ${sh.places.length} print${sh.places.length === 1 ? '' : 's'}`;
     wrap.appendChild(cap); wrap.appendChild(c); box.appendChild(wrap);
   });
   const left = lay.over.size;
-  $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
+  $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (lay.shape ? ` · by shape: ${lay.fewer > 0 ? `${lay.fewer} sheet${lay.fewer === 1 ? '' : 's'} fewer` : `${gangMm(lay.saved)} mm less film`} than by box` : lay.noGain ? ' · by shape saves nothing here, so packed by box' : '') + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
   $('gangSave').disabled = !lay.count || gangBusy; $('gangSave').textContent = n > 1 ? `Save ${n} sheets` : 'Save sheet'; $('gangClear').disabled = false;
 }
 function gangShow(){ hideWelcome(); $('gang').hidden = false; $('gangPick').hidden = true; gangRender(); }
@@ -9478,7 +9553,7 @@ async function gangSave(){
       for (const b of bmps.values()) if (b.close) b.close();
       if (no) gangStamp(x, sh, 1, no, '#000000');
       const raw = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('This sheet is too big for the browser. Try a shorter “Longest sheet”.')), 'image/png'));
-      const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Gang sheet ${no ? no + ', ' : ''}${i + 1} of ${n}: ${sh.places.length} prints, ${gangSet.w} x ${gangMm(c.height)} mm, gap ${gangSet.gap} mm`]]);
+      const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', `Gang sheet ${no ? no + ', ' : ''}${i + 1} of ${n}: ${sh.places.length} prints, ${gangSet.w} x ${gangMm(c.height)} mm, gap ${gangSet.gap} mm${lay.shape ? ', packed by shape' : ''}`]]);
       files.push({name: no ? `sheet-${no}${one ? '_' + one : ''}_${gangSet.w}x${gangMm(c.height)}mm.png` : `${base}_sheet${n > 1 ? `-${i + 1}-of-${n}` : ''}_${gangSet.w}x${gangMm(sh.len)}mm.png`, blob: png});
     }
     $('gangBusyTxt').textContent = 'Saving…';
@@ -9534,8 +9609,10 @@ $('gangAddOpen').addEventListener('click', async () => {
   gangPickShow();
 });
 for (const [id, key, lo, hi] of [['gangW', 'w', 100, 1600], ['gangGap', 'gap', 0, 30], ['gangMax', 'max', 200, 1500]]) $(id).addEventListener('change', e => { const v = Math.round(+e.target.value); gangSet[key] = isFinite(v) ? Math.max(lo, Math.min(hi, v)) : gangSet[key]; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
+$('gangCut').addEventListener('input', e => { $('gangCutV').textContent = Math.round(+e.target.value) + ' mm'; });
+$('gangCut').addEventListener('change', e => { gangSet.gap = Math.max(0, Math.min(30, Math.round(+e.target.value) || 0)); try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
 $('gangNo').addEventListener('change', e => { gangNo = String(e.target.value).replace(/[^\w-]+/g, '').slice(0, 12); gangRender(); });
-for (const [id, key] of [['gangTurn', 'turn'], ['gangByOrder', 'byOrder']]) $(id).addEventListener('change', e => { gangSet[key] = e.target.checked; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
+for (const [id, key] of [['gangTurn', 'turn'], ['gangByOrder', 'byOrder'], ['gangShape', 'shape']]) $(id).addEventListener('change', e => { gangSet[key] = e.target.checked; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} gangRender(); });
 $('gangList').addEventListener('click', e => { const b = e.target.closest('[data-q]'), row = e.target.closest('.gang-item'); if (!b || !row || gangBusy) return; const it = gangItems.find(x => x.id === +row.dataset.id); if (!it) return;
   if (b.dataset.q === 'x') gangItems = gangItems.filter(x => x !== it); else it.qty = Math.max(1, Math.min(500, it.qty + +b.dataset.q)); gangRender(); });
 $('gangList').addEventListener('change', e => { const row = e.target.closest('.gang-item'); if (!row || e.target.type !== 'number') return; const it = gangItems.find(x => x.id === +row.dataset.id); if (!it) return; const v = Math.round(+e.target.value); it.qty = isFinite(v) ? Math.max(1, Math.min(500, v)) : it.qty; gangRender(); });
