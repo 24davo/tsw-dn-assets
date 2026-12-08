@@ -2261,8 +2261,12 @@ function engine(){
       const c = mx - mn; if (c <= 5) continue;
       let wl = (L - 0.62)/0.16; if (wl > 1) wl = 1; wl = wl*wl*(3 - 2*wl);
       let wc = (c - 5)/12; if (wc > 1) wc = 1; wc = wc*wc*(3 - 2*wc);
-      let f = 1 + (k - 1)*wl*wc;
-      if (level > 2){ const lim = 0.5/(1 - L); if (f > lim) f = lim; } // v184: the heavier steps stop at a mid tone, so a pale colour never ends up darker than the colours that were darker than it
+      const ww = wl*wc; let f = 1 + (k - 1)*ww;
+      if (level > 2){ // v184: the heavier steps stop at a mid tone, so a pale colour never ends up much darker than the colours that were darker than it
+        const f2 = 1 + (PALE[2] - 1)*ww; let f3 = 1 + (PALE[3] - 1)*ww; const l3 = 0.5/(1 - L); if (f3 > l3) f3 = l3; if (f3 < f2) f3 = f2; // v185: Strong is never lighter than More
+        if (level === 3) f = f3;
+        else { let l4 = 0.64/(1 - L); const hl = 235/(255 - mn); if (hl < l4) l4 = hl; if (f > l4) f = l4; if (f < f3) f = f3; } // v185: Strongest has its own deeper stop, just before the weakest channel runs out, and is never lighter than Strong
+      }
       d[i] = 255 - (255 - r)*f; d[i + 1] = 255 - (255 - g)*f; d[i + 2] = 255 - (255 - b)*f; // the clamped array keeps 0-255
     }
   }
