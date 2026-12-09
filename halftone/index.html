@@ -6597,8 +6597,9 @@ function neutralStart(a){ // true when this file starts with nothing knocked out
   if (a.clearBg && st.finish === 'cut' && st.look === 'knock'){ st.look = 'edges'; try { localStorage.setItem(LOOK_HOME, 'knock'); } catch(e){} return true; }
   return false;
 }
+const stdVal = k => k in DEFAULTS ? DEFAULTS[k] : k in FLAT_KEYS ? FLAT_KEYS[k] : k in ST0 ? ST0[k] : k === 'asis' ? false : st[k]; // a setting's standard value
 function freshStart(){ // v192: a new design starts from the standard settings, whatever the last design used
-  for (const k of PRESET_KEYS) if (k !== 'shirtOff') st[k] = k in DEFAULTS ? DEFAULTS[k] : k in FLAT_KEYS ? FLAT_KEYS[k] : k in ST0 ? ST0[k] : k === 'asis' ? false : st[k];
+  for (const k of PRESET_KEYS) if (k !== 'shirtOff') st[k] = stdVal(k);
 }
 function cleanStart(){ // a new design starts clean: fixes made for the last design don't follow it. The workshop's own settings stay
   // (print style, Quick start, lpi, angle, dot shape, dot limits, threshold, black ink, shirt colour).
@@ -7765,8 +7766,8 @@ $('presetNew').addEventListener('click', () => {
 });
 $('presetCancel').addEventListener('click', () => { $('presetForm').hidden = true; });
 /* ---------- speed buttons ---------- */
-function quickCut(){ // the everyday basic job: solid print with a hard edge, background off, trimmed. Only the print size is left to check
-  const s = {}; for (const k of PRESET_KEYS) s[k] = st[k];
+function quickCut(std){ // the everyday basic job: solid print with a hard edge, background off, trimmed. Only the print size is left to check
+  const s = {}; for (const k of PRESET_KEYS) s[k] = std === true && k !== 'shirt' && k !== 'shirtOff' ? stdVal(k) : st[k]; /* std (a Batch set): nothing follows from the design in the editor */
   Object.assign(s, {finish: 'cut', look: 'edges', cut: 50}, LOOKS.edges, EDGE_KEYS, SHARP_KEYS, BG_KEYS, FLAT_KEYS, {bgOn: true});
   s.knock = null; s.knockFrom = 'shirt';
   return {name: 'Quick clean cut', desc: 'solid print with a hard edge, background removed, trimmed to the art. Check the print size', v: 1, s, levels: {}, rules: [], trim: true};
@@ -8854,7 +8855,7 @@ function batchQuicks(){
 }
 function batchUseQuick(g, q){
   const i = +q.slice(1); let p = null, where = 'l', label = '';
-  if (q[0] === 'b'){ const B = SPEED_BUILT[i]; if (!B) return; label = B.label; if (B.make) p = B.make(); else { p = STARTERS.find(x => x.name === B.starter); where = 'b'; } }
+  if (q[0] === 'b'){ const B = SPEED_BUILT[i]; if (!B) return; label = B.label; if (B.make) p = B.make(true); else { p = STARTERS.find(x => x.name === B.starter); where = 'b'; } }
   else { p = slots[i]; if (p){ label = p.name; const fresh = p.linked && shared.concat(presets).find(x => sameName(x.name, p.name)); if (fresh) p = {...fresh, trim: p.trim}; } }
   if (!p || !p.s) return;
   g.snap = presetSnap(p, where); g.preset = where === 'b' ? {where, name: p.name} : null; g.quick = q[0] + ':' + label;
