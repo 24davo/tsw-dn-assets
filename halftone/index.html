@@ -1073,6 +1073,14 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .tab-pic{flex:none;width:28px;height:28px;border-radius:3px;border:1px solid var(--line-strong);object-fit:cover}
 .tab-x{align-self:center}
 .tab-add{height:42px}
+.tabs{gap:10px}
+.tab{flex:0 1 auto;min-width:74px;max-width:200px}
+.tab.on{flex-shrink:0.35;min-width:150px}
+.tab-name{flex:1 1 auto;gap:6px;padding:0 4px 0 7px}
+.tab-t{max-width:none;flex:1 1 auto;text-align:left}
+.tab-pic{width:26px;height:26px}
+.tab-x{width:22px;height:22px;margin-right:3px}
+.tab-add{width:32px;margin-left:2px}
 .ver .chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding-left:6px}
 .ver-pic{flex:none;width:28px;height:28px;border-radius:3px;border:1px solid var(--line-strong)}
 .ver-x{height:40px}
@@ -2018,7 +2026,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" type="button" id="batchClose">Back to the editor</button>
     </div>
     <div class="bb-row">
-      <span class="bb-out"><label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label><label class="batch-label" data-tip="How the finished files are saved: one zip with every file together, one zip with a folder for each set, or no zip, where each PNG lands in your Downloads folder on its own.">Zip <select id="batchZipMode"><option value="flat">One folder</option><option value="dirs">Folder per set</option><option value="none">No zip</option></select></label><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked set that is ready, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked set that is ready and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked set that is ready, and saves one zip with every file in one folder.">Process ticked sets</button></span>
+      <span class="bb-out"><label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label><label class="batch-label" data-tip="How the finished files are saved: one zip with every file together, one zip with a folder for each set, or no zip, where each PNG lands in your Downloads folder on its own.">Zip <select id="batchZipMode"><option value="flat">One folder</option><option value="dirs">Folder per set</option><option value="none">No zip</option></select></label><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked set that is ready, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked set that is ready and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn" type="button" id="batchToBoard" hidden disabled data-tip="Works out every ticked set that is ready and sends each finished print file to its own job on the Workboard, ready to download at the RIP station. Nothing is saved to this computer.">Send ticked to the Workboard</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked set that is ready, and saves one zip with every file in one folder.">Process ticked sets</button></span>
     </div>
   </div>
   <div class="batch-body" id="batchBody"></div>
@@ -7440,7 +7448,23 @@ async function pfStatus(){ // is the board able to take print files? Asked once 
   if (pfAsked || !/^https?:$/.test(location.protocol) || !location.pathname.startsWith('/engine/')) return;
   pfAsked = true;
   try { const r = await fetch(PF_URL, {credentials: 'same-origin', headers: {Accept: 'application/json'}}); if (!r.ok) return; const j = await r.json(); pfOn = !!(j && j.enabled === true); pfMaxMb = j && j.maxMb > 0 ? +j.maxMb : 0; pfKeepDays = j && j.keepDays > 0 ? Math.round(+j.keepDays) : 0; } catch(e){ pfOn = false; }
-  syncSendBoard();
+  syncSendBoard(); try { renderBatch(); } catch(e){}
+}
+const pfPics = new WeakMap();
+async function pfThumb(id, png){ // the board's small picture of a print file just sent. Never stops or fails a send
+  try {
+    if (id == null || id === '') return;
+    let pic = pfPics.get(png);
+    if (pic === undefined){
+      pic = null;
+      const bm = await createImageBitmap(png), k = Math.min(1, 240/Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bm.width*k)); c.height = Math.max(1, Math.round(bm.height*k));
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, c.width, c.height); if (bm.close) bm.close();
+      for (const [type, q] of [['image/webp', 0.82], ['image/png']]){ const b = await new Promise(r => c.toBlob(r, type, q)); if (b && b.type === type && b.size <= 200*1024){ pic = b; break; } }
+      pfPics.set(png, pic);
+    }
+    if (pic) await fetch('/api/print-files/' + encodeURIComponent(String(id)) + '/thumb', {method: 'PUT', credentials: 'same-origin', body: pic, headers: {'Content-Type': pic.type}});
+  } catch(e){}
 }
 function sendBoardIds(){ // the board jobs the design on screen belongs to: sent straight to a tab, or opened from a Batch set
   if (!art || art.isSample) return [];
@@ -7478,7 +7502,7 @@ async function sendToBoardNow(){
       const r = await fetch('/api/orders/' + encodeURIComponent(id) + '/print-file?' + q, {method: 'POST', credentials: 'same-origin', body: png, headers: {'Content-Type': 'image/png'}}); // the plain PNG, so the board can stream a big file straight to storage
       if (r.status === 401){ why = 'Sign in to the Workboard, then try again.'; break; }
       const a = await r.json().catch(() => null), w = a && a.why;
-      if (r.ok && a && a.ok) sent.push(id);
+      if (r.ok && a && a.ok){ sent.push(id); await pfThumb(a.id, png); }
       else { why = r.status === 413 || w === 'too_big' ? 'That file is too big for the Workboard. Save the PNG instead.' : w === 'unknown_job' ? `The job ${id} isn’t open on the Workboard now, so it can’t take the file. Save the PNG instead.` : w === 'full' ? 'The Workboard’s print file space is full. Clear some finished ones there, or save the PNG instead.' : w === 'off' ? 'Sending print files is switched off on the Workboard. Save the PNG instead.' : 'The Workboard didn’t take the file. Save the PNG instead.'; break; }
     }
   } catch(err){ why = err && err.message ? err.message : 'Sending didn’t work. Save the PNG instead.'; }
@@ -8849,6 +8873,8 @@ const batchOrderList = () => [...new Set(batchGroups.map(g => g.order))];
 const batchFolded = gs => gs.length > 0 && gs.every(g => g.fold); // an order is hidden when every set in it is; a new set shows it again
 const batchReady = g => g.items.some(it => it.on && batchItReady(g, it));
 /* The Speed buttons on a group: the built-in ones and Ours, as in the editor. One with "trim" turns the set's trim on. */
+const batchBoardIds = it => artIds(it.orders); // the board jobs a Batch file belongs to
+const batchBoardN = gs => gs.reduce((n, g) => n + g.items.filter(it => it.on && batchItReady(g, it) && batchBoardIds(it).length).length, 0);
 function batchQuicks(){
   return SPEED_BUILT.map((B, i) => ({q: 'b' + i, label: B.label, tip: B.tip || ((B.starter && STARTERS.find(x => x.name === B.starter)) || {}).desc || ''}))
     .concat(slots.map((p, i) => p ? {q: 'o' + i, label: p.name, tip: 'One of your own buttons' + (p.trim ? ', with trim to the art' : '') + '.'} : null).filter(Boolean));
@@ -8987,7 +9013,7 @@ function renderBatch(){
   $('batchViewTiles').setAttribute('aria-pressed', String(batchView === 'tiles')); $('batchViewList').setAttribute('aria-pressed', String(batchView === 'list'));
   syncBatchTools();
   const run = batchGroups.filter(g => g.on && batchReady(g)).length;
-  $('batchCheckLast').hidden = !chkItems.length; $('batchCheck').disabled = !run; $('batchToGang').disabled = !run; $('batchRun').disabled = !run; $('batchRun').textContent = run ? `Process ${run} ticked set${run === 1 ? '' : 's'}` : 'Process ticked sets';
+  $('batchCheckLast').hidden = !chkItems.length; $('batchCheck').disabled = !run; $('batchToGang').disabled = !run; $('batchRun').disabled = !run; { const el = $('batchToBoard'), n = pfOn ? batchBoardN(batchGroups.filter(g => g.on)) : 0; el.hidden = !pfOn || !batchGroups.some(g => g.items.some(it => batchBoardIds(it).length)); el.disabled = !n; el.textContent = n ? `Send ${n} ticked to the Workboard` : 'Send ticked to the Workboard'; } $('batchRun').textContent = run ? `Process ${run} ticked set${run === 1 ? '' : 's'}` : 'Process ticked sets';
   if ($('batch').hidden) return;
   if (!batchGroups.length){
     $('batchBody').innerHTML = '<div class="batch-empty"><b>No sets yet</b><p>A set is the files that share one lot of settings, like the back names of an order. An order sent from the Workboard arrives here already in its sets. For anything else, start a set and add its files, or drop files or a zip here.</p><button class="btn primary" type="button" data-act="first">Start a set and add files</button></div>';
@@ -9045,7 +9071,7 @@ function renderBatch(){
         <select data-preset aria-label="Preset for the set ${esc(g.name)}" data-tip="The set’s settings from a preset, without opening the editor. The print size stays as it is here.">${batchPresetOpts(g)}</select>
         <span class="bg-grow"></span>
         <button class="btn" type="button" data-act="setup"${on.length || g.items.length ? '' : ' disabled'}>${g.snap ? 'Check or change on a file' : 'Set up on a file'}</button>
-        ${save}</div>
+        ${save}${(n => n ? `<button class="btn" type="button" data-act="board" data-tip="Works out these files and sends each one to its own job on the Workboard, ready to download at the RIP station.">Send ${n} to the Workboard</button>` : '')(pfOn ? ready.filter(it => batchBoardIds(it).length).length : 0)}</div>
       <div class="bg-quick"><span>Speed buttons</span>${quicks.map(Q => `<button class="chip" type="button" data-act="quick" data-q="${Q.q}" aria-pressed="${g.quick === Q.q[0] + ':' + Q.label}" data-tip="${esc(Q.tip)}">${esc(Q.label)}</button>`).join('')}</div>
       <div class="bg-quick"><span>Print size</span>
         <select data-fit aria-label="How the set ${esc(g.name)} is sized" data-tip="One scale: the widest file prints at the size here and the others follow, so letters are the same height on every file. Same width or same height: every file is made that wide or that tall."><option value="s"${g.fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${g.fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${g.fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
@@ -9087,7 +9113,7 @@ $('batchBody').addEventListener('click', e => {
   }
   const {g, it} = batchFind(b); if (!g) return;
   if (act === 'full' || act === 'tile'){ g.full = act === 'full'; renderBatch(); const el = $('batchBody').querySelector(`.bgroup[data-g="${g.id}"]`); if (el) el.scrollIntoView({block: 'nearest'}); return; }
-  if (g.locked && !['lock', 'files', 'save'].includes(act)) return;
+  if (g.locked && !['lock', 'files', 'save', 'board'].includes(act)) return;
   const what = {lock: `${g.locked ? 'unlocked' : 'locked'} “${g.name}”`, quick: `the Speed button on “${g.name}”`, split: `moved ticked files out of “${g.name}”`, merge: `merged files in “${g.name}”`, all: `ticked all files in “${g.name}”`,
     none: `unticked all files in “${g.name}”`, del: `removed the set “${g.name}”`, drop: it ? `removed ${it.name}` : '', unown: it ? `the own edit of ${it.name}` : ''}[act];
   if (what) batchMark(what);
@@ -9115,6 +9141,7 @@ $('batchBody').addEventListener('click', e => {
   else if (act === 'unown' && it){ it.own = null; it.saved = false; }
   else if (act === 'open' && it){ batchSetup(g, it); return; }
   else if (act === 'setup'){ const first = g.items.find(x => x.on && !x.own) || g.items.find(x => !x.own) || g.items.find(x => x.on) || g.items[0]; if (first) batchSetup(g, first); return; }
+  else if (act === 'board'){ batchSave([g], false, 'board'); return; }
   else if (act === 'save'){ batchSave([g], false); return; }
   batchKeepSoon(); renderBatch();
 });
@@ -9157,6 +9184,7 @@ $('batchIn').addEventListener('change', async e => {
 $('batchBtn').addEventListener('click', batchShow);
 $('batchRun').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true));
 $('batchToGang').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, true));
+$('batchToBoard').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, 'board'));
 $('batchCheck').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, 'check'));
 $('batchUndo').addEventListener('click', batchUndoGo);
 $('batchJoin').addEventListener('click', () => {
@@ -9339,6 +9367,7 @@ syncZipMode();
 $('batchZipMode').addEventListener('change', e => { batchZipKind = ['dirs', 'none'].includes(e.target.value) ? e.target.value : 'flat'; try { localStorage.setItem('tsw-ge-zip', batchZipKind); } catch(err){} syncZipMode(); if (!$('batch').hidden) renderBatch(); });
 async function batchSave(groups, whole, toSheet, only){ // files ask about the label first; sheets, pictures and Claude's check don't
   if (batchBusy || saving) return;
+  if (toSheet === 'board'){ if (!pfOn) return; labelOnce = 'with'; labelHeld++; try { return await batchSaveNow(groups, whole, toSheet, only); } finally { labelHeld--; labelOnce = null; } } // the board's file is the print file: always the label, never asked
   if (toSheet) return batchSaveNow(groups, whole, toSheet, only);
   if (!groups.some(g => g.items.some(it => it.on))) return batchSaveNow(groups, whole, toSheet, only); // nothing ticked: let it say so
   const allDtg = groups.every(g => g.items.every(it => !it.on || (only && !only.has(it.key)) || snapDtg(it.own ? it.own.snap : g.snap))); // every file to save is DTG: no label to ask about
@@ -9348,9 +9377,9 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
   if (batchBusy || saving) return;
   const can = (g, it) => it.own ? it.own.sized || batchSized(g) : !!(g.snap && batchSized(g));
   const notSet = groups.filter(g => g.items.some(it => it.on && !can(g, it))).length;
-  const jobs = [], look = toSheet === 'look'; let left = 0; // look: every file of the set without an up-to-date result picture, ticked or not
-  for (const g of groups) for (const it of g.items) if ((look ? !it.own && !batchLookOk(it, g) : it.on) && can(g, it) && (!only || only.has(it.key))){ if (batchBigIt(g, it)) left++; else jobs.push({g, it}); }
-  if (!jobs.length){ if (only) toast('That file isn’t ticked or set up in the batch any more.'); return; }
+  const jobs = [], look = toSheet === 'look', toBoard = toSheet === 'board'; let left = 0, noJob = 0; // look: every file of the set without an up-to-date result picture, ticked or not
+  for (const g of groups) for (const it of g.items) if ((look ? !it.own && !batchLookOk(it, g) : it.on) && can(g, it) && (!only || only.has(it.key))){ if (toSheet === 'board' && !batchBoardIds(it).length) noJob++; else if (batchBigIt(g, it)) left++; else jobs.push({g, it}); }
+  if (!jobs.length){ if (only) toast('That file isn’t ticked or set up in the batch any more.'); else if (toBoard) toast(noJob ? 'Those files have no Workboard job to go to. Save them as PNGs instead.' : 'Nothing ticked is ready to send.'); return; }
   batchBusy = true; batchStopped = false; saving = true; $('saveBtn').disabled = true;
   $('batchBusyTxt').textContent = look ? `Updating the pictures: 1 of ${jobs.length}…` : `Working out 1 of ${jobs.length}…`; $('batchBusy').hidden = false;
   stashDoc(); clearTimeout(stepTimer);
@@ -9378,13 +9407,14 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
         if (!it.own){ try { it.look = {thumb: batchThumbOf(traceCanvas() || outCanvas), key: batchLookKey(g)}; } catch(e){} } // the set's files show their result
         if (look){ files.push({name: '', blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         if (toSheet === 'check'){ await new Promise(r => setTimeout(r, 90)); files.push({name: fileName(), blob: null, it, g, check: {...chkCapture(), stamp: chkStamp(g, it)}}); URL.revokeObjectURL(url); continue; }
-        if (toSheet){ if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: g.order || '', orders: it.orders || null, artKey: 'b:' + it.key, also: it.also || null, qty: it.prints})) throw new Error('empty'); files.push({name: fileName(), blob: null, it, g}); URL.revokeObjectURL(url); continue; }
+        if (toSheet && !toBoard){ if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: g.order || '', orders: it.orders || null, artKey: 'b:' + it.key, also: it.also || null, qty: it.prints})) throw new Error('empty'); files.push({name: fileName(), blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         const raw = await new Promise((res, rej) => labelled(traceCanvas() || outCanvas).toBlob(b => b ? res(b) : rej(new Error('no png')), 'image/png'));
         const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', settingsText()], ['TSW-Recipe', recipeText()]]);
-        if (!names.has(g.id)) names.set(g.id, new Set());
-        const used = names.get(g.id);
+        const nk = toBoard ? 0 : g.id; // on the board a job's files share one place, so no two names match in the whole run
+        if (!names.has(nk)) names.set(nk, new Set());
+        const used = names.get(nk);
         let name = fileName(); for (let n = 2; used.has(name.toLowerCase()); n++) name = fileName().replace(/\.png$/, `-${n}.png`);
-        used.add(name.toLowerCase()); files.push({name, blob: png, it, g});
+        used.add(name.toLowerCase()); files.push({name, blob: png, it, g, mm: [toMm(st.widthCm), toMm(st.widthCm*art.h/art.w)]});
       } catch(err){ failed++; }
       URL.revokeObjectURL(url);
     }
@@ -9424,10 +9454,36 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
       ok = batchLoose ? await saveLoose(list) : await saveFile(await makeZip(list), `${base}_twedit_${files.length}-files.zip`);
     } catch(err){ toast('The zip couldn’t be made. Try fewer files at a time.'); }
   }
+  let bSent = 0, bBad = 0, bWhy = '';
+  if (!batchStopped && files.length && toBoard){ // each file to its own job(s), one after the other
+    for (let i = 0; i < files.length && !batchStopped && !bWhy; i++){
+      const f = files[i]; let got = 0;
+      $('batchBusyTxt').textContent = `Sending ${i + 1} of ${files.length} to the Workboard…`;
+      if (pfMaxMb && f.blob.size > pfMaxMb*1048576){ bBad++; continue; }
+      for (const id of batchBoardIds(f.it)){
+        try {
+          const q = new URLSearchParams({name: f.name.slice(0, 160), widthMm: String(f.mm[0]), heightMm: String(f.mm[1])});
+          const r = await fetch('/api/orders/' + encodeURIComponent(id) + '/print-file?' + q, {method: 'POST', credentials: 'same-origin', body: f.blob, headers: {'Content-Type': 'image/png'}});
+          if (r.status === 401){ bWhy = 'Sign in to the Workboard, then send the rest again.'; break; }
+          const a = await r.json().catch(() => null), w = a && a.why;
+          if (r.ok && a && a.ok){ got++; await pfThumb(a.id, f.blob); }
+          else if (w === 'full'){ bWhy = 'The Workboard’s print file space is full. Clear some finished ones there, then send the rest again.'; break; }
+          else if (w === 'off'){ bWhy = 'Sending print files is switched off on the Workboard. Save a zip instead.'; break; }
+        } catch(err){ bWhy = 'The Workboard couldn’t be reached. Send the rest again in a moment.'; break; }
+      }
+      if (got){ bSent++; f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
+      else if (!bWhy) bBad++;
+    }
+  }
   if (ok) for (const f of files){ f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
   batchBusy = false; saving = false; $('saveBtn').disabled = !outReady; $('batchBusyTxt').textContent = 'Working…'; $('batchBusy').hidden = true;
   batchKeepSoon(); renderBatch();
   { const lostN = look || batchStopped ? 0 : files.filter(f => f.it.lost).length; if (lostN) setTimeout(() => toast(`${lostN} file${lostN === 1 ? '' : 's'} lost small dots to Specks cleared. ${lostN === 1 ? 'It is' : 'They are'} marked “Dots lost”: open ${lostN === 1 ? 'it' : 'one'} to check.`), 5200); }
+  if (toBoard){
+    const one = n => n === 1, rest = (bBad ? ` ${bBad} didn’t go: save ${one(bBad) ? 'it' : 'them'} as PNG instead.` : '') + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: over 400 × 500 mm at this scale.` : '') + (noJob ? ` ${noJob} ${one(noJob) ? 'has' : 'have'} no Workboard job, so ${one(noJob) ? 'it' : 'they'} stayed here.` : '') + (notSet ? ` ${notSet} ticked set${one(notSet) ? ' has' : 's have'} no settings yet.` : '') + (bWhy ? ' ' + bWhy : '');
+    toast(bSent ? `Sent ${bSent} print file${one(bSent) ? '' : 's'} to the Workboard${pfKeepDays ? `, kept there for ${pfKeepDays} days` : ''}.` + rest : batchStopped ? 'Stopped. Nothing was sent.' : (bWhy || 'The Workboard didn’t take those files.') + (bWhy ? '' : rest));
+    return;
+  }
   if (look){ if (batchStopped) toast('Stopped. The pictures not done yet show the files as they came in.'); else if (failed) toast(`${failed} picture${failed === 1 ? '' : 's'} couldn’t be updated. ${failed === 1 ? 'It shows' : 'They show'} the file as it came in.`); return; }
   if (toSheet === 'check'){ if (batchStopped) toast('Stopped. Nothing was checked.'); else if (files.length) chkRun(files, failed, left, !!only); else toast('Those files couldn’t be worked out.'); if (only && (batchStopped || !files.length) && chkItems.length) chkOpen(); return; }
   if (toSheet && !batchStopped){ if (files.length){ $('batch').hidden = true; $('batchBar').hidden = true; gangShow(); toast(`${files.length} print${files.length === 1 ? '' : 's'} added to the sheet.` + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: too big at this scale.` : '')); } else toast('Those files couldn’t be worked out.'); return; }
