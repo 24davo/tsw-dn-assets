@@ -1263,7 +1263,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
     <button class="panel-tab" type="button" id="panelTab" aria-expanded="true" aria-label="Hide the tools panel" data-tip="Fold the tools away for more room for the art. Click again to bring them back."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span>Tools</span></button>
     <aside class="panel" aria-label="Halftone settings">
-      <div class="panel-bar"><span class="kicker">Tools</span><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="link tdrop-btn" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Reset to defaults, and Expand all.">Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
+      <div class="panel-bar"><span class="kicker">Tools</span><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="link tdrop-btn" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Copy and paste settings, Reset to defaults, and Expand all.">Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="clipCopy" data-tip="Remembers this design’s settings on this computer, to paste onto another design: now, later, or in Batch set-up.">Copy settings</button><button class="link" type="button" id="clipPaste" data-tip="Puts the copied settings on this design. You choose Colour only (brightness, colour, Deepen and Recolour parts) or Everything.">Paste settings</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
       <nav class="trail" id="trail" aria-label="The three steps"></nav>
       <div class="vers" id="vers"><span class="vers-k" data-tip="The design you are working on, and the shirt behind it. Like layers in Photoshop.">This design</span><span class="vers-list" id="verList"></span><button class="link" type="button" id="verSplit" hidden data-tip="Shows another version on the left and the one you are working on on the right. Each side’s menu can pick a different version.">Side by side</button><button class="link" type="button" id="verNew" data-tip="Keeps the design as it is now, and starts a copy to try another way: for example Clean cut as A and Halftone as B. Then flick between them.">Try another way</button>
         <div class="layer-row" id="shirtLayer"><button class="eye" type="button" id="shirtEye" aria-pressed="true" aria-label="Show the shirt colour behind the print" data-tip="The eye shows or hides the shirt colour behind the print. Hidden, you see the print on transparent checks, as the film is."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.500 7-4.500S15 8 15 8s-2.500 4.500-7 4.500S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button><button class="layer-main" type="button" id="shirtLayerBtn" aria-expanded="false" aria-controls="shirtLayerList" data-tip="The shirt colour the print is shown on. Click to change it."><i class="tdrop-sw" id="shirtLayerSw" aria-hidden="true"></i><span class="layer-t"><b>Shirt</b><span id="shirtLayerName"></span></span><span class="layer-go" id="shirtLayerGo">Change</span></button>
@@ -2055,6 +2055,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <p class="cal-text" id="allText"></p>
     <label class="check-row"><input type="checkbox" id="allSize"> <span id="allSizeTxt">Include the print size</span></label>
     <div class="cal-actions"><button class="btn" type="button" id="allCancel">Cancel</button><button class="btn primary" type="button" id="allApply">Apply</button></div>
+  </div>
+</div>
+<div class="cal" id="clipDlg" role="dialog" aria-modal="true" aria-labelledby="clipTitle" hidden>
+  <div class="cal-box ask-box">
+    <h2 class="cal-title" id="clipTitle">Paste settings</h2>
+    <p class="cal-text" id="clipText"></p>
+    <div class="cal-actions"><button class="btn" type="button" id="clipCancel">Cancel</button><button class="btn" type="button" id="clipColour">Colour only</button><button class="btn primary" type="button" id="clipAll">Everything</button></div>
   </div>
 </div>
 <div class="cal" id="claudeHelp" role="dialog" aria-modal="true" aria-labelledby="claudeHelpTitle" hidden>
@@ -6590,6 +6597,9 @@ function neutralStart(a){ // true when this file starts with nothing knocked out
   if (a.clearBg && st.finish === 'cut' && st.look === 'knock'){ st.look = 'edges'; try { localStorage.setItem(LOOK_HOME, 'knock'); } catch(e){} return true; }
   return false;
 }
+function freshStart(){ // v192: a new design starts from the standard settings, whatever the last design used
+  for (const k of PRESET_KEYS) if (k !== 'shirtOff') st[k] = k in DEFAULTS ? DEFAULTS[k] : k in FLAT_KEYS ? FLAT_KEYS[k] : k in ST0 ? ST0[k] : k === 'asis' ? false : st[k];
+}
 function cleanStart(){ // a new design starts clean: fixes made for the last design don't follow it. The workshop's own settings stay
   // (print style, Quick start, lpi, angle, dot shape, dot limits, threshold, black ink, shirt colour).
   const L = LOOKS[st.look] || LOOKS.knock;
@@ -6607,6 +6617,7 @@ function setArt(el, w, h, name, isSample, dpi, kind){
   syncFileInfo();
   st.shirtOff = !isSample; // the shirt colour is picked afterwards
   art.clearBg = !isSample && clearBgOf(el, w, h);
+  freshStart();
   const neutral = !restoringDocs && neutralStart(art);
   cleanStart();
   st.knock = null; knockFrom = 'shirt'; syncKnock();
@@ -8329,6 +8340,39 @@ function resetToDefaults(){ // every setting back to the start, the crop and siz
   toast('Back to the default settings. Undo (Cmd/Ctrl+Z) brings yours back.');
 }
 $('resetAll').addEventListener('click', resetToDefaults);
+/* v192: copy and paste settings. Kept on this computer only. Painted areas, the crop, the size and touch-ups belong to one design and don't travel. */
+const CLIP_KEY = 'tsw-ge-clip', CLIP_COLOUR = ['pale', 'skin', 'one', 'oneHex', 'oneTol'];
+function clipRead(){ try { const c = cleanDeep(JSON.parse(localStorage.getItem(CLIP_KEY) || 'null')); if (!c || typeof c.s !== 'object' || !c.s || typeof c.lv !== 'object' || !c.lv || !Array.isArray(c.rules)) return null;
+    const s2 = {}; for (const k of [...PRESET_KEYS, 'knock', 'knockFrom']) if (k in c.s) s2[k] = c.s[k]; const l2 = {}; for (const k of Object.keys(LV0)) if (k in c.lv && typeof c.lv[k] === typeof LV0[k]) l2[k] = c.lv[k];
+    return {from: String(c.from || 'a design').slice(0, 80), s: s2, lv: l2, rules: c.rules.filter(R => R && typeof R === 'object' && Array.isArray(R.samples) && !R.area).slice(0, MAX_RULES)}; } catch(e){ return null; } }
+$('clipCopy').addEventListener('click', () => {
+  if (!art || art.isSample){ toast('Open a design first.'); return; }
+  commitStep(); const sn = snapshot();
+  try { localStorage.setItem(CLIP_KEY, JSON.stringify({from: art.name, at: Date.now(), s: sn.s, lv: sn.lv, rules: sn.rules.filter(R => !R.area)})); } catch(e){ toast('The settings couldn’t be copied on this computer.'); return; }
+  toast(`Settings copied from “${art.name}”. On another design, choose Options, then Paste settings.`);
+});
+$('clipPaste').addEventListener('click', () => {
+  if (!art || art.isSample){ toast('Open a design first.'); return; }
+  const c = clipRead(); if (!c){ toast('Nothing copied yet. Open the design to copy from and choose Options, then Copy settings.'); return; }
+  $('clipTitle').textContent = `Paste settings from “${c.from}”?`;
+  $('clipText').textContent = 'Colour only brings its Brightness, Contrast, colour sliders, tint and Levels, Deepen (pale colours, skin tones, one colour) and Recolour parts picked by colour. Everything also brings the print style, knock-out, dots, ink, edge and shirt colour. This design’s crop, print size and touch-ups stay. Undo takes it back.';
+  $('clipDlg').hidden = false; $('clipAll').focus();
+});
+$('clipCancel').addEventListener('click', () => { $('clipDlg').hidden = true; });
+$('clipDlg').addEventListener('click', e => { if (e.target === $('clipDlg')) $('clipDlg').hidden = true; });
+function clipApply(all){
+  $('clipDlg').hidden = true; const c = clipRead(); if (!c || !art) return;
+  if (cropping) endCrop(false); if (turning) endTurn(false); if (picking) endPick(); endBrush();
+  commitStep(); const sn = snapshot(), copy = R => ({...R, samples: [...R.samples]});
+  if (all){ sn.s = {...sn.s, ...c.s}; sn.lv = {...LV0, ...c.lv}; sn.rules = c.rules.map(copy); }
+  else { for (const k of CLIP_COLOUR) if (k in c.s) sn.s[k] = c.s[k]; sn.lv = {...LV0, ...c.lv};
+    sn.rules = [...sn.rules.filter(R => R.area || R.action !== 'recolour'), ...c.rules.filter(R => R.action === 'recolour').map(copy)].slice(0, MAX_RULES); }
+  applySnap(sn); syncPresets(null);
+  stepLabel = `${all ? 'Settings' : 'Colour settings'} from ${c.from}`; commitStep();
+  toast(`${all ? 'Settings' : 'Colour settings'} pasted from “${c.from}”. Undo (Cmd/Ctrl+Z) takes them back.`);
+}
+$('clipColour').addEventListener('click', () => clipApply(false));
+$('clipAll').addEventListener('click', () => clipApply(true));
 /* Each step's Reset puts back just that step: to the Quick start's own values where it sets them, otherwise the defaults. */
 const lookVal = k => (LOOKS[st.look] && k in LOOKS[st.look] ? LOOKS[st.look] : DEFAULTS)[k];
 const openedWidth = () => Math.max(0.5, Math.min(art.isSample ? 25*art.w/art.fullW : art.w/(art.dpi || DPI)*2.54, bigWidthCm())); // as opened, for the current crop
