@@ -446,6 +446,7 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .bgroup.over{border-color:var(--ink)}
 .bg-head{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .bg-name{height:38px;width:min(320px,100%);padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:800}
+.bg-job{height:38px;width:160px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .bg-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bg-grow{flex:1}
 .bg-set{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:var(--r);font-size:13px}
@@ -9059,6 +9060,7 @@ function renderBatch(){
         <span class="bg-grow"></span>${fold}<button class="btn small" type="button" data-act="lock" data-tip="Unlock to change the set-up, the size or the files. It still saves with Process ticked sets while it is locked.">Unlock to change</button></div></section>`;
     return `<section class="bgroup${g.on ? '' : ' off'}" data-g="${g.id}">
       <div class="bg-head">${tick}<input class="bg-name" type="text" value="${esc(g.name)}" maxlength="60" aria-label="Set name">
+        ${g.items.some(it => (it.orders || []).length) ? '' : `<input class="bg-job" type="text" value="${esc(g.order)}" maxlength="40" placeholder="Job (optional)" aria-label="Job for the set ${esc(g.name)}" data-tip="Type a job number or name and this set moves under a heading of its own, away from Other sets. Sets with the same job sit together.">`}
         ${count}<span class="bg-grow"></span>
         ${picked.length && !picked.some(x => g.items.includes(x)) ? `<button class="btn small bg-move" type="button" data-act="movehere" data-tip="Moves the ticked files from the other set into this one.">Move ${picked.length} here ↘</button>` : ''}
         <button class="link" type="button" data-act="all">Tick all</button><button class="link" type="button" data-act="none">Untick all</button>
@@ -9155,7 +9157,7 @@ $('batchBody').addEventListener('change', e => {
   }
   const {g, it} = batchFind(e.target); if (!g) return;
   const T = e.target;
-  if (T.classList.contains('bg-tick') || !g.locked) batchMark(T.classList.contains('bg-tick') ? `the tick on the set “${g.name}”` : T.classList.contains('bi-tick') && it ? `the tick on ${it.name}` : T.classList.contains('bg-name') ? `renamed “${g.name}”`
+  if (T.classList.contains('bg-tick') || !g.locked) batchMark(T.classList.contains('bg-tick') ? `the tick on the set “${g.name}”` : T.classList.contains('bi-tick') && it ? `the tick on ${it.name}` : T.classList.contains('bg-job') ? `the job of “${g.name}”` : T.classList.contains('bg-name') ? `renamed “${g.name}”`
     : T.hasAttribute('data-preset') ? `the preset on “${g.name}”` : T.hasAttribute('data-trim') ? `trim on “${g.name}”` : `the print size of “${g.name}”`);
   if (e.target.classList.contains('bg-tick')) g.on = e.target.checked;
   else if (g.locked){ renderBatch(); return; }
@@ -9163,6 +9165,7 @@ $('batchBody').addEventListener('change', e => {
   else if (e.target.hasAttribute('data-fit')){ batchFit(g, e.target.value); for (const x of g.items) x.saved = false; }
   else if (e.target.hasAttribute('data-trim')){ g.trim = e.target.checked; for (const x of g.items) x.saved = false; }
   else if (e.target.hasAttribute('data-preset')){ if (e.target.value) batchUsePreset(g, e.target.value); }
+  else if (e.target.classList.contains('bg-job')){ g.order = e.target.value.trim().slice(0, 40); for (const x of batchGroups) if (x.order === g.order) x.fold = false; }
   else if (e.target.classList.contains('bg-name')) g.name = e.target.value.trim().slice(0, 60) || g.name;
   else if (e.target.hasAttribute('data-w')){
     const v = parseFloat(e.target.value), widest = batchWidest(g);
@@ -9762,7 +9765,7 @@ async function batchKeepNow(){
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
   const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, fold: !!g.fold, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
-    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, chk: !!it.chk, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, own: it.own || null, look: it.look || null}))}));
+    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, chk: !!it.chk, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, orders: it.orders || [], own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
 async function batchForget(items){
@@ -9779,7 +9782,7 @@ async function batchRestore(){
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
-      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, chk: x.chk === true, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
+      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, chk: x.chk === true, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), orders: artIds(x.orders), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
     }
   }
   renderBatch(); batchTrims(); batchSigs();
