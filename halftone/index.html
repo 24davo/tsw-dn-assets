@@ -7803,7 +7803,7 @@ function useShared(list){ shared = [].concat(list || []).filter(isPreset);
 /* Starters: ten built-in set-ups at 30 lpi (go to 35 by hand), on every computer, read-only. Each is a whole halftone
    style (Quick start, fade range, rich dots, Fade the edge, and sometimes a part of its own), so flipping through them
    never leaves bits of the last one behind. The file's own fixes (Levels, its own parts, background, sharpen, touch-ups,
-   crop, size) stay. Tested on Elefus (flames + grey skull), a bright boxed picture and a blue gradient, 11 Nov 2026. */
+   crop, size) stay. Tested on a flames and grey skull design, a bright boxed picture and a blue gradient, 11 Nov 2026. */
 const STARTERS = [ // v65: tuned on the owner's example designs (sky collage, dark selfie, dog collage, glow cartoon, player on smoke)
   {name: 'Black tee · everyday', desc: 'Start here. Only the darkest shading turns into dots; colours stay solid and bright. A photo with a dark background melts into the shirt with no box.',
    s: {look: 'deep', shirt: '#111111', k0: 8, k1: 30}},
@@ -7830,7 +7830,7 @@ const STARTERS = [ // v65: tuned on the owner's example designs (sky collage, da
   {name: 'Coloured tee · blend into the shirt', desc: 'Pick the shirt colour first. That colour drops out of the design and shading near it turns into dots. For art drawn on that colour; in photos it can eat into faces and fur.',
    s: {look: 'knock', k0: 8, k1: 45}},
   {name: 'Vintage full halftone · dark tee', desc: 'The whole design becomes dots by brightness, in rich colour, for a worn, vintage feel on dark tees.',
-   s: {look: 'full', shirt: '#111111', k0: 0, k1: 55, rich: true, drop: 18, solid: 92}} // full ink from 55%: at 100% a dark design (Elefus) nearly vanished
+   s: {look: 'full', shirt: '#111111', k0: 0, k1: 55, rich: true, drop: 18, solid: 92}} // full ink from 55%: at 100% a dark design nearly vanished
   ,{name: 'Premium · black tee', desc: 'The everyday black tee look with finer dots: 35 lines per inch, the smoothest fade our printer held on the test chart. Dots show less up close. Dot limits stay on Standard, so the smallest dots and gaps still hold. Best for art that is sharp at the print size.',
    s: {look: 'deep', shirt: '#111111', k0: 8, k1: 30, lpi: 35, drop: 19, solid: 84}},
   {name: 'Premium · white tee', desc: 'The everyday white tee look with finer dots: 35 lines per inch, the smoothest fade our printer held on the test chart. Dots show less up close. Dot limits stay on Standard. Best for art that is sharp at the print size.',
@@ -7839,7 +7839,7 @@ const STARTERS = [ // v65: tuned on the owner's example designs (sky collage, da
    s: {look: 'edges', k0: 0, k1: 100, hard: 0, lpi: 35, drop: 19, solid: 84}}
 ];
 const RECIPES = [
-  {name: 'Elefus · flames fade, skull stays solid', desc: 'From the Elefus job (red flames, grey skull, black tee). Flames fade into the shirt through rich dots; the grey skull stays solid, a little brighter, with dots only in its shadows. For solid lettering in the same colour as the flames, add a part: Everything (in a marked area), box the word, Own dots 6 to 30.',
+  {name: 'Flames fade, skull stays solid', desc: 'For art like red flames around a grey skull on a black tee. Flames fade into the shirt through rich dots; the grey skull stays solid, a little brighter, with dots only in its shadows. For solid lettering in the same colour as the flames, add a part: Everything (in a marked area), box the word, Own dots 6 to 30.',
    s: {look: 'knock', shirt: '#111111', k0: 5, k1: 72, rich: true}, rules: [{type: 'greys', action: 'ramp', k0: 10, k1: 24, bri: 18}]}
 ];
 let starterLv = null; // Brightness and Contrast the last starter set, so the next starter can take them off again
