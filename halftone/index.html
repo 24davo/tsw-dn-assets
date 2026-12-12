@@ -439,6 +439,22 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .bb-row{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
 .bb-set,.bb-out{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
 .bb-out{margin-left:auto;justify-content:flex-end}
+#batch > .batch-bar{container-type:inline-size}
+.bb-main{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.bb-find{display:flex;align-items:center;gap:10px 16px;flex:1 1 300px;min-width:0}
+.bb-find .batch-find{flex:1 1 170px;width:auto;min-width:0;max-width:320px}
+.bb-main .btn,.bb-main h2,.bb-main .bview,.bb-set,.bb-out .btn{flex:none}
+@container (max-width:900px){
+  .bb-find .batch-find{max-width:none}
+  .bb-out{flex:1 1 100%;margin-left:0}
+  .bb-out .btn{flex:1 1 200px}
+  .bb-opts .batch-label,.bb-opts .btn{flex:1 1 calc(50% - 8px)}
+  .bb-opts .batch-label select{flex:1 1 auto;min-width:0}
+  .bb-opts .bg-grow{display:none}
+}
+@container (max-width:560px){
+  .bb-opts .batch-label,.bb-opts .btn{flex-basis:100%}
+}
 .batch-body{flex:1;min-height:0;overflow:auto;padding:16px;display:grid;gap:16px;align-content:start}
 .batch-empty{display:grid;gap:12px;justify-items:start;max-width:70ch;padding:24px;border:1.5px dashed var(--line-strong);border-radius:var(--r);font-size:14px}
 .batch-empty p{margin:0;color:var(--muted)}
@@ -1891,16 +1907,25 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <input type="range" id="etol" min="2" max="60" step="1" value="30">
           <p class="f-note"><span>How close to the knock-out colour a pixel must be to be trimmed.</span><span class="more-x" hidden> Higher takes more of a soft, dark fringe.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
+      </section>
+
+      <section class="group tune" id="outlineGroup">
+        <h2>Outline</h2>
+        <p class="f-note"><span>A band of colour around the design: the shirt colour, or any colour you pick.</span><span class="more-x" hidden> In the shirt colour it blends into the tee and holds fine or broken detail together. In another colour it is a border that prints. Gaps narrower than twice the width fill in. Where the art runs to the side of the file, the file grows to fit, so the outline is the same width all round and never cut off. Check it on White base, On white or the Ink map.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="field">
-          <label class="check-row"><input type="checkbox" id="backOn"> Shirt-colour edge</label>
+          <label class="check-row"><input type="checkbox" id="backOn"> Add an outline</label>
           <div class="trace-body" id="backBody" hidden>
             <div class="field">
-              <div class="f-head"><label for="back">Width</label><output id="backOut" for="back">0.25 mm · 3 px</output></div>
-              <input type="range" id="back" min="1" max="24" step="1" value="3">
+              <div class="f-head"><label id="backLbl" for="back">Width</label><output id="backOut" for="back">0.25 mm · 3 px</output></div>
+              <div class="chips" id="backChips" role="group" aria-labelledby="backLbl"><button class="chip" type="button" data-back="3">0.25 mm</button><button class="chip" type="button" data-back="6">0.5 mm</button><button class="chip" type="button" data-back="12">1 mm</button><button class="chip" type="button" data-back="24">2 mm</button><button class="chip" type="button" data-back="36">3 mm</button></div>
+              <input type="range" id="back" min="1" max="48" step="1" value="3">
             </div>
-            <div class="knock"><span class="colorbox"><input type="color" id="backPick" value="#111111" aria-label="Edge colour"></span><span id="backTxt">Follows the shirt colour</span><button class="link" type="button" id="backFollow" hidden>Use the shirt colour</button></div>
+            <div class="field">
+              <div class="f-head"><span id="backColLbl">Colour</span></div>
+              <div class="chips" id="backCols" role="group" aria-labelledby="backColLbl"><button class="chip" type="button" id="backFollow" data-backcol="">Shirt colour</button><button class="chip" type="button" data-backcol="#ffffff">White</button><button class="chip" type="button" data-backcol="#000000">Black</button></div>
+              <div class="knock"><span class="colorbox"><input type="color" id="backPick" value="#111111" aria-label="Outline colour"></span><span id="backTxt">Follows the shirt colour</span></div>
+            </div>
           </div>
-          <p class="f-note"><span>Adds a thin edge in the shirt colour around the design, and fills narrow gaps.</span><span class="more-x" hidden> Like Photoshop’s Expand selection with a fill layer behind. Gaps narrower than twice the width are filled. It holds fine or broken detail together, and on the tee it blends in. Check it on White base, On white or the Ink map.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
       </section>
 
@@ -1991,7 +2016,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <li>If the preview ever seems stuck, it restarts itself; after a few seconds “Updating…” also offers Redraw.</li>
             <li>To keep the art’s contrast and colour (smoke, glows, a grey skull) and halftone only the deep shadows, use Quick start “Shadows to dots”, then refine with Halftone levels.</li>
             <li>Fades into a black tee printing with a muddy maroon or grey edge: first push the Levels black point to about 40, then if needed try Clean colour dots (Knock out step). It prints the dots in the bright version of their colour: cleaner, but a bolder, more graphic look.</li>
-            <li>DTF black ink prints as a dark matt grey, never as black as a dyed black tee. Keep “Allow for DTF black ink” on (Ink colour step): the views then show the real grey, and on black tees the darkest colours become sparse dots so the tee does the black. A Shirt-colour edge on a black tee prints in that grey too, so keep it thin.</li>
+            <li>DTF black ink prints as a dark matt grey, never as black as a dyed black tee. Keep “Allow for DTF black ink” on (Ink colour step): the views then show the real grey, and on black tees the darkest colours become sparse dots so the tee does the black. An outline in the shirt colour on a black tee prints in that grey too, so keep it thin.</li>
             <li>Each new design starts clean: ink amount, halftone levels, knock out, parts, edge, sharpen and background go back to the start. Your print style, Quick start, dot settings, black ink and shirt colour stay. To repeat a set-up, save a preset or use Copy settings to all.</li>
             <li>Parts (under Fine-tune) give one part of a design its own treatment. Choose Everything, then Paint or Box the area; or pick it by colour and paint to limit where. Then choose what happens: Own dots, No dots, Keep solid, Remove, or Main dots with its own Brightness. On/Off compares with and without.</li>
             <li>Regular image that needs no dots? Choose Clean cut, then the Quick start “Nothing removed (prep only)”: set the size, remove the background, tidy the edge, touch up, then save. Every tool works in the same order whichever style you choose (size, sharpen, touch-ups, background, edge, levels, then dots), so preparing first and adding dots later gives the same result.</li>
@@ -2066,12 +2091,12 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 <div class="batch" id="batch" role="dialog" aria-modal="true" aria-labelledby="batchTitle" hidden>
   <div class="batch-bar">
     <div class="bb-row">
-      <button class="btn back" type="button" id="batchClose" data-tip="Closes Batch and goes back to the design in the editor. Your sets stay as they are."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg>Back to the editor</button>
+      <span class="bb-main"><button class="btn back" type="button" id="batchClose" data-tip="Closes Batch and goes back to the design in the editor. Your sets stay as they are."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg>Back to the editor</button>
       <h2 id="batchTitle" data-tip="One lot of settings for each set of files. Tick the sets you want, then process them all at once.">Batch</h2>
       <span class="bb-set"><button class="btn" type="button" id="batchNew">New set</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
       <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button></span>
-      <input class="batch-find" id="batchFind" type="search" maxlength="40" placeholder="Show only… e.g. front" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area.">
-      <button class="btn bb-more" type="button" id="batchOptsBtn" aria-expanded="false" aria-controls="batchOpts" data-tip="Sort, Join ticked sets, the production label and how files are zipped.">Options<i class="car" aria-hidden="true"></i></button>
+      <span class="bb-find"><input class="batch-find" id="batchFind" type="search" maxlength="40" placeholder="Show only… e.g. front" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area.">
+      <button class="btn bb-more" type="button" id="batchOptsBtn" aria-expanded="false" aria-controls="batchOpts" data-tip="Sort, Join ticked sets, the production label and how files are zipped.">Options<i class="car" aria-hidden="true"></i></button></span></span>
       <span class="bb-out"><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked set that is ready, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked set that is ready and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn" type="button" id="batchToBoard" hidden disabled data-tip="Works out every ticked set that is ready and sends each finished print file to its own job on the Workboard, ready to download at the RIP station. Nothing is saved to this computer.">Send ticked to the Workboard</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked set that is ready, and saves one zip with every file in one folder.">Process ticked sets</button></span>
     </div>
     <div class="bb-row bb-opts" id="batchOpts" hidden>
@@ -3270,29 +3295,55 @@ function engine(){
         front = rest;
       }
     }
+    if (p.backing && p.backing.px > 0){ // room for the edge: canvas added where the ink is closer to the side than the edge is wide
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) if (cls[k] >= 3){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0){
+        const need = p.backing.px + 1, want = m => Math.max(0, need - m);
+        let pl = want(x0), pr = want(w - 1 - x1), pt = want(y0), pb = want(h - 1 - y1);
+        if (p.backing.max){ // the largest print, either way round
+          const [A, B] = p.backing.max; let best = null;
+          for (const [mw, mh] of [[A, B], [B, A]]){
+            const aw = Math.max(0, mw - w), ah = Math.max(0, mh - h), sc = Math.min(1, pl + pr ? aw/(pl + pr) : 1, pt + pb ? ah/(pt + pb) : 1) - (w > mw || h > mh ? 1 : 0);
+            if (!best || sc > best.sc) best = {aw, ah, sc};
+          }
+          if (pl + pr > best.aw){ const sum = pl + pr; pl = Math.floor(pl*best.aw/sum); pr = Math.floor(pr*best.aw/sum); }
+          if (pt + pb > best.ah){ const sum = pt + pb; pt = Math.floor(pt*best.ah/sum); pb = Math.floor(pb*best.ah/sum); }
+        }
+        if (pl || pr || pt || pb){
+          const W2 = w + pl + pr, H2 = h + pt + pb;
+          out = shift(out, 4, w, h, pl, pt, W2, H2); cls = shift(cls, 1, w, h, pl, pt, W2, H2);
+          if (sel) sel = shift(sel, 1, w, h, pl, pt, W2, H2);
+          w = W2; h = H2; pad = {l: (pad ? pad.l : 0) + pl, t: (pad ? pad.t : 0) + pt, r: (pad ? pad.r : 0) + pr, b: (pad ? pad.b : 0) + pb};
+        }
+      }
+    }
     if (p.backing && p.backing.px > 0){
       const n = w*h, ink = new Uint8Array(n), edge = new Uint8Array(n), [er, eg, eb] = p.backing.rgb;
       for (let k = 0; k < n; k++) if (cls[k] >= 3) ink[k] = 1;
-      let front = [];
-      for (let k = 0; k < n; k++){
-        if (!ink[k]) continue;
-        const x = k % w;
-        if ((x > 0 && !ink[k-1]) || (x < w - 1 && !ink[k+1]) || (k >= w && !ink[k-w]) || (k + w < n && !ink[k+w])) front.push(k);
-      }
-      for (let step = 1; step <= p.backing.px && front.length; step++){ // steps alternate 4 and 8 neighbours: an even, rounded edge
-        const next = [], diag = (step & 1) === 0;
-        for (const k of front){
-          const x = k % w, y = (k - x)/w;
-          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
-            if ((!dx && !dy) || (dx && dy && !diag)) continue;
-            const nx = x + dx, ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-            const nk = ny*w + nx;
-            if (ink[nk] || edge[nk]) continue;
-            edge[nk] = 1; next.push(nk);
+      { // every clear pixel within the width of the ink, by true distance: an even band with round corners
+        const R = p.backing.px, lim = R*R + R, BIG = 1e7, gd = new Uint16Array(n), CAP = R + 1;
+        for (let x = 0; x < w; x++){ // gd: how far up or down the nearest ink is, capped just past the width
+          let dd = CAP; for (let y = 0, k = x; y < h; y++, k += w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); gd[k] = dd; }
+          dd = CAP; for (let y = h - 1, k = (h - 1)*w + x; y >= 0; y--, k -= w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); if (dd < gd[k]) gd[k] = dd; }
+        }
+        const f = new Float64Array(w), v = new Int32Array(w), z = new Float64Array(w + 1);
+        for (let y = 0; y < h; y++){
+          const row = y*w; let any = false;
+          for (let x = 0; x < w; x++){ const g = gd[row + x]; if (g < CAP){ f[x] = g*g; any = true; } else f[x] = BIG; }
+          if (!any) continue;
+          let q0 = 0; v[0] = 0; z[0] = -BIG; z[1] = BIG;
+          for (let q = 1; q < w; q++){
+            let sx;
+            for (;;){ const vk = v[q0]; sx = ((f[q] + q*q) - (f[vk] + vk*vk))/(2*q - 2*vk); if (sx <= z[q0] && q0 > 0) q0--; else break; }
+            q0++; v[q0] = q; z[q0] = sx; z[q0 + 1] = BIG;
+          }
+          for (let q = 0, kk = 0; q < w; q++){
+            while (z[kk + 1] < q) kk++;
+            if (ink[row + q]) continue;
+            const dx = q - v[kk]; if (dx*dx + f[v[kk]] <= lim) edge[row + q] = 1;
           }
         }
-        front = next;
       }
       for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; out[j] = er; out[j+1] = eg; out[j+2] = eb; out[j+3] = 255; on++; }
     }
@@ -3676,7 +3727,7 @@ function paramsBase(){
           hlv: st.finish === 'cut' || hlvIdentity() ? null : {b: st.hb/100, g: st.hg, w: st.hw/100, ob: st.hob/100, ow: st.how/100},
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
-          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt)} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
+          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt), max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
           fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null,
           smooth: st.finish === 'cut' ? [0, 2, 4, 7][st.smooth | 0] || 0 : 0,
           tex: st.tex ? {px: Math.max(1, Math.round(st.tex/25.4*DPI)), kind: TEX_NAMES[st.texKind] ? st.texKind : 'rough', seed: st.texSeed | 0} : null};
@@ -3755,9 +3806,9 @@ function outH(){ return Math.max(1, Math.round(outW()*art.h/art.w)); }
 function syncSizeText(){ // the print's size; an outward fade can add room round the design, and the file is that much bigger
   if (!art) return;
   const w = st.widthCm, h = w*art.h/art.w, room = hasRoom(), mm = room ? `${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm` : `${toMm(w)} × ${toMm(h)} mm`;
-  $('sizeNote').textContent = `${outW().toLocaleString()} × ${outH().toLocaleString()} px at 300 dpi.` + (room ? ` With the fade past the edge, it prints ${mm}.` : '');
-  $('sizeRead').textContent = `${mm}${room ? ' with the fade' : ''} · ${printPxW()} × ${printPxH()} px`;
-  if ($('fileSize')) $('fileSize').textContent = mm + (room ? ' with the fade' : '');
+  $('sizeNote').textContent = `${outW().toLocaleString()} × ${outH().toLocaleString()} px at 300 dpi.` + (room ? (roomWord() === 'fade' ? ` With the fade past the edge, it prints ${mm}.` : ` With room for the outline, it prints ${mm}.`) : '');
+  $('sizeRead').textContent = `${mm}${room ? ' with the ' + roomWord() : ''} · ${printPxW()} × ${printPxH()} px`;
+  if ($('fileSize')) $('fileSize').textContent = mm + (room ? ' with the ' + roomWord() : '');
 }
 function setWidth(cm, quiet, typing){
   const max = bigWidthCm(), w = Math.max(0.5, Math.min(cm || 1, max)), h = w*art.h/art.w;
@@ -3832,7 +3883,7 @@ const VIEWS = {
   base: {pal: ['#000000', '#000000', '#000000', '#ffffff', '#ffffff', '#ffffff'],
          legend: [['#ffffff', 'Ink on a white base'], ['#000000', 'Clear film']]},
   map:  {pal: ['#000000', '#5a5a5a', '#ff2e93', '#ff2e93', '#f2f2f2', '#3d9cff'], // dots and the gaps between them share one pink, so the halftoned area reads as one patch
-         legend: [['#f2f2f2', 'Solid'], ['#ff2e93', 'Dots'], ['#5a5a5a', 'Removed'], ['#3d9cff', 'Shirt-colour edge']]}
+         legend: [['#f2f2f2', 'Solid'], ['#ff2e93', 'Dots'], ['#5a5a5a', 'Removed'], ['#3d9cff', 'Outline']]}
 };
 const ORIG_LEGEND = [['#ffffff', 'Original: solid'], ['#808080', 'Original: see-through, prints as haze'], ['#000000', 'Clear film']];
 const PANES = [ // [kind, group, name, what it shows, picture]
@@ -3910,7 +3961,7 @@ function buildHalo(){ // the print as it stands, with green on every printing pi
   }
   let pale = -1; // -1: not looked for (dots break the outline up, so the colour test means nothing there)
   if (st.finish === 'cut'){ try { const amber = abgr(AMBER); const cw = art && art.crop && art.crop.w > 0 ? art.crop.w : 0, up = cw ? Math.max(1, (W - (roomy ? fadeRoom.l + fadeRoom.r : 0))/cw) : 1; // how much bigger the print is than the art
-      pale = paleEdge(o, W, H, k => { if (u[k] === green) return false; u[k] = amber; return true; }, up); } catch(e){ pale = -1; } }
+      pale = paleEdge(o, W, H, k => { if (u[k] === green) return false; if (sd){ const sx = k % W - ox, sy = ((k/W) | 0) - oy; if (sx < 0 || sy < 0 || sx >= SW || sy >= SH || !sd[(sy*SW + sx)*4 + 3]) return false; } u[k] = amber; return true; }, up); } catch(e){ pale = -1; } }
   x.putImageData(im, 0, 0); haloMips = buildMips(c); haloKey = key; buildHalo.base = base; haloN = n; haloThru = thru; paleN = pale; GREEN_LEGEND[0][1] = haloText();
 }
 const haloText = () => { GREEN_LEGEND[1][1] = paleN > 0 ? `Amber: pale outline, may show as a halo (${paleN.toLocaleString('en-AU')} px, a guess by colour)` : paleN === 0 ? 'No pale outline found' : '';
@@ -4365,7 +4416,7 @@ function syncLegend(){
   const items = [], seen = new Set();
   for (const k of kindsShown()){
     const list = k === 'origbase' ? ORIG_LEGEND : k === 'sel' ? selLegend() : k === 'clear' ? clearLegend() : k === 'origclear' ? ORIGCLEAR_LEGEND : compare === 'green' && isWhite(k) ? GREEN_LEGEND.filter(it => it[1]) : k === 'white' ? WHITE_LEGEND : k === 'origwhite' ? ORIGWHITE_LEGEND : VIEWS[k] ? VIEWS[k].legend : [];
-    for (const it of list) if (!seen.has(it[1]) && (st.back || it[1] !== 'Shirt-colour edge') && (st.finish !== 'cut' || it[1] !== 'Dots')){ seen.add(it[1]); items.push(it); }
+    for (const it of list) if (!seen.has(it[1]) && (st.back || it[1] !== 'Outline') && (st.finish !== 'cut' || it[1] !== 'Dots')){ seen.add(it[1]); items.push(it); }
   }
   const ck = items.filter(it => it[0] === CHECKS); // both sides on the checks: one entry, the one with the ink figure
   if (ck.length > 1) for (const it of ck.slice(0, -1)) items.splice(items.indexOf(it), 1);
@@ -5398,7 +5449,7 @@ async function speckGate(send){ // true = go ahead. Asks once for each result
   art.speckOk = key; return true;
 }
 function speckShow(){ const b = document.querySelector('[data-view="map"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); toast('Ink map: grey is what was removed. Filled-in gaps show best in Split, Before beside After. Click Ink map again to go back.'); }
-function speckKeep(){ const el = $('speckMm'); if (!el) return; el.value = el.min; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); syncQuick(); toast('Specks cleared is at its smallest, so the dots stay. Dots this small can lift off the film: a shirt-colour edge (Edge step) helps them hold.'); }
+function speckKeep(){ const el = $('speckMm'); if (!el) return; el.value = el.min; el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); syncQuick(); toast('Specks cleared is at its smallest, so the dots stay. Dots this small can lift off the film: a thin outline in the shirt colour (Outline step) helps them hold.'); }
 function syncSpeck(){
   syncSpeckWarn();
   const n = lastSpeck, pl = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`;
@@ -5478,6 +5529,7 @@ const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: n
 const TEX_NAMES = {rough: 'Rough', brush: 'Brush', torn: 'Torn', speck: 'Speckle'};
 var fadeRoom = {l: 0, t: 0, r: 0, b: 0}; // the room the engine added round the design for an outward fade, in print pixels
 const hasRoom = () => !!(fadeRoom.l || fadeRoom.t || fadeRoom.r || fadeRoom.b);
+const roomWord = () => st.fade && st.fadeDir !== 'in' && st.finish !== 'cut' ? 'fade' : 'outline'; // what the room is for
 const pxToMm = v => Math.round(v/DPI*25.4);
 const printPxW = () => outW() + fadeRoom.l + fadeRoom.r, printPxH = () => outH() + fadeRoom.t + fadeRoom.b; // the saved file, fade included
 var fadeClipped = null; // the sides of the file an outward fade ran into, from the engine (var: syncSliders may ask before this line runs)
@@ -5492,12 +5544,15 @@ function syncBack(){
   $('backOn').checked = st.back > 0; $('backBody').hidden = !st.back;
   if (st.back){ backWas = st.back; } else { $('back').value = backWas; $('backOut').textContent = pxMm(backWas); }
   $('backPick').value = c;
-  $('backTxt').textContent = st.backHex ? `Set by hand: ${st.backHex.toUpperCase()}` : `Follows the shirt colour: ${st.shirt.toUpperCase()}`;
-  $('backFollow').hidden = !st.backHex;
+  $('backTxt').textContent = st.backHex ? `Set by hand: ${st.backHex.toUpperCase()}` : st.shirtOff ? 'Pick a colour here, or choose the shirt colour first.' : `Follows the shirt colour: ${st.shirt.toUpperCase()}`;
+  for (const b of $('backChips').children) b.setAttribute('aria-pressed', String(+b.dataset.back === (st.back || backWas)));
+  for (const b of $('backCols').children) b.setAttribute('aria-pressed', String((b.dataset.backcol || null) === (st.backHex || null)));
 }
-$('backOn').addEventListener('change', e => { st.back = e.target.checked ? backWas : 0; syncSliders(); noteChange(st.back ? `Shirt-colour edge ${pxMm(st.back)}` : 'Shirt-colour edge off'); schedule(); });
+$('backChips').addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (!b) return; st.back = backWas = +b.dataset.back; syncSliders(); noteChange(`Outline ${pxMm(st.back)}`); schedule(); });
+$('backCols').addEventListener('click', e => { const b = e.target.closest('[data-backcol]'); if (!b || !b.dataset.backcol) return; st.backHex = b.dataset.backcol; syncBack(); noteChange(`Outline colour ${st.backHex.toUpperCase()}`); schedule(); });
+$('backOn').addEventListener('change', e => { st.back = e.target.checked ? backWas : 0; syncSliders(); noteChange(st.back ? `Outline ${pxMm(st.back)}` : 'Outline off'); schedule(); });
 $('backPick').addEventListener('input', e => { st.backHex = e.target.value.toLowerCase(); syncBack(); schedule(); });
-$('backFollow').addEventListener('click', () => { st.backHex = null; syncBack(); noteChange('Edge colour follows the shirt'); schedule(); });
+$('backFollow').addEventListener('click', () => { st.backHex = null; syncBack(); noteChange('Outline colour follows the shirt'); schedule(); });
 const SHARP_KEYS = {sharp: 0, sradius: 1, noise: 0};
 const BG_KEYS = {bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4};
 function thruHex(){ return st.thruHex === 'shirt' ? st.shirt : (st.thruHex || '#ffffff'); } // hoisted: the engine's settings ask early
@@ -6543,7 +6598,7 @@ function updateChecks(){
   rows.push(['good', '✓', 'No see-through pixels',
     (softPct != null && softPct >= 1 ? `The art had ${softPct}% see-through pixels (glows, shadows, fades, soft edges). ` : '') + 'Every pixel is now solid ink or clear film, so the film has no haze.']);
   const md = minDotMm();
-  { const L = speckLoss(); if (L) rows.push(['warn', '!', `Specks cleared ${L.what}`, `${L.pct}% of the ink, in pieces under ${L.mm} mm at this print size. That many are usually part of the design, like a dotted shade, not stray specks. Compare Before and After at 1:1. To keep them, lower “Specks cleared up to” in Quick adjust; a shirt-colour edge (Edge step) helps very small dots hold.`]); }
+  { const L = speckLoss(); if (L) rows.push(['warn', '!', `Specks cleared ${L.what}`, `${L.pct}% of the ink, in pieces under ${L.mm} mm at this print size. That many are usually part of the design, like a dotted shade, not stray specks. Compare Before and After at 1:1. To keep them, lower “Specks cleared up to” in Quick adjust; a thin outline in the shirt colour (Outline step) helps very small dots hold.`]); }
   if (st.finish === 'cut') rows.push(['good', '✓', 'Clean cut, no dots', `Pixels at least ${st.cut}% solid print fully solid. The rest is removed.`]);
   if (koPc != null && koPc >= 1 && st.finish === 'cut' && st.look === 'knock') rows.push([art.clearBg ? 'warn' : 'info', '!', `The knock-out is taking ${Math.round(koPc)}% of the design`,
     `Solid parts close to ${(st.knock || st.shirt).toUpperCase()} (${st.knock ? 'the knock-out colour' : 'the shirt colour'}) drop out and won’t print.` + (art.clearBg ? ' This file is already on a clear background: if those parts should print, choose “Nothing removed (prep only)” in Quick start.' : ' Right for a background in that colour. If parts of the design are going too, lower the Knock-out tolerance or use Background removal instead.')]);
@@ -7592,8 +7647,8 @@ function settingsText(){
   return `${look}${levels}; ${finish}` + (rules.length ? '; ' + rules.map(ruleText).join('; ') : '') +
          (knockLook(st.look) && shirtKnown() ? `; knock out ${(st.knock || st.shirt).toUpperCase()} ` + (st.finish === 'cut' ? `within ${st.ktol}%` : `${st.k0}-${st.k1}%`) : '') +
          (st.clean && st.finish !== 'cut' ? '; clean colour dots' : '') + (st.finish !== 'cut' && !hlvIdentity() ? `; halftone levels ${st.hb} ${st.hg.toFixed(2)} ${st.hw}, output ${st.hob}-${st.how}` : '') + (st.ink === 'one' ? `; one colour ${st.inkHex.toUpperCase()}` : '') + (isMulti() ? `; ${inkN()} solid colours` : '') + (st.blkOn ? `; DTF black ink as ${blkHex().toUpperCase()}` : '') +
-         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.smooth && st.finish === 'cut' ? `; outer edge smoothed (${['', 'light', 'medium', 'strong'][st.smooth | 0]})` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; shirt-colour edge ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
-         `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the fade` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
+         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.smooth && st.finish === 'cut' ? `; outer edge smoothed (${['', 'light', 'medium', 'strong'][st.smooth | 0]})` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; outline ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
+         `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the ${roomWord()}` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
 }
 let saving = false;
 async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
@@ -8182,7 +8237,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   flatBg: v => ({auto: 'Tracing background: Auto', black: 'Tracing background: Black', white: 'Tracing background: White', own: 'Tracing background: own colour', off: 'Tracing background off'}[v] || 'Tracing background'), flatBgHex: v => `Tracing background ${String(v).toUpperCase()}`,
   bgOn: v => v ? 'Background removed' : 'Background kept', bgTol: v => `Background tolerance ${v}%`, bgHex: v => v ? `Background colour ${v.toUpperCase()}` : 'Background colour found on the edge',
   sharp: v => v ? `Sharpen ${v}%` : 'Sharpen off', sradius: v => `Sharpen radius ${(+v).toFixed(1)} px`,
-  back: v => v ? `Shirt-colour edge ${pxMm(v)}` : 'Shirt-colour edge off', backHex: v => v ? `Edge colour ${v.toUpperCase()}` : 'Edge colour follows the shirt',
+  back: v => v ? `Outline ${pxMm(v)}` : 'Outline off', backHex: v => v ? `Outline colour ${v.toUpperCase()}` : 'Outline colour follows the shirt',
   tex: v => v ? `Textured edge ${v} mm` : 'Textured edge off', texKind: v => `Textured edge: ${TEX_NAMES[v] || 'Rough'}`, texSeed: () => 'Textured edge shuffled', fade: v => v ? `Fade the edge ${v} mm` : 'Fade the edge off', fadeDir: v => v === 'spread' ? 'Fade the edge outward, dots spread' : v === 'out' ? 'Fade the edge outward, dots shrink' : 'Fade the edge inward',
   hard: v => v ? `Hard edge ${v}%` : 'Hard edge off', edge: v => v ? `Trim the edge ${pxMm(v)}` : 'Trim the edge off', etol: v => `Trim colour tolerance ${v}%`, emode: v => v === 'near' ? 'Trim the knock-out colour only' : 'Trim any colour'};
 function snapshot(){
@@ -8393,7 +8448,8 @@ const SUMS = { // short, so a title stays on one line
   rangeGroup: () => rules.length ? `${rules.length} part${rules.length === 1 ? '' : 's'}` : 'None',
   toneGroup: () => { const l = densLevel(); return `Dots · ${l ? DENS_NAMES[l] : `own ${st.drop}/${st.solid}%`}` + (hlvIdentity() ? '' : ' · levels') + (st.mid || st.con ? ' · ink ±' : ''); },
   inkGroup: () => `${INK_NAMES[st.ink] || 'Original colours'} · black ${st.blkOn ? st.blk + '%' : 'as is'}`,
-  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); if (st.back) p.push(`edge ${st.back} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
+  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
+  outlineGroup: () => st.back ? `${({3: '0.25', 6: '0.5', 12: '1', 24: '2', 36: '3'})[st.back] || +(st.back*25.4/DPI).toFixed(1)} mm · ${st.backHex ? st.backHex.toUpperCase() : 'shirt colour'}` : 'Off',
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
 };
@@ -8439,11 +8495,12 @@ const SECTION_TIPS = {
   inkGroup: 'How DTF black ink is allowed for. Original colours or One solid colour is chosen under Print style.',
   touchGroup: 'Brush away stray pixels, paint over gaps or rough edges, or bring the original back. Every stroke is in History.',
   edgeGroup: 'Tidy the outline: a hard edge with no soft pixels, a fade into dots, a textured edge for solid art, and a trim off the outside of the outline, of any colour or just the knock-out colour.',
+  outlineGroup: 'A band of colour around the design, in the shirt colour or any colour: it holds fine detail together, or makes a border that prints.',
   checkGroup: 'A last check that the film will print and wash well, then save the PNG.'
 };
 try { localStorage.removeItem('tsw-dtf-folded'); } catch(e){}
 // a Reset link in the title of each step that has settings (Levels and Crop have their own)
-for (const id of ['finishGroup', 'bgGroup', 'sizeGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
+for (const id of ['finishGroup', 'bgGroup', 'sizeGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
   const g = $(id), h = g.querySelector(':scope > h2'), head = document.createElement('div');
   head.className = 'g-head'; g.insertBefore(head, h); head.appendChild(h);
   head.insertAdjacentHTML('beforeend', `<div class="g-actions"><button class="link step-reset" type="button" data-reset="${id}" hidden>Reset</button></div>`);
@@ -8489,7 +8546,7 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
   if (!resetsReady || !art) return;
   let n = 0;
   const c = art.crop; if (!(c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH)) n++;
-  for (const id of ['bgGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
+  for (const id of ['bgGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
   if (!lvIdentity() || st.pale || st.skin || oneOn()) n++;
   if (!$('toneGroup').hidden && (st.mid !== lookVal('mid') || st.con !== lookVal('con') || Object.keys(HLV0).some(k => st[k] !== HLV0[k]))) n++;
   const t = n ? `${n} changed` : ''; if ($('tuneSum').textContent !== t) $('tuneSum').textContent = t;
@@ -8589,7 +8646,8 @@ const STEP_RESETS = {
               reset: () => { art.smooth = false; art.sizeFrom = sizeAsOpened(art); setWidth(openedWidth(), true); buildSrcSoon(); }},
   knockGroup: {name: 'Knock out', vals: () => ({k0: lookVal('k0'), k1: lookVal('k1'), ktol: DEFAULTS.ktol, knock: null, clean: DEFAULTS.clean, rich: DEFAULTS.rich})},
   rangeGroup: {name: 'Parts', same: sameRules, reset: () => { rules = []; activeRule = 0; if (st.look === 'shadows') ensureShadowRule(); else syncRules(); }},
-  edgeGroup: {name: 'Edge', vals: () => ({...EDGE_KEYS})},
+  edgeGroup: {name: 'Edge', vals: () => { const {back, backHex, ...v} = EDGE_KEYS; return v; }},
+  outlineGroup: {name: 'Outline', vals: () => ({back: 0, backHex: null})},
   bgGroup: {name: 'Background', vals: () => ({...BG_KEYS})},
   sharpGroup: {name: 'Sharpen & smooth', vals: () => ({...SHARP_KEYS})},
   touchGroup: {name: 'Touch up', same: () => !art || !art.strokesN, reset: () => { art.strokesN = 0; rebuildEdits(art); buildSrcSoon(); }},
@@ -8669,8 +8727,8 @@ const TIPS = [
   ['[data-flatbg="auto"]', 'A bright colour far from every colour in the logo.'], ['[data-flatbg="off"]', 'No background: the saved PNG stays transparent, as before.'],
   ['[data-sharp="0"]', 'No sharpening.'], ['[data-sharp="50"]', 'Light: 50% at 0.8 px. A gentle lift for slightly soft art.'],
   ['[data-sharp="100"]', 'Medium: 100% at 1 px. Good for resized or soft files.'], ['[data-sharp="160"]', 'Strong: 160% at 1.2 px. For quite soft files. Check for halos at 1:1.'],
-  ['#backOn', 'Add a thin edge in the shirt colour around the design, to hold fine detail together. It blends into the tee.'],
-  ['#back', 'How wide the shirt-colour edge is. 2–4 px (0.2–0.3 mm) suits most fine detail.'], ['#backPick', 'Choose the edge colour by hand, if the shirt colour isn’t quite right.'],
+  ['#backOn', 'Add a band of colour around the design. In the shirt colour it holds fine detail together and blends into the tee; in another colour it is a border that prints.'],
+  ['#back', 'How wide the outline is. 0.25 mm suits most fine detail; 1 mm and up reads as a border.'], ['#backChips', 'Common widths. Use the slider for anything between, up to 4 mm.'], ['#backPick', 'Choose any colour for the outline.'], ['#backFollow', 'The outline takes the shirt colour, and follows it if you change the shirt.'],
   ['#hardOn', 'Make soft, see-through pixels solid or removed before the dots are made, like a Threshold action.'],
   ['[data-view="shirt"]', 'The print on the shirt colour.'],
   ['[data-view="clear"]', 'The print on transparent checks: the checks are clear film. Click again, or press T, to go back.'],
