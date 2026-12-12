@@ -1849,7 +1849,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <div class="field" id="smoothField">
           <div class="f-head"><label id="smoothLbl">Smooth outer edge</label><output id="smoothOut">Off</output></div>
           <div class="chips" id="smoothChips" role="group" aria-labelledby="smoothLbl"><button class="chip" type="button" data-smooth="0">Off</button><button class="chip" type="button" data-smooth="1">Light</button><button class="chip" type="button" data-smooth="2">Medium</button><button class="chip" type="button" data-smooth="3">Strong</button></div>
-          <p class="f-note"><span>Fills the little steps and corners along the outline with a few solid pixels, in the colour beside them. For low-res art, or a circle left jagged by a clean-up.</span><span class="more-x" hidden> It only adds: nothing is taken away, and narrow gaps such as the space between letters stay open. Light suits fine steps; Strong suits the big blocky steps of small art printed large. Hold “Clear in green” to see the outline clearly.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+          <p class="f-note"><span>Fills the little steps and corners along the outline with a few solid pixels, in the colour beside them. For low-res art, or a circle left jagged by a clean-up.</span><span class="more-x" hidden> It only adds: nothing is taken away, and narrow gaps such as the space between letters stay open. Light suits fine steps; Strong suits the big blocky steps of small art printed large. Zoom in on the Transparent view to see the outline clearly.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
         <div class="field dotf" id="fadeField">
           <div class="f-head"><label for="fade">Fade the edge</label><output id="fadeOut" for="fade">Off</output></div>
@@ -3855,7 +3855,7 @@ const isClear = kind => kind === 'clear' || kind === 'origclear';
 const isWhite = kind => kind === 'white' || kind === 'origwhite'; // the film over a solid white fill
 const toClear = kind => /^ver\d$/.test(kind) ? kind : kind.startsWith('orig') ? 'origclear' : 'clear'; // Hold Transparent: the same side on the checks
 const toOrig = kind => kind.startsWith('orig') ? kind : /^ver\d$/.test(kind) ? 'orig' : ({shirt: 'orig', clear: 'origclear', white: 'origwhite'}[kind] || 'origbase'); // Hold Original: the art before halftoning
-const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('orig') ? 'origwhite' : 'white'; // Hold: Clear in green: the same side over bright green
+const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('orig') ? 'origwhite' : 'white'; // Hold: Halo check: the same side over dull grey
 const GREEN = '#00ff2a', HALO_BG = '#565a61', GREEN_LEGEND = [[GREEN, 'Green: soft edge that prints solid'], [HALO_BG, 'Grey: clear, nothing prints']];
 let haloMips = null, haloKey = '', haloN = 0;
 function buildHalo(){ // the print as it stands, with green on every printing pixel that was see-through or part see-through in the art
