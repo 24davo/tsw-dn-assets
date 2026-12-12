@@ -1286,7 +1286,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="tray" role="group" aria-label="Press and hold to compare" id="holdTray">
             <button class="chip" type="button" id="holdOrig" data-hold="orig" aria-pressed="false">Hold: Original</button>
             <button class="chip" type="button" id="holdClear" data-hold="clear" aria-pressed="false">Hold: Transparent</button>
-            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key), everything see-through shows bright green, so stray pixels, holes and rough edges stand out. Looking only: nothing changes.">Hold: Clear in green</button>
+            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key): the print on dull grey, with bright green on any pixel that prints but was see-through or part see-through in the art. That soft fringe prints solid with white ink under it, so it can show as a halo. Trim the edge until the green line goes. Looking only: nothing changes.">Hold: Halo check</button>
           </div>
         </div>
       </div>
@@ -3856,7 +3856,27 @@ const isWhite = kind => kind === 'white' || kind === 'origwhite'; // the film ov
 const toClear = kind => /^ver\d$/.test(kind) ? kind : kind.startsWith('orig') ? 'origclear' : 'clear'; // Hold Transparent: the same side on the checks
 const toOrig = kind => kind.startsWith('orig') ? kind : /^ver\d$/.test(kind) ? 'orig' : ({shirt: 'orig', clear: 'origclear', white: 'origwhite'}[kind] || 'origbase'); // Hold Original: the art before halftoning
 const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('orig') ? 'origwhite' : 'white'; // Hold: Clear in green: the same side over bright green
-const GREEN = '#00ff2a', GREEN_LEGEND = [[GREEN, 'Bright green: see-through, nothing prints']];
+const GREEN = '#00ff2a', HALO_BG = '#565a61', GREEN_LEGEND = [[GREEN, 'Green: soft edge that prints solid'], [HALO_BG, 'Grey: clear, nothing prints']];
+let haloMips = null, haloKey = '', haloN = 0;
+function buildHalo(){ // the print as it stands, with green on every printing pixel that was see-through or part see-through in the art
+  const lvl = outReady ? (viewMips || outMips) : null, base = lvl && lvl[0] && lvl[0].width === outCanvas.width && lvl[0].height === outCanvas.height ? lvl[0] : outCanvas;
+  if (!outReady || !outCanvas.width){ haloMips = null; return; }
+  const key = paintN + ':' + srcV + ':' + (base === outCanvas ? 'o' : 'v') + ':' + (lvl ? lvl.length : 0);
+  if (haloMips && haloKey === key && buildHalo.base === base){ GREEN_LEGEND[0][1] = haloText(); return; }
+  const W = outCanvas.width, H = outCanvas.height, c = buildHalo.c || (buildHalo.c = document.createElement('canvas')), x = c.getContext('2d', {willReadFrequently: true});
+  c.width = W; c.height = H; x.drawImage(base, 0, 0);
+  const im = x.getImageData(0, 0, W, H), u = new Uint32Array(im.data.buffer), o = outCanvas.getContext('2d').getImageData(0, 0, W, H).data, green = abgr(GREEN);
+  const roomy = hasRoom(), ox = roomy ? fadeRoom.l : 0, oy = roomy ? fadeRoom.t : 0, SW = srcCanvas.width, SH = srcCanvas.height, sd = SW ? srcCtx.getImageData(0, 0, SW, SH).data : null;
+  let n = 0;
+  for (let y = 0, j = 0; y < H; y++) for (let X = 0; X < W; X++, j++){
+    const a = o[j*4 + 3]; if (!a) continue;
+    let soft = a < 255;
+    if (!soft && sd){ const sx = X - ox, sy = y - oy; if (sx >= 0 && sy >= 0 && sx < SW && sy < SH){ const sa = sd[(sy*SW + sx)*4 + 3]; if (sa > 0 && sa < 250) soft = true; } } // fully clear in the art: ink the tool added itself (Smooth outer edge, Shirt-colour edge), not a halo
+    if (soft){ u[j] = green; n++; }
+  }
+  x.putImageData(im, 0, 0); haloMips = buildMips(c); haloKey = key; buildHalo.base = base; haloN = n; GREEN_LEGEND[0][1] = haloText();
+}
+const haloText = () => haloN ? `Green: soft edge that prints solid, white ink under it (${haloN.toLocaleString('en-AU')} px)` : 'No soft edge prints: nothing to trim';
 const shownKind = kind => { if (st.shirtOff && (kind === 'shirt' || kind === 'orig')) kind = toClear(kind); return compare === 'green' ? toGreen(kind) : compare === 'clear' ? toClear(kind) : compare === 'orig' ? toOrig(kind) : kind; };
 let checkHex = '#3d3d40'; // the colour behind the print in the On a colour view: for looking only
 try { const c = localStorage.getItem('tsw-ge-check'); if (/^#[0-9a-f]{6}$/i.test(c || '')) checkHex = c; } catch(e){}
@@ -3891,7 +3911,7 @@ function levelsFor(kind){
   if (isVer(kind) || isTab(kind)){ const q = picOf(kind); return q ? q.mips : null; }
   if (kind === 'orig' || kind === 'origclear' || kind === 'origwhite') return srcMips;
   if (kind === 'clear') return outMips || srcMips; // the film itself: the PNG's own colours
-  if (kind === 'white') return viewMips || outMips || srcMips;
+  if (kind === 'white') return (compare === 'green' && haloMips) || viewMips || outMips || srcMips;
   if (kind === 'origbase') return origMips;
   if (kind === 'shirt') return viewMips || outMips || srcMips;
   if (kind === 'sel') return rules.length ? selMips : null;
@@ -4149,7 +4169,7 @@ function drawPane(p, dpr){
     }
     g.OW = OW; g.OH = OH;
     if (isClear(p.kind)){ vctx.fillStyle = checker(dpr); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // Photoshop-style transparency checks under the art
-    else if (isWhite(p.kind)){ vctx.fillStyle = compare === 'green' ? GREEN : checkHex; vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // a solid white layer behind the art
+    else if (isWhite(p.kind)){ vctx.fillStyle = compare === 'green' ? HALO_BG : checkHex; vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // a solid white layer behind the art
     else if (paneShirt(p.kind)){ vctx.fillStyle = paneShirt(p.kind); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // the shirt, as big as the art box
     const k = g.k, kk = k/sc, L = kk < 1 ? Math.min(levels.length - 1, Math.max(0, Math.floor(Math.log2(1/kk)))) : 0, mip = levels[L];
     vctx.imageSmoothingEnabled = k < 1; vctx.imageSmoothingQuality = 'high';
@@ -4748,7 +4768,7 @@ view.addEventListener('dblclick', e => {
 });
 
 // Hold Original / Hold Transparent: the view swaps while a button (or O / T) is held, in the same place, so you can flick
-const cmpOn = mode => { if (compare !== mode){ compare = mode; syncHold(); syncLegend(); render(); } }, cmpOff = () => { if (compare){ compare = false; syncHold(); syncLegend(); render(); } };
+const cmpOn = mode => { if (compare !== mode){ if (mode === 'green'){ try { buildHalo(); } catch(e){ haloMips = null; } } compare = mode; syncHold(); syncLegend(); render(); } }, cmpOff = () => { if (compare){ compare = false; syncHold(); syncLegend(); render(); } };
 function syncHold(){ for (const b of $('holdTray').querySelectorAll('[data-hold]')) b.setAttribute('aria-pressed', String(compare === b.dataset.hold)); holdDim(); }
 function holdDim(){ const was = compare; compare = false; let same = true; try { same = kindsShown().every(k => toClear(k) === k); } catch(e){ same = false; } compare = was;
   $('holdClear').classList.toggle('is-same', same && was !== 'clear'); }
