@@ -513,6 +513,12 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .gang-pick-row small{display:block;font-size:12px;color:var(--muted)}
 .gang-empty{padding:28px 16px;font-size:15px;color:var(--muted);line-height:1.5;max-width:520px}
 .gang-sheet{display:grid;gap:8px}
+.gang-cv{position:relative;display:block;line-height:0;justify-self:start}
+.gang-pl{position:absolute;box-sizing:border-box;border:2px solid transparent;border-radius:2px;cursor:pointer}
+.gang-pl.hot{border-color:var(--accent);background:rgba(255,255,255,.1)}
+.gang-tag{display:none;position:absolute;left:-2px;bottom:100%;margin-bottom:4px;z-index:2;max-width:240px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--accent);color:var(--accent-ink);border-radius:2px;font-size:12px;font-weight:700;line-height:1.3;pointer-events:none}
+.gang-pl.here .gang-tag{display:block}
+.gang-item.hot{outline:2px solid var(--accent);outline-offset:-2px}
 .gang-sheet canvas{display:block;border:1px solid var(--line-strong);border-radius:2px}
 .gang-cap{font-size:13px;font-weight:700}
 @media (max-width:880px){.gang-body{grid-template-columns:1fr}.gang-list{border-right:0;border-bottom:1px solid var(--line);max-height:40vh}}
@@ -9814,7 +9820,10 @@ function gangRender(){
     for (const q of sh.places){ gangDraw(x, q, k, q.it.thumb); if (lay.shape) continue; x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.strokeRect(Math.round(q.x*k) + .5, Math.round(q.y*k) + .5, Math.round(q.w*k) - 1, Math.round(q.h*k) - 1); }
     const no = gangNoAt(i, n); if (no) gangStamp(x, sh, k, no, '#ffffff', 11);
     const cap = document.createElement('div'); cap.className = 'gang-cap'; cap.textContent = `${no ? `Sheet ${no} · ` : n > 1 ? `Sheet ${i + 1} of ${n} · ` : ''}${gangSet.w} × ${gangMm(sh.len + gangStrip())} mm · ${sh.places.length} print${sh.places.length === 1 ? '' : 's'}`;
-    wrap.appendChild(cap); wrap.appendChild(c); box.appendChild(wrap);
+    const cv = document.createElement('div'); cv.className = 'gang-cv'; cv.appendChild(c); // v198: a hot spot over each print, tied to its row in the list
+    for (const q of sh.places){ const d = document.createElement('div'); d.className = 'gang-pl'; d.dataset.id = q.it.id; d.style.left = Math.round(q.x*k) + 'px'; d.style.top = Math.round(q.y*k) + 'px'; d.style.width = Math.max(6, Math.round(q.w*k)) + 'px'; d.style.height = Math.max(6, Math.round(q.h*k)) + 'px';
+      const tag = document.createElement('span'); tag.className = 'gang-tag'; tag.textContent = q.it.name + (q.it.qty > 1 ? ` · ×${q.it.qty}` : ''); d.appendChild(tag); cv.appendChild(d); }
+    wrap.appendChild(cap); wrap.appendChild(cv); box.appendChild(wrap);
   });
   const left = lay.over.size;
   $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (lay.shape ? ` · by shape: ${lay.fewer > 0 ? `${lay.fewer} sheet${lay.fewer === 1 ? '' : 's'} fewer` : `${gangMm(lay.saved)} mm less film`} than by box` : lay.noGain ? ' · by shape saves nothing here, so packed by box' : '') + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
@@ -9879,6 +9888,20 @@ function gangPickShow(){
   $('gangPick').hidden = false; gangPickSync();
 }
 $('gangPickList').addEventListener('change', gangPickSync);
+function gangHot(id, from){ // v198: lights up one design's row and all its prints; no id clears it
+  for (const e of $('gang').querySelectorAll('.gang-pl.hot, .gang-pl.here, .gang-item.hot')) e.classList.remove('hot', 'here');
+  if (!id) return;
+  const row = [...$('gangList').children].find(r => r.dataset.id === String(id));
+  if (row){ row.classList.add('hot'); if (from && from.classList.contains('gang-pl')) row.scrollIntoView({block: 'nearest'}); }
+  for (const e of $('gangSheets').querySelectorAll('.gang-pl')) if (e.dataset.id === String(id)) e.classList.add('hot');
+  if (from && from.classList.contains('gang-pl')) from.classList.add('here');
+}
+$('gangSheets').addEventListener('mouseover', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (d) gangHot(d.dataset.id, d); });
+$('gangSheets').addEventListener('mouseleave', () => gangHot(''));
+$('gangSheets').addEventListener('mouseout', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (d && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gang-pl'))) gangHot(''); });
+$('gangSheets').addEventListener('click', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (!d) return; gangHot(d.dataset.id, d); const row = [...$('gangList').children].find(r => r.dataset.id === d.dataset.id), box = row && row.querySelector('.gang-qty input'); if (box){ box.focus(); box.select(); } });
+$('gangList').addEventListener('mouseover', e => { const r = e.target.closest ? e.target.closest('.gang-item') : null; if (r) gangHot(r.dataset.id, r); });
+$('gangList').addEventListener('mouseleave', () => gangHot(''));
 $('gangPickAll').addEventListener('click', () => { const boxes = [...$('gangPickList').querySelectorAll('input')], all = boxes.every(b => b.checked); for (const b of boxes) b.checked = !all; gangPickSync(); });
 $('gangPickCancel').addEventListener('click', () => { $('gangPick').hidden = true; });
 $('gangPickAdd').addEventListener('click', async () => { const ids = new Set([...$('gangPickList').querySelectorAll('input:checked')].map(b => +b.dataset.doc)); $('gangPick').hidden = true; await gangAddDocs(docs.filter(d => ids.has(d.id))); });
