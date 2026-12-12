@@ -5532,6 +5532,7 @@ const hasRoom = () => !!(fadeRoom.l || fadeRoom.t || fadeRoom.r || fadeRoom.b);
 const roomWord = () => st.fade && st.fadeDir !== 'in' && st.finish !== 'cut' ? 'fade' : 'outline'; // what the room is for
 const pxToMm = v => Math.round(v/DPI*25.4);
 const printPxW = () => outW() + fadeRoom.l + fadeRoom.r, printPxH = () => outH() + fadeRoom.t + fadeRoom.b; // the saved file, fade included
+const printMm = () => hasRoom() ? [pxToMm(printPxW()), pxToMm(printPxH())] : [toMm(st.widthCm), toMm(st.widthCm*art.h/art.w)]; // the print's size in mm, as the Workboard is told
 var fadeClipped = null; // the sides of the file an outward fade ran into, from the engine (var: syncSliders may ask before this line runs)
 function syncFadeClip(){
   const sides = st.fade && st.fadeDir !== 'in' && st.finish !== 'cut' && fadeClipped ? ['top', 'right', 'bottom', 'left'].filter((s, i) => fadeClipped[i]) : [];
@@ -7733,7 +7734,7 @@ async function sendToBoardNow(){
     if (pfMaxMb && png.size > pfMaxMb*1048576) throw new Error(`That file is ${Math.ceil(png.size/1048576)} MB, more than the Workboard takes (${pfMaxMb} MB). Save the PNG instead.`);
     for (const id of ids){
       $('busyTxt').textContent = `Sending to ${id}…`;
-      const q = new URLSearchParams({name: name.slice(0, 160), widthMm: String(toMm(st.widthCm)), heightMm: String(toMm(st.widthCm*art.h/art.w))});
+      const q = new URLSearchParams({name: name.slice(0, 160), widthMm: String(printMm()[0]), heightMm: String(printMm()[1])});
       const r = await fetch('/api/orders/' + encodeURIComponent(id) + '/print-file?' + q, {method: 'POST', credentials: 'same-origin', body: png, headers: {'Content-Type': 'image/png'}}); // the plain PNG, so the board can stream a big file straight to storage
       if (r.status === 401){ why = 'Sign in to the Workboard, then try again.'; break; }
       const a = await r.json().catch(() => null), w = a && a.why;
@@ -9746,7 +9747,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
         if (!names.has(nk)) names.set(nk, new Set());
         const used = names.get(nk);
         let name = fileName(); for (let n = 2; used.has(name.toLowerCase()); n++) name = fileName().replace(/\.png$/, `-${n}.png`);
-        used.add(name.toLowerCase()); files.push({name, blob: png, it, g, mm: [toMm(st.widthCm), toMm(st.widthCm*art.h/art.w)]});
+        used.add(name.toLowerCase()); files.push({name, blob: png, it, g, mm: printMm()});
       } catch(err){ failed++; }
       URL.revokeObjectURL(url);
     }
