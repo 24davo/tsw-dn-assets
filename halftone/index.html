@@ -671,6 +671,14 @@ input.bt-name{flex:1 1 0;width:auto;height:36px;padding:0 8px;letter-spacing:-.0
 .speed-btn small{grid-column:2;grid-row:2;font-size:12px;font-weight:500;color:var(--muted)}
 .speed-btn em{grid-column:3;grid-row:1/3;font-style:normal;font-size:20px;font-weight:500}
 .speed-btn.empty,.speed-btn.del{display:block;min-height:46px;font-size:13px}
+/* v212: at the top of the tools, so compact: two across, colour and name; the line of help is the tip */
+.speed-top{padding-top:12px;padding-bottom:12px;gap:8px}
+.speed-top .speed-grid{grid-template-columns:1fr 1fr;gap:6px}
+.speed-top .speed-btn{grid-template-columns:auto 1fr;gap:0 8px;min-height:44px;padding:5px 8px;font-size:13px;font-weight:700;line-height:1.2}
+.speed-top .speed-btn i{grid-row:1;width:22px;height:22px}
+.speed-top .speed-btn small,.speed-top .speed-btn em{display:none}
+.speed-top .speed-btn.empty,.speed-top .speed-btn.del{min-height:44px}
+.speed-top .f-note{margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 /* v83 stage 2: the welcome screen, and before/after pictures on the Quick starts */
 .work{position:relative}
@@ -1401,6 +1409,17 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <p class="f-note"><span id="sizeNote">Saved at 300 dpi.</span><span class="more-x" hidden> Type either box and the other follows. A garment print fits inside 400 × 500 mm either way round; bigger sizes are fine for editing and sheets, and Print size then offers a Fit button. The art is resized to this first, then everything else is worked out at this size, so the dots are true to the print.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <p class="f-note" id="lifeNote"></p>
       </div>
+      <section class="group speed-top" id="speedGroup" aria-label="Speed buttons">
+        <div class="speed-head"><span class="kicker"><button class="sec-toggle" type="button" id="speedFold" aria-expanded="true" data-tip="One-click set-ups for everyday jobs. Click to fold them away or bring them back.">Speed buttons</button></span><button class="chip" type="button" data-speedtab="ours" aria-pressed="false">Ours</button><button class="chip" type="button" data-speedtab="built" aria-pressed="false">Built in</button></div>
+        <div class="speed-grid" id="speedGrid"></div>
+        <form class="preset-form" id="speedForm" hidden>
+          <select class="preset-sel" id="speedFrom" aria-label="What the button does"></select>
+          <input type="text" id="speedName" maxlength="32" placeholder="Button name, e.g. Logo on black" aria-label="Button name" autocomplete="off">
+          <label class="check-row"><input type="checkbox" id="speedTrim"> Also trim to the art</label>
+          <div class="preset-actions"><button class="btn small primary" type="submit">Save button</button><button class="btn small" type="button" id="speedCancel">Cancel</button></div>
+        </form>
+        <p class="f-note" id="speedNote"></p>
+      </section>
       <div class="vers" id="vers"><span class="vers-k" data-tip="The design you are working on, and the shirt behind it. Like layers in Photoshop.">This design</span><span class="vers-list" id="verList"></span><button class="link" type="button" id="verSplit" hidden data-tip="Shows another version on the left and the one you are working on on the right. Each side’s menu can pick a different version.">Side by side</button><button class="link" type="button" id="verNew" data-tip="Keeps the design as it is now, and starts a copy to try another way: for example Clean cut as A and Halftone as B. Then flick between them.">Try another way</button>
         <div class="layer-row" id="shirtLayer"><button class="eye" type="button" id="shirtEye" aria-pressed="true" aria-label="Show the shirt colour behind the print" data-tip="The eye shows or hides the shirt colour behind the print. Hidden, you see the print on transparent checks, as the film is."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.500 7-4.500S15 8 15 8s-2.500 4.500-7 4.500S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button><button class="layer-main" type="button" id="shirtLayerBtn" aria-expanded="false" aria-controls="shirtLayerList" data-tip="The shirt colour the print is shown on. Click to change it."><i class="tdrop-sw" id="shirtLayerSw" aria-hidden="true"></i><span class="layer-t"><b>Shirt</b><span id="shirtLayerName"></span></span><span class="layer-go" id="shirtLayerGo">Change</span></button>
           <div class="layer-sw" id="shirtLayerList" hidden></div></div></div>
@@ -1502,17 +1521,6 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
       </section>
 
-      <section class="group" id="speedGroup" aria-label="Speed buttons">
-        <div class="speed-head"><span class="kicker"><button class="sec-toggle" type="button" id="speedFold" aria-expanded="true" data-tip="One-click set-ups for everyday jobs. Click to fold them away or bring them back.">Speed buttons</button></span><button class="chip" type="button" data-speedtab="ours" aria-pressed="false">Ours</button><button class="chip" type="button" data-speedtab="built" aria-pressed="false">Built in</button></div>
-        <div class="speed-grid" id="speedGrid"></div>
-        <form class="preset-form" id="speedForm" hidden>
-          <select class="preset-sel" id="speedFrom" aria-label="What the button does"></select>
-          <input type="text" id="speedName" maxlength="32" placeholder="Button name, e.g. Logo on black" aria-label="Button name" autocomplete="off">
-          <label class="check-row"><input type="checkbox" id="speedTrim"> Also trim to the art</label>
-          <div class="preset-actions"><button class="btn small primary" type="submit">Save button</button><button class="btn small" type="button" id="speedCancel">Cancel</button></div>
-        </form>
-        <p class="f-note" id="speedNote"></p>
-      </section>
 
       <div class="tune-head" id="tuneHead"><button class="tune-toggle" type="button" id="tuneToggle" aria-expanded="false"><span class="tune-t">Fine-tune</span><span class="tune-d">only if needed</span><span class="tune-n" id="tuneSum"></span></button></div>
 
