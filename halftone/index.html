@@ -446,6 +446,11 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .bgroup.over{border-color:var(--ink)}
 .bg-head{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .bg-name{height:38px;width:min(320px,100%);padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:800}
+.batch-find{height:38px;width:210px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+.batch-find:focus{outline:none;border-color:var(--accent)}
+.bfind-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding:12px 16px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--soft);font-size:14px}
+.bfind-note b{font-weight:800}
+.bfind-note span{flex:1;min-width:200px}
 .bg-job{height:38px;width:160px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .bg-count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bg-grow{flex:1}
@@ -778,6 +783,11 @@ body:has(#toast:not([hidden])) .batch-bar2{bottom:calc(76px + env(safe-area-inse
 .tdrop-pop #shirtTray{display:flex;flex-wrap:wrap;gap:8px;width:318px;padding:0}
 .tdrop-pop #shirtTray .shirt-name{flex-basis:100%;min-width:0}
 .tdrop-pop.menu{display:grid;padding:0;min-width:200px}
+#toBatchPop{min-width:260px;max-width:340px;max-height:60vh;overflow:auto}
+#toBatchPop .btn{height:auto;min-height:44px;padding-top:8px;padding-bottom:8px;text-align:left;white-space:normal}
+#toBatchPop .btn small{margin-left:8px;color:var(--muted);font-weight:500}
+#toBatchPop .menu-h:first-child{border-top:0}
+#toBatchPop p{margin:0;padding:14px 16px;color:var(--muted);font-size:13px;line-height:1.45}
 .tdrop-pop.menu .btn{justify-content:flex-start;width:100%;height:44px;border:0;border-radius:0;background:none}
 .tdrop-pop.menu .btn:hover{background:var(--soft)}
 .tdrop-pop.menu .btn + .btn{border-top:1px solid var(--line)}
@@ -1122,6 +1132,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" id="redoBtn" type="button" disabled>Redo</button>
       <button class="btn" id="revertBtn" type="button">Reset design</button>
       <button class="btn" type="button" id="batchBtn" data-tip="Many files at once: one lot of settings for each set of files, every file at the same scale, saved together as full-size PNGs.">Batch</button>
+      <div class="tdrop" id="toBatchDrop"><button class="btn tdrop-btn" id="toBatchBtn" type="button" aria-haspopup="true" aria-expanded="false" data-tip="Puts the design on screen into a Batch set, as it is now: settings, Parts, touch-ups, crop and print size.">Add to Batch<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" id="toBatchPop" hidden></div></div>
       <button class="btn" type="button" id="gangBtn" data-tip="Gang sheet: finished prints packed onto one sheet of film, with a quantity for each.">Sheet</button>
       <div class="tdrop right" id="moreDrop"><button class="btn tdrop-btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">More<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" hidden>
       <a class="btn" id="helpBtn" href="https://24davo.github.io/tsw-dn-assets/halftone/guide/" target="_blank" rel="noopener" style="text-decoration:none">Guide</a>
@@ -2024,6 +2035,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <span class="bb-set"><button class="btn" type="button" id="batchNew">New set</button><button class="btn" type="button" id="batchJoin" disabled data-tip="Puts the files of every ticked set into one set, like names that each arrived as a set of their own. Untick the sets to leave out first.">Join ticked sets</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
       <span class="batch-sub">One lot of settings for each set of files. Tick the sets you want, then process them all at once.</span>
       <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button></span>
+      <label class="batch-label" data-tip="The order the sets and their files are shown in. Nothing moves between sets.">Sort <select id="batchSort"><option value="added">As added</option><option value="name">Name, A to Z</option><option value="area">Print area</option></select></label>
+      <input class="batch-find" id="batchFind" type="search" maxlength="40" placeholder="Show only… e.g. front" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area.">
       <button class="btn" type="button" id="batchClose">Back to the editor</button>
     </div>
     <div class="bb-row">
@@ -9010,6 +9023,35 @@ const batchAsTile = g => batchView === 'tiles' && !g.full && g.items.length > 0 
 function batchSetView(v){ batchView = v; try { localStorage.setItem('tsw-ge-batch-view', v); } catch(e){} if (v === 'tiles') for (const g of batchGroups) g.full = false; renderBatch(); }
 $('batchViewTiles').addEventListener('click', () => batchSetView('tiles'));
 $('batchViewList').addEventListener('click', () => batchSetView('list'));
+/* v196: the order things are shown in, and "show only". Display only: the sets and files stay where they are. */
+let batchSort = 'added', batchOnly = ''; try { const v = localStorage.getItem('tsw-ge-batch-sort'); if (v === 'name' || v === 'area') batchSort = v; } catch(e){}
+const batchCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
+function batchArea(it){ // the print area the Workboard named for this file ('' when there is none)
+  const a = String(it.labShort || '').split(' · ').map(t => t.trim()); if (a.length >= 3 && a[0]) return a.slice(2).join(' ').toLowerCase();
+  const n = String(it.note || ''); return refShape(n) ? (n.split(', ')[2] || '').toLowerCase() : '';
+}
+function batchSetArea(g){ const n = new Map(); for (const it of g.items){ const a = batchArea(it); if (a) n.set(a, (n.get(a) || 0) + 1); } return [...n].sort((x, y) => y[1] - x[1])[0]?.[0] || ''; }
+function batchItemsShown(g){
+  if (batchSort === 'name') return g.items.slice().sort((a, b) => batchCmp(a.name, b.name));
+  if (batchSort === 'area') return g.items.slice().sort((a, b) => batchCmp(batchArea(a), batchArea(b)) || batchCmp(a.name, b.name));
+  return g.items;
+}
+function batchSetsShown(gs){
+  const words = batchOnly.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = words.length ? gs.filter(g => { const hay = [g.name, g.note, g.order, ...g.items.flatMap(it => [it.name, it.note, it.labShort])].join(' ').toLowerCase(); return words.every(w => hay.includes(w)); }) : gs.slice();
+  if (batchSort === 'name') out.sort((a, b) => batchCmp(a.name, b.name));
+  else if (batchSort === 'area') out.sort((a, b) => batchCmp(batchSetArea(a) || a.name, batchSetArea(b) || b.name) || batchCmp(a.name, b.name));
+  return out;
+}
+$('batchSort').value = batchSort;
+$('batchSort').addEventListener('change', e => { batchSort = ['name', 'area'].includes(e.target.value) ? e.target.value : 'added'; try { localStorage.setItem('tsw-ge-batch-sort', batchSort); } catch(err){} renderBatch(); });
+$('batchFind').addEventListener('input', e => { batchOnly = String(e.target.value || '').trim().slice(0, 40); renderBatch(); });
+$('batchBody').addEventListener('click', e => {
+  const b = e.target.closest ? e.target.closest('[data-find]') : null; if (!b || batchBusy) return;
+  if (b.dataset.find === 'only'){ const shown = new Set(batchSetsShown(batchGroups)); batchMark('the ticks'); for (const g of batchGroups) g.on = shown.has(g) && g.items.length > 0; batchKeepSoon(); }
+  else { batchOnly = ''; $('batchFind').value = ''; }
+  renderBatch();
+});
 function renderBatch(){
   $('batchViewTiles').setAttribute('aria-pressed', String(batchView === 'tiles')); $('batchViewList').setAttribute('aria-pressed', String(batchView === 'list'));
   syncBatchTools();
@@ -9026,7 +9068,7 @@ function renderBatch(){
     const set = g.snap ? `<b>${esc(g.desc || 'Set up')}</b>` : '<b>Not set up yet.</b>' + (L ? '' : ' Pick a preset or a Speed button, or set it up on a file.');
     const sizeTxt = !sized ? 'no print size yet' : g.fit === 'w' ? `every file ${round1(g.fitMm)} mm wide` : g.fit === 'h' ? `every file ${round1(g.fitMm)} mm tall` : `one scale, widest file ${toMm(batchCm(g, W))} mm wide`;
     const save = `<button class="btn" type="button" data-act="save"${ready.length ? '' : ' disabled'}>Save ${ready.length || ''} PNG${ready.length === 1 ? '' : 's'}${batchZipKind === 'none' ? '' : ' as a zip'}</button>`;
-    const grid = L && !g.open ? '' : `<div class="bg-grid">${g.items.map(it => {
+    const grid = L && !g.open ? '' : `<div class="bg-grid">${batchItemsShown(g).map(it => {
         const big = batchBigIt(g, it);
         return `<div class="bitem${it.on ? ' on' : ''}${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}${big ? ' big' : ''}${batchLand.has(it.key) ? ' land' : ''}" data-k="${esc(it.key)}"${L ? '' : ' draggable="true"'}>
           <div class="bi-pic"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`}>${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="" draggable="false">` : ''}</div>
@@ -9037,7 +9079,7 @@ function renderBatch(){
       }).join('')}</div>`;
     const tick = `<input class="bg-tick" type="checkbox" ${g.on ? 'checked' : ''} aria-label="Include the set ${esc(g.name)} in Process ticked sets" data-tip="Ticked sets are worked out together by Process ticked sets.">`;
     if (batchAsTile(g)){ // v130: the set as a small card
-      const pics = g.items.length > 4 ? g.items.slice(0, 3) : g.items.slice(0, 4), cls = g.items.length === 1 ? 'n1' : g.items.length === 2 ? 'n2' : 'n4';
+      const shownIt = batchItemsShown(g), pics = g.items.length > 4 ? shownIt.slice(0, 3) : shownIt.slice(0, 4), cls = g.items.length === 1 ? 'n1' : g.items.length === 2 ? 'n2' : 'n4';
       const allSaved = on.length > 0 && on.every(it => it.saved), big = on.some(it => batchBigIt(g, it));
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
@@ -9081,9 +9123,11 @@ function renderBatch(){
         <label class="bg-trim" data-tip="Cuts the empty space off around each file’s art first, so the size is the art’s own. On for new sets. Untick it to keep each file whole, for example a design that is meant to print with its plain background."><input type="checkbox" data-trim ${g.trim ? 'checked' : ''}> Trim each file to its art</label></div>
       ${grid}</section>`;
   };
-  const orders = batchOrderList();
-  $('batchBody').innerHTML = batchAllStrip(dup) + orders.map((o, i) => {
-    const gs = batchGroups.filter(g => g.order === o), files = gs.reduce((n, g) => n + g.items.length, 0), note = (gs.find(g => g.orderNote) || {}).orderNote;
+  const orders = batchOrderList(), shownN = batchOnly ? batchSetsShown(batchGroups).length : batchGroups.length, hidTicked = batchOnly ? (S => batchGroups.filter(g => g.on && g.items.length && !S.has(g)).length)(new Set(batchSetsShown(batchGroups))) : 0;
+  const findNote = !batchOnly ? '' : `<div class="bfind-note"><span><b>Showing ${shownN} of ${batchGroups.length} set${batchGroups.length === 1 ? '' : 's'}</b> for “${esc(batchOnly)}”.${hidTicked ? ` ${hidTicked} hidden set${hidTicked === 1 ? ' is' : 's are'} still ticked and would run with Process.` : shownN ? ' Only what is ticked runs with Process.' : ' Nothing matches. Try another word.'}</span>${shownN ? '<button class="btn small" type="button" data-find="only" data-tip="Ticks the sets in view and unticks every other set, so Process, Send to a sheet and Send to the Workboard do just these.">Tick only these</button>' : ''}<button class="btn small" type="button" data-find="clear">Show all</button></div>`;
+  $('batchBody').innerHTML = findNote + batchAllStrip(dup) + orders.map((o, i) => {
+    const all = batchGroups.filter(g => g.order === o), gs = batchSetsShown(all); if (batchOnly && !gs.length) return '';
+    const files = gs.reduce((n, g) => n + g.items.length, 0), note = (gs.find(g => g.orderNote) || {}).orderNote;
     const hasHead = !!(o || orders.length > 1), F = hasHead && batchFolded(gs), tk = gs.filter(g => g.on && g.items.length).length, withFiles = gs.filter(g => g.items.length).length; // a hidden order stays in the batch as it is
     const head = hasHead ? `<div class="bo-head${F ? ' folded' : ''}" data-o="${i}"><input class="bg-tick bo-tick" type="checkbox"${tk && tk === withFiles ? ' checked' : ''}${tk && tk < withFiles ? ' data-some' : ''} aria-label="Include ${o ? 'the order ' + esc(o) : 'the other sets'} in Process ticked sets" data-tip="${tk && tk === withFiles ? 'Every set in this order is ticked: it runs with Process ticked sets. Untick to leave the whole order out.' : tk ? `${tk} of ${withFiles} sets in this order are ticked. Click to tick them all.` : 'No set in this order is ticked: Process leaves it out. Tick to put the whole order in.'}"><h3><button class="bo-fold" type="button" data-act="ofold" aria-expanded="${!F}" data-tip="${F ? 'Show this order’s sets again.' : 'Hide this order’s sets to save room. Nothing changes: ticked sets still run with Process and Save.'}"><i aria-hidden="true"></i>${o ? esc(o) : 'Other sets'}</button></h3>
       <span class="bg-count">${gs.length} set${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}${F ? ` · hidden, ${tk ? (tk === withFiles ? 'all' : tk) + ' ticked: still runs with Process' : 'none ticked: left out'}` : ''}</span><span class="bg-grow"></span>
@@ -9101,7 +9145,7 @@ $('batchBody').addEventListener('click', e => {
   if (b.closest('.ball')){ batchAllClick(b); return; }
   const head = b.closest('.bo-head');
   if (head){
-    const o = batchOrderList()[+head.dataset.o], gs = batchGroups.filter(g => g.order === o);
+    const o = batchOrderList()[+head.dataset.o], gs = batchSetsShown(batchGroups.filter(g => g.order === o)); // v196: with "show only" on, a heading's buttons act on its sets in view
     if (act === 'ofold'){ const f = !batchFolded(gs); for (const g of gs) g.fold = f; batchKeepSoon(); renderBatch(); const h = $('batchBody').querySelector(`.bo-head[data-o="${head.dataset.o}"] .bo-fold`); if (h) h.focus(); return; }
     if (act === 'odel') batchBar(`Removed ${o ? 'the order ' + o : 'the other sets'}.`);
     batchMark(act === 'odel' ? `removed ${o ? 'the order ' + o : 'the other sets'}` : `${act === 'oall' ? 'ticked' : 'unticked'} all sets` + (o ? ' in ' + o : ''));
@@ -9152,7 +9196,7 @@ $('batchBody').addEventListener('change', e => {
   if (e.target.classList.contains('bo-tick')){ // the order's own tick: every set in it, on or off
     if (batchBusy){ renderBatch(); return; }
     const o = batchOrderList()[+e.target.closest('.bo-head').dataset.o], on = e.target.checked;
-    batchMark(`${on ? 'ticked' : 'unticked'} all sets` + (o ? ' in ' + o : '')); for (const g of batchGroups) if (g.order === o) g.on = on;
+    batchMark(`${on ? 'ticked' : 'unticked'} all sets` + (o ? ' in ' + o : '')); for (const g of batchSetsShown(batchGroups.filter(g => g.order === o))) g.on = on;
     batchKeepSoon(); renderBatch(); return;
   }
   const {g, it} = batchFind(e.target); if (!g) return;
@@ -9185,6 +9229,38 @@ $('batchIn').addEventListener('change', async e => {
   if (r.bad) toast(`${r.bad} file${r.bad === 1 ? '' : 's'} couldn’t be opened. Use PNG, JPG, WebP or SVG.`);
 });
 $('batchBtn').addEventListener('click', batchShow);
+/* v196: Add to Batch, from the editor. The menu lists the sets that can take a file, then New set. */
+function toBatchMenu(){
+  const pop = $('toBatchPop');
+  if (!art || art.isSample || !art.file){ pop.innerHTML = '<p>Open a design first. Then this puts it into a Batch set, as it is on screen.</p>'; return; }
+  if (cur && cur.batch){ pop.innerHTML = '<p>This design is already in a Batch set. Use the bar above the picture to save it back.</p>'; return; }
+  const sets = batchGroups.filter(g => !g.locked);
+  pop.innerHTML = (sets.length ? '<div class="menu-h">Add to a set</div>' + sets.map(g => `<button class="btn" type="button" data-g="${g.id}">${esc(g.name)}<small>${g.order ? esc(g.order) + ' · ' : ''}${g.items.length} file${g.items.length === 1 ? '' : 's'}</small></button>`).join('') : '') + '<button class="btn" type="button" data-g="new">New set</button>';
+}
+$('toBatchBtn').addEventListener('click', toBatchMenu);
+let toBatchBusy = false;
+async function toBatch(gid){
+  if (toBatchBusy || batchBusy || batchOwnBusy || saving || !art || !cur || cur.batch) return;
+  const d = cur, a = art, file = a.file;
+  if (a.isSample || !file){ toast('Open a design first.'); return; }
+  let g = gid === 'new' ? null : batchGroups.find(g => g.id === +gid && !g.locked);
+  if (!g && gid !== 'new') return;
+  toBatchBusy = true;
+  try {
+    commitStep();
+    const made = !g; batchMark(made ? 'a new set' : `adding ${a.name} to “${g.name}”`); if (made) g = batchGroup();
+    const r = await batchAdd(g, [{file, name: file.name || a.name, label: $('labelFull').value, labelShort: $('labelShort').value, orders: a.orders || []}]);
+    const it = r.count ? g.items[g.items.length - 1] : null;
+    if (!it){ if (made){ batchGroups.splice(batchGroups.indexOf(g), 1); batchUndos.pop(); syncBatchTools(); batchKeepSoon(); } toast('That design couldn’t go into Batch. Save it as a PNG, then add the PNG in Batch.'); return; }
+    const sfx = $('nameSuffix').value.trim(); if (sfx) it.note = sfx.slice(0, 80);
+    if (cur !== d || art !== a){ toast(`${it.name} is in “${g.name}” as the plain file. Its edit stayed in the editor.`); return; } // the tab changed while the file was read
+    d.batch = {g: g.id, key: it.key, w0: 0, crop0: ''}; // w0 and crop0 unknown: the editor's size and crop are kept with the edit
+    await batchOwnSave();
+    if (it.own) toast(`${it.name} is in “${g.name}”, as it was on screen. Open in editor there to change it.`);
+    else { if (d.batch) d.batch = null; syncBatchNote(); toast(`${it.name} is in “${g.name}” as the plain file. Its edit stayed in the editor.`); }
+  } finally { toBatchBusy = false; }
+}
+$('toBatchPop').addEventListener('click', e => { const b = e.target.closest ? e.target.closest('[data-g]') : null; if (b) toBatch(b.dataset.g); });
 $('batchRun').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true));
 $('batchToGang').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, true));
 $('batchToBoard').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, 'board'));
