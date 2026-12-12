@@ -1286,7 +1286,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="tray" role="group" aria-label="Press and hold to compare" id="holdTray">
             <button class="chip" type="button" id="holdOrig" data-hold="orig" aria-pressed="false">Hold: Original</button>
             <button class="chip" type="button" id="holdClear" data-hold="clear" aria-pressed="false">Hold: Transparent</button>
-            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key): the print on dull grey, with bright green on any pixel that prints but was see-through or part see-through in the art. That soft fringe prints solid with white ink under it, so it can show as a halo. Trim the edge until the green line goes. Looking only: nothing changes.">Hold: Halo check</button>
+            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key): the print on dull grey, with bright green on any pixel that prints but was part see-through in the art. That soft fringe prints solid with white ink under it, so it can show as a halo. Amber marks a pale outline that was never see-through, like a logo cut from a white background: a guess by colour, in Clean cut. Trim the edge until the lines go. Looking only: nothing changes.">Hold: Halo check</button>
           </div>
         </div>
       </div>
@@ -3856,8 +3856,35 @@ const isWhite = kind => kind === 'white' || kind === 'origwhite'; // the film ov
 const toClear = kind => /^ver\d$/.test(kind) ? kind : kind.startsWith('orig') ? 'origclear' : 'clear'; // Hold Transparent: the same side on the checks
 const toOrig = kind => kind.startsWith('orig') ? kind : /^ver\d$/.test(kind) ? 'orig' : ({shirt: 'orig', clear: 'origclear', white: 'origwhite'}[kind] || 'origbase'); // Hold Original: the art before halftoning
 const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('orig') ? 'origwhite' : 'white'; // Hold: Halo check: the same side over dull grey
-const GREEN = '#00ff2a', HALO_BG = '#565a61', GREEN_LEGEND = [[GREEN, 'Green: soft edge that prints solid'], [HALO_BG, 'Grey: clear, nothing prints']];
-let haloMips = null, haloKey = '', haloN = 0;
+const GREEN = '#00ff2a', HALO_BG = '#565a61', AMBER = '#ffb020', GREEN_LEGEND = [[GREEN, 'Green: soft edge that prints solid'], [AMBER, ''], [HALO_BG, 'Grey: clear, nothing prints']];
+let haloMips = null, haloKey = '', haloN = 0, paleN = 0;
+// a pale outline that was never see-through: printing pixels up to 3 px in from the outline, clearly lighter than the ink 6 px in
+function paleEdge(o, W, H, mark){
+  const n = W*H, dist = new Uint8Array(n), D = 6, layers = [[]];
+  let front = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1, k = y*W + 1; x < W - 1; x++, k++){
+    if (!o[k*4 + 3]) continue;
+    if (!o[(k-1)*4 + 3] || !o[(k+1)*4 + 3] || !o[(k-W)*4 + 3] || !o[(k+W)*4 + 3]){ dist[k] = 1; front.push(k); }
+  }
+  layers.push(front);
+  for (let d = 2; d <= D && front.length; d++){
+    const next = [];
+    for (const k of front){ const x = k % W, y = (k - x)/W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+        if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        const q = Y*W + X; if (dist[q] || !o[q*4 + 3]) continue; dist[q] = d; next.push(q); } }
+    layers.push(next); front = next;
+  }
+  if (layers.length <= D || !layers[D].length) return 0;
+  const ref = new Map(); for (const k of layers[D]) ref.set(k, k);
+  for (let d = D - 1; d >= 1; d--) for (const k of layers[d]){ const x = k % W, y = (k - x)/W; let r = -1;
+    for (let dy = -1; dy <= 1 && r < 0; dy++) for (let dx = -1; dx <= 1; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = Y*W + X; if (dist[q] === d + 1 && ref.has(q)){ r = ref.get(q); break; } }
+    if (r >= 0) ref.set(k, r); }
+  const lum = k => 0.299*o[k*4] + 0.587*o[k*4 + 1] + 0.114*o[k*4 + 2];
+  let c = 0;
+  for (let d = 1; d <= 3; d++) for (const k of layers[d]){ const r = ref.get(k); if (r === undefined) continue; if (lum(k) - lum(r) > 40 && mark(k)) c++; }
+  return c;
+}
 function buildHalo(){ // the print as it stands, with green on every printing pixel that was see-through or part see-through in the art
   const lvl = outReady ? (viewMips || outMips) : null, base = lvl && lvl[0] && lvl[0].width === outCanvas.width && lvl[0].height === outCanvas.height ? lvl[0] : outCanvas;
   if (!outReady || !outCanvas.width){ haloMips = null; return; }
@@ -3874,9 +3901,12 @@ function buildHalo(){ // the print as it stands, with green on every printing pi
     if (!soft && sd){ const sx = X - ox, sy = y - oy; if (sx >= 0 && sy >= 0 && sx < SW && sy < SH){ const sa = sd[(sy*SW + sx)*4 + 3]; if (sa > 0 && sa < 250) soft = true; } } // fully clear in the art: ink the tool added itself (Smooth outer edge, Shirt-colour edge), not a halo
     if (soft){ u[j] = green; n++; }
   }
-  x.putImageData(im, 0, 0); haloMips = buildMips(c); haloKey = key; buildHalo.base = base; haloN = n; GREEN_LEGEND[0][1] = haloText();
+  let pale = -1; // -1: not looked for (dots break the outline up, so the colour test means nothing there)
+  if (st.finish === 'cut'){ try { const amber = abgr(AMBER); pale = paleEdge(o, W, H, k => { if (u[k] === green) return false; u[k] = amber; return true; }); } catch(e){ pale = -1; } }
+  x.putImageData(im, 0, 0); haloMips = buildMips(c); haloKey = key; buildHalo.base = base; haloN = n; paleN = pale; GREEN_LEGEND[0][1] = haloText();
 }
-const haloText = () => haloN ? `Green: soft edge that prints solid, white ink under it (${haloN.toLocaleString('en-AU')} px)` : 'No soft edge prints: nothing to trim';
+const haloText = () => { GREEN_LEGEND[1][1] = paleN > 0 ? `Amber: pale outline, may show as a halo (${paleN.toLocaleString('en-AU')} px, a guess by colour)` : paleN === 0 ? 'No pale outline found' : '';
+  return haloN ? `Green: soft edge that prints solid, white ink under it (${haloN.toLocaleString('en-AU')} px)` : 'No soft edge prints'; };
 const shownKind = kind => { if (st.shirtOff && (kind === 'shirt' || kind === 'orig')) kind = toClear(kind); return compare === 'green' ? toGreen(kind) : compare === 'clear' ? toClear(kind) : compare === 'orig' ? toOrig(kind) : kind; };
 let checkHex = '#3d3d40'; // the colour behind the print in the On a colour view: for looking only
 try { const c = localStorage.getItem('tsw-ge-check'); if (/^#[0-9a-f]{6}$/i.test(c || '')) checkHex = c; } catch(e){}
@@ -4325,7 +4355,7 @@ function syncLegend(){
   holdDim();
   const items = [], seen = new Set();
   for (const k of kindsShown()){
-    const list = k === 'origbase' ? ORIG_LEGEND : k === 'sel' ? selLegend() : k === 'clear' ? clearLegend() : k === 'origclear' ? ORIGCLEAR_LEGEND : compare === 'green' && isWhite(k) ? GREEN_LEGEND : k === 'white' ? WHITE_LEGEND : k === 'origwhite' ? ORIGWHITE_LEGEND : VIEWS[k] ? VIEWS[k].legend : [];
+    const list = k === 'origbase' ? ORIG_LEGEND : k === 'sel' ? selLegend() : k === 'clear' ? clearLegend() : k === 'origclear' ? ORIGCLEAR_LEGEND : compare === 'green' && isWhite(k) ? GREEN_LEGEND.filter(it => it[1]) : k === 'white' ? WHITE_LEGEND : k === 'origwhite' ? ORIGWHITE_LEGEND : VIEWS[k] ? VIEWS[k].legend : [];
     for (const it of list) if (!seen.has(it[1]) && (st.back || it[1] !== 'Shirt-colour edge') && (st.finish !== 'cut' || it[1] !== 'Dots')){ seen.add(it[1]); items.push(it); }
   }
   const ck = items.filter(it => it[0] === CHECKS); // both sides on the checks: one entry, the one with the ink figure
