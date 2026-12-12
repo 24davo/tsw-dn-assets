@@ -382,7 +382,12 @@ input[type="range"]{width:100%;margin:0;accent-color:var(--ink);height:22px}
 .mark.info{background:var(--soft);color:var(--muted)}
 .check b{display:block;font-size:13px}
 .check > div > span{display:block;font-size:12px;color:var(--muted)}
-.q-note{padding:10px;border:1px solid var(--line);border-radius:var(--r)}
+.q-note{padding:10px;border:1px solid var(--line);border-radius:var(--r);grid-template-columns:22px 1fr auto}
+.q-note .q-more{font-size:12px;align-self:start;line-height:22px}
+.size-notes:not(.open) .q-note{padding:6px 10px;align-items:center}
+.size-notes:not(.open) .q-note > div > span,.size-notes:not(.open) > .f-note{display:none}
+.size-notes:not(.open) .q-note b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-note > div{min-width:0}
 .qpill{flex:none;height:24px;padding:0 8px;border:1px solid currentColor;border-radius:var(--r);font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}
 .qpill.good{color:var(--good);background:var(--good-bg)}
 .qpill.warn{color:var(--warn);background:var(--warn-bg)}
@@ -486,9 +491,12 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .bi-warn{color:#c98a00;font-weight:700}
 .batch-busy{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(0,0,0,.55)}
 .batch-busy > div{display:grid;gap:12px;justify-items:start;padding:20px 24px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);font-size:15px;font-weight:700}
-.batch-note{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:10px 16px;background:var(--on);color:var(--on-ink);font-size:13px;font-weight:600}
-.batch-note span{flex:1;min-width:220px}
-.batch-note .btn{height:36px}
+.batch-note{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;height:32px;margin-bottom:4px;font-size:13px;font-weight:600;white-space:nowrap}
+.batch-note[hidden]{display:none}
+.batch-note .bn-k{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:var(--r);background:var(--on);color:var(--on-ink)}
+.batch-note #batchNoteTxt{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.batch-note .btn{height:32px;padding:0 12px;flex:none}
+@media (max-width:1250px){.batch-note #batchNoteTxt{display:none}}
 .label-row{display:flex;gap:8px}
 .label-row select,.batch-label select{height:38px;padding:0 8px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:inherit;font:inherit;font-size:14px;font-weight:600}
 .label-row select:first-child{flex:1}
@@ -1003,11 +1011,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .panel .step-q{font-size:16px;letter-spacing:-.01em;line-height:1.3}
 .panel .step-q::before{display:inline;margin:0 8px 0 0;font-size:11px}
 .vers{margin:10px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--soft);gap:8px 10px}
-.vers .ver.solo .ver-pic{width:56px;height:56px}
+.vers .ver.solo .ver-pic{width:36px;height:36px}
 .vers .ver .chip{height:44px}
 .vers .ver .ver-pic{width:34px;height:34px}
 .vers .ver-x{height:44px}
-.vers .vers-k{flex-basis:100%;margin-bottom:-2px}
+.vers .vers-k{flex:0 0 auto}
+.vers .ver.solo .vers-none{display:none}
+.vers .ver.solo{display:flex}
 .vers .vers-list{flex:1 1 auto}
 .layer-row{flex-basis:100%;display:grid;grid-template-columns:40px 1fr;gap:6px;padding-top:8px;border-top:1px solid var(--line-strong)}
 .eye{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--panel);color:var(--ink);cursor:pointer}
@@ -1227,7 +1237,6 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn primary" id="saveBtn" type="button" disabled>Save PNG</button>
     </div>
   </header>
-  <div class="batch-note" id="batchNote" hidden><span id="batchNoteTxt"></span><button class="btn" type="button" id="batchNoteBack">Back to Batch, no change</button><button class="btn" type="button" id="batchNoteReset" hidden data-tip="Drops this file’s own edit. It goes back to the set’s settings, like the other files.">Back to the set’s settings</button><button class="btn" type="button" id="batchNoteOne" data-tip="Only this file takes these changes: settings, touch-ups, crop and straightening. It stays in its set, marked Own edit, and saves with the set. The set’s settings does not change.">Save for this file only</button><button class="btn" type="button" id="batchNoteTicked" hidden data-tip="Only the files ticked in this set take these settings. The other files and the set’s own settings stay as they are. Touch-ups, hand-marked areas and the crop stay with this file.">Use for ticked files</button><button class="btn primary" type="button" id="batchNoteUse">Use for the set</button></div>
 
   <main class="work">
     <section class="welcome" id="welcome" aria-labelledby="wTitle" hidden>
@@ -1244,6 +1253,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <div class="tabs" id="tabs">
         <div class="tabs-list" id="tabsList" role="tablist" aria-label="Open designs"></div>
         <div class="tdrop right" data-tdrop="tabs" data-stay id="tabsAll" hidden><button class="link tdrop-btn" type="button" id="tabsAllBtn" aria-haspopup="true" aria-expanded="false" data-tip="Every open design in one list: go to one, or close the ones you’re done with."><span id="tabsAllTxt">All tabs</span><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop tabs-pop" id="tabsAllPop" hidden></div></div>
+        <div class="batch-note" id="batchNote" hidden><span class="bn-k">Batch</span><span id="batchNoteTxt"></span><button class="btn" type="button" id="batchNoteBack" data-tip="Goes back to Batch. Nothing you changed here is kept.">Back to Batch</button><button class="btn" type="button" id="batchNoteReset" hidden data-tip="Drops this file’s own edit. It goes back to the set’s settings, like the other files.">Set’s settings</button><button class="btn" type="button" id="batchNoteOne" data-tip="Only this file takes these changes: settings, touch-ups, crop and straightening. It stays in its set, marked Own edit, and saves with the set. The set’s settings does not change.">This file only</button><button class="btn" type="button" id="batchNoteTicked" hidden data-tip="Only the files ticked in this set take these settings. The other files and the set’s own settings stay as they are. Touch-ups, hand-marked areas and the crop stay with this file.">Use for ticked files</button><button class="btn primary" type="button" id="batchNoteUse">Use for the set</button></div>
         <div class="tabs-actions" id="tabsActions" hidden><button class="link" type="button" id="allApplyBtn">Copy settings to all</button><button class="link" type="button" id="allSaveBtn">Save all</button></div>
       </div>
       <div class="stage-bar">
@@ -6833,19 +6843,23 @@ function qualityInfo(){
   }
   return {c, pill, t, d};
 }
+let notesOpen = false; // the notes under Print size: one line until More is clicked
 function syncQuality(){
   const pill = $('qualityPill'), note = $('qualityNote');
   if (!art || !pill) return;
   const q = qualityInfo();
   pill.className = 'qpill ' + q.c; pill.textContent = q.pill; pill.hidden = false;
   pill.dataset.tip = `${q.t}. Click for details.`;
-  note.innerHTML = `<span class="mark ${q.c}" aria-hidden="true">${q.c === 'good' ? '✓' : '!'}</span><div><b>${esc(q.t)}</b><span>${esc(q.d)}</span></div>`;
+  note.innerHTML = `<span class="mark ${q.c}" aria-hidden="true">${q.c === 'good' ? '✓' : '!'}</span><div><b>${esc(q.t)}</b><span>${esc(q.d)}</span></div><button class="link q-more" type="button" aria-expanded="${notesOpen}" data-tip="${notesOpen ? 'Folds the note back to one line.' : 'What this means and what to do about it, plus the file’s size in pixels.'}">${notesOpen ? 'Less' : 'More'}</button>`;
+  $('sizeNotes').classList.toggle('open', notesOpen);
   note.hidden = false;
   $('smoothRow').hidden = !(art.q && art.q.kind === 'blocky');
   $('smoothBtn').checked = !!art.smooth;
 }
+$('sizeNotes').addEventListener('click', e => { if (!e.target.closest('.q-more')) return; notesOpen = !notesOpen; syncQuality(); });
 $('fileInfo').addEventListener('click', e => {
   if (!e.target.closest('#qualityPill, #fileSize')) return;
+  if (e.target.closest('#qualityPill') && !notesOpen){ notesOpen = true; syncQuality(); }
   document.querySelector('.panel').scrollTo({top: 0, behavior: 'smooth'}); sizeNudge(); $('wcm').focus(); $('wcm').select();
 });
 $('smoothBtn').addEventListener('change', e => { if (!art) return; art.smooth = e.target.checked; buildSrcSoon(); syncQuality(); updateChecks(); });
@@ -9659,11 +9673,13 @@ function syncBatchNote(){
   const own = g && (g.items.find(x => x.key === b.key) || {}).own;
   $('batchNote').hidden = !g; $('batchNoteOne').hidden = !g || g.locked; $('batchNoteReset').hidden = !own || g.locked;
   { const T = g && !g.locked ? batchTickedWith(g, b.key) : [], el = $('batchNoteTicked'); el.hidden = T.length < 2 || T.length >= g.items.length; if (!el.hidden) el.textContent = `Use for ${T.length} ticked files`; } // v197: the same as the set when every file is ticked, so it only shows for some
-  $('batchNoteBack').textContent = g && b.fromChk ? 'Back to Claude’s check, no change' : 'Back to Batch, no change';
-  if (g && b.fromChk){ const it = g.items.find(x => x.key === b.key); $('batchNoteTxt').textContent = `From Claude’s check: ${it ? it.name : 'this design'}, in the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Change it here, then choose whether the change is for this file only or the whole set.`; }
-  else if (g && own) $('batchNoteTxt').textContent = `${(g.items.find(x => x.key === b.key) || {}).name || 'This file'} has its own edit, in the set “${g.name}”. Change it and choose Save for this file only. The set’s settings stays as it is.`;
-  else if (g && g.snap) $('batchNoteTxt').textContent = `From the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Use for the set: every file gets these settings. Save for this file only: just this file changes, and it stays in the set.`;
-  else if (g) $('batchNoteTxt').textContent = `Setting up the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Choose the preset or settings and the print size on this file. Every ticked file gets the same settings, sized the way the set is set.`;
+  $('batchNoteBack').textContent = g && b.fromChk ? 'Back to Claude’s check' : 'Back to Batch';
+  if (g){ const solo = g.items.length === 1 && !own; if (solo) $('batchNoteOne').hidden = true; $('batchNoteUse').textContent = solo ? 'Save to Batch' : 'Use for the set'; $('batchNoteUse').dataset.tip = solo ? 'Keeps these settings for this file and goes back to Batch.' : 'Every file in the set gets these settings.'; }
+  if (g && b.fromChk){ const it = g.items.find(x => x.key === b.key); $('batchNoteTxt').dataset.tip = `From Claude’s check: ${it ? it.name : 'this design'}, in the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Change it here, then choose whether the change is for this file only or the whole set.`; }
+  else if (g && own) $('batchNoteTxt').dataset.tip = `${(g.items.find(x => x.key === b.key) || {}).name || 'This file'} has its own edit, in the set “${g.name}”. Change it and choose Save for this file only. The set’s settings stays as it is.`;
+  else if (g && g.snap) $('batchNoteTxt').dataset.tip = `From the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Use for the set: every file gets these settings. Save for this file only: just this file changes, and it stays in the set.`;
+  else if (g) $('batchNoteTxt').dataset.tip = `Setting up the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Choose the preset or settings and the print size on this file. Every ticked file gets the same settings, sized the way the set is set.`;
+  if (g){ const it = g.items.find(x => x.key === b.key); $('batchNoteTxt').textContent = g.items.length === 1 ? g.name : `${it ? it.name : 'This file'} · in “${g.name}” (${g.items.length} files)`; }
 }
 function batchLeaveTab(){ // closes the set-up tab without questions and goes back to the Batch screen
   const d = cur; if (!d || !d.batch) return;
