@@ -513,6 +513,8 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .gang-pick-row small{display:block;font-size:12px;color:var(--muted)}
 .gang-empty{padding:28px 16px;font-size:15px;color:var(--muted);line-height:1.5;max-width:520px}
 .gang-sheet{display:grid;gap:8px}
+.lab-words{display:grid;gap:6px;margin:0 0 16px;font-weight:600}
+.lab-words input{width:100%;font-weight:500}
 .gang-cv{position:relative;display:block;line-height:0;justify-self:start}
 .gang-pl{position:absolute;box-sizing:border-box;border:2px solid transparent;border-radius:2px;cursor:pointer}
 .gang-pl.hot{border-color:var(--accent);background:rgba(255,255,255,.1)}
@@ -1284,6 +1286,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <div class="tray" role="group" aria-label="Press and hold to compare" id="holdTray">
             <button class="chip" type="button" id="holdOrig" data-hold="orig" aria-pressed="false">Hold: Original</button>
             <button class="chip" type="button" id="holdClear" data-hold="clear" aria-pressed="false">Hold: Transparent</button>
+            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key), everything see-through shows bright green, so stray pixels, holes and rough edges stand out. Looking only: nothing changes.">Hold: Clear in green</button>
           </div>
         </div>
       </div>
@@ -1843,6 +1846,11 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <p class="f-note"><span>Loose bits of ink smaller than this go, and holes smaller than this fill with the colour around them.</span></p>
           </div>
         </div>
+        <div class="field" id="smoothField">
+          <div class="f-head"><label id="smoothLbl">Smooth outer edge</label><output id="smoothOut">Off</output></div>
+          <div class="chips" id="smoothChips" role="group" aria-labelledby="smoothLbl"><button class="chip" type="button" data-smooth="0">Off</button><button class="chip" type="button" data-smooth="1">Light</button><button class="chip" type="button" data-smooth="2">Medium</button><button class="chip" type="button" data-smooth="3">Strong</button></div>
+          <p class="f-note"><span>Fills the little steps and corners along the outline with a few solid pixels, in the colour beside them. For low-res art, or a circle left jagged by a clean-up.</span><span class="more-x" hidden> It only adds: nothing is taken away, and narrow gaps such as the space between letters stay open. Light suits fine steps; Strong suits the big blocky steps of small art printed large. Hold “Clear in green” to see the outline clearly.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
         <div class="field dotf" id="fadeField">
           <div class="f-head"><label for="fade">Fade the edge</label><output id="fadeOut" for="fade">Off</output></div>
           <input type="range" id="fade" min="0" max="20" step="0.5" value="0">
@@ -2091,6 +2099,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
   <div class="cal-box ask-box">
     <h2 class="cal-title" id="labTitle">Save with the production label?</h2>
     <p class="cal-text" id="labText"></p>
+    <label class="lab-words" id="labWordsL" hidden><span>Label words</span><input type="text" id="labWords" maxlength="60" autocomplete="off" spellcheck="false" data-tip="The words that print under the design. Change them here for this design; Enter saves with the label."></label>
     <div class="cal-actions"><button class="btn" type="button" id="labCancel">Cancel</button><button class="btn" type="button" id="labNo" data-tip="A clean file with nothing added under the design, for a mockup upload to the website.">Without label</button><button class="btn primary" type="button" id="labYes" data-tip="For printing here: the label goes under the design. Enter does the same.">With label</button></div>
   </div>
 </div>
@@ -3224,6 +3233,43 @@ function engine(){
     // Shirt-colour edge: the print's ink grown outwards by this much and filled with the shirt colour behind it, like
     // Photoshop's Expand selection with a fill layer underneath. It holds fine and broken detail together (gaps narrower
     // than twice the width fill in), and on a shirt of that colour it doesn't show.
+    // Smooth outer edge (clean cut, v199): a clean-up or low-res art leaves steps and corners along the outline. A clear
+    // pixel with ink in more than half of the square around it sits in one of those corners, so it fills, in the colour
+    // of the ink beside it. Only ever adds. A pixel in a narrow gap (ink close on both sides, across or up and down)
+    // is left alone, so the gaps between letters and thin lines of shirt stay open.
+    if (p.smooth > 0 && cut){
+      const n = w*h, R = p.smooth | 0, win = 2*R + 1, half = win*win/2, L = win, ink = new Uint8Array(n), a = new Uint16Array(n), b = new Uint16Array(n);
+      for (let k = 0; k < n; k++) if (cls[k] >= 3) ink[k] = 1;
+      for (let y = 0; y < h; y++){ const row = y*w; let sum = 0;
+        for (let x = 0; x <= R && x < w; x++) sum += ink[row + x];
+        for (let x = 0; x < w; x++){ a[row + x] = sum; if (x + R + 1 < w) sum += ink[row + x + R + 1]; if (x - R >= 0) sum -= ink[row + x - R]; } }
+      for (let x = 0; x < w; x++){ let sum = 0;
+        for (let y = 0; y <= R && y < h; y++) sum += a[y*w + x];
+        for (let y = 0; y < h; y++){ b[y*w + x] = sum; if (y + R + 1 < h) sum += a[(y + R + 1)*w + x]; if (y - R >= 0) sum -= a[(y - R)*w + x]; } }
+      const run = (x, y, dx, dy) => { // clear pixels from here to the next ink that way; 0 when there is none within L
+        for (let i = 1; i <= L; i++){ const X = x + dx*i, Y = y + dy*i; if (X < 0 || Y < 0 || X >= w || Y >= h) return 0; if (ink[Y*w + X]) return i; }
+        return 0; };
+      const want = new Uint8Array(n);
+      for (let k = 0; k < n; k++){
+        if (ink[k] || b[k] <= half) continue;
+        const x = k % w, y = (k - x)/w, l = run(x, y, -1, 0), r = run(x, y, 1, 0), u = run(x, y, 0, -1), d = run(x, y, 0, 1);
+        if ((l && r && l + r - 1 <= L) || (u && d && u + d - 1 <= L)) continue; // in a narrow gap
+        want[k] = 1;
+      }
+      let front = []; for (let k = 0; k < n; k++) if (want[k]) front.push(k);
+      for (let pass = 0; pass < win && front.length; pass++){ // from the ink outwards, each new pixel taking a neighbour's colour
+        const got = [], rest = [];
+        for (const k of front){
+          const x = k % w, y = (k - x)/w; let from = -1;
+          if (x > 0 && cls[k-1] >= 3) from = k - 1; else if (x < w - 1 && cls[k+1] >= 3) from = k + 1; else if (y > 0 && cls[k-w] >= 3) from = k - w; else if (y < h - 1 && cls[k+w] >= 3) from = k + w;
+          else if (x > 0 && y > 0 && cls[k-w-1] >= 3) from = k - w - 1; else if (x < w - 1 && y > 0 && cls[k-w+1] >= 3) from = k - w + 1; else if (x > 0 && y < h - 1 && cls[k+w-1] >= 3) from = k + w - 1; else if (x < w - 1 && y < h - 1 && cls[k+w+1] >= 3) from = k + w + 1;
+          if (from < 0) rest.push(k); else got.push(k, from);
+        }
+        for (let i = 0; i < got.length; i += 2){ const k = got[i], j = k*4, f = got[i+1]*4; out[j] = out[f]; out[j+1] = out[f+1]; out[j+2] = out[f+2]; out[j+3] = 255; }
+        for (let i = 0; i < got.length; i += 2){ cls[got[i]] = cls[got[i+1]] === 5 ? 4 : cls[got[i+1]]; on++; }
+        front = rest;
+      }
+    }
     if (p.backing && p.backing.px > 0){
       const n = w*h, ink = new Uint8Array(n), edge = new Uint8Array(n), [er, eg, eb] = p.backing.rgb;
       for (let k = 0; k < n; k++) if (cls[k] >= 3) ink[k] = 1;
@@ -3632,6 +3678,7 @@ function paramsBase(){
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
           clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt)} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
           fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null,
+          smooth: st.finish === 'cut' ? [0, 2, 4, 7][st.smooth | 0] || 0 : 0,
           tex: st.tex ? {px: Math.max(1, Math.round(st.tex/25.4*DPI)), kind: TEX_NAMES[st.texKind] ? st.texKind : 'rough', seed: st.texSeed | 0} : null};
 }
 /* A part's area: brush strokes and boxes in the file's own pixels, drawn onto a small mask (up to 1400 px wide, over the
@@ -3808,7 +3855,9 @@ const isClear = kind => kind === 'clear' || kind === 'origclear';
 const isWhite = kind => kind === 'white' || kind === 'origwhite'; // the film over a solid white fill
 const toClear = kind => /^ver\d$/.test(kind) ? kind : kind.startsWith('orig') ? 'origclear' : 'clear'; // Hold Transparent: the same side on the checks
 const toOrig = kind => kind.startsWith('orig') ? kind : /^ver\d$/.test(kind) ? 'orig' : ({shirt: 'orig', clear: 'origclear', white: 'origwhite'}[kind] || 'origbase'); // Hold Original: the art before halftoning
-const shownKind = kind => { if (st.shirtOff && (kind === 'shirt' || kind === 'orig')) kind = toClear(kind); return compare === 'clear' ? toClear(kind) : compare === 'orig' ? toOrig(kind) : kind; };
+const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('orig') ? 'origwhite' : 'white'; // Hold: Clear in green: the same side over bright green
+const GREEN = '#00ff2a', GREEN_LEGEND = [[GREEN, 'Bright green: see-through, nothing prints']];
+const shownKind = kind => { if (st.shirtOff && (kind === 'shirt' || kind === 'orig')) kind = toClear(kind); return compare === 'green' ? toGreen(kind) : compare === 'clear' ? toClear(kind) : compare === 'orig' ? toOrig(kind) : kind; };
 let checkHex = '#3d3d40'; // the colour behind the print in the On a colour view: for looking only
 try { const c = localStorage.getItem('tsw-ge-check'); if (/^#[0-9a-f]{6}$/i.test(c || '')) checkHex = c; } catch(e){}
 const WHITE_LEGEND = [[checkHex, 'Colour behind: what shows is what prints']];
@@ -4100,7 +4149,7 @@ function drawPane(p, dpr){
     }
     g.OW = OW; g.OH = OH;
     if (isClear(p.kind)){ vctx.fillStyle = checker(dpr); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // Photoshop-style transparency checks under the art
-    else if (isWhite(p.kind)){ vctx.fillStyle = checkHex; vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // a solid white layer behind the art
+    else if (isWhite(p.kind)){ vctx.fillStyle = compare === 'green' ? GREEN : checkHex; vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // a solid white layer behind the art
     else if (paneShirt(p.kind)){ vctx.fillStyle = paneShirt(p.kind); vctx.fillRect(g.dx, g.dy, OW*g.k, OH*g.k); } // the shirt, as big as the art box
     const k = g.k, kk = k/sc, L = kk < 1 ? Math.min(levels.length - 1, Math.max(0, Math.floor(Math.log2(1/kk)))) : 0, mip = levels[L];
     vctx.imageSmoothingEnabled = k < 1; vctx.imageSmoothingQuality = 'high';
@@ -4256,7 +4305,7 @@ function syncLegend(){
   holdDim();
   const items = [], seen = new Set();
   for (const k of kindsShown()){
-    const list = k === 'origbase' ? ORIG_LEGEND : k === 'sel' ? selLegend() : k === 'clear' ? clearLegend() : k === 'origclear' ? ORIGCLEAR_LEGEND : k === 'white' ? WHITE_LEGEND : k === 'origwhite' ? ORIGWHITE_LEGEND : VIEWS[k] ? VIEWS[k].legend : [];
+    const list = k === 'origbase' ? ORIG_LEGEND : k === 'sel' ? selLegend() : k === 'clear' ? clearLegend() : k === 'origclear' ? ORIGCLEAR_LEGEND : compare === 'green' && isWhite(k) ? GREEN_LEGEND : k === 'white' ? WHITE_LEGEND : k === 'origwhite' ? ORIGWHITE_LEGEND : VIEWS[k] ? VIEWS[k].legend : [];
     for (const it of list) if (!seen.has(it[1]) && (st.back || it[1] !== 'Shirt-colour edge') && (st.finish !== 'cut' || it[1] !== 'Dots')){ seen.add(it[1]); items.push(it); }
   }
   const ck = items.filter(it => it[0] === CHECKS); // both sides on the checks: one entry, the one with the ink figure
@@ -4341,6 +4390,7 @@ window.addEventListener('keydown', e => {
     { const o = viewOrder(); setView(o[(o.indexOf(st.view) + 1) % o.length]); }
   else if ((e.key === 'e' || e.key === 'E') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) setEdge(!showEdge);
   else if ((e.key === 'o' || e.key === 'O') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey){ if (!e.repeat) cmpOn('orig'); } // hold O for the original
+  else if ((e.key === 'g' || e.key === 'G') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey){ if (!e.repeat) cmpOn('green'); } // hold G: clear shows green
   else if ((e.key === 't' || e.key === 'T') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey){
     if (st.view === 'split'){ if (!e.repeat) cmpOn('clear'); } // in Split, hold T to see both sides on the checks
     else setView(st.view === 'clear' ? viewBeforeClear : 'clear'); // flick to and from the transparent view
@@ -5462,6 +5512,7 @@ function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale ==
   for (const b of $('sharpChips').querySelectorAll('[data-sharp]')) b.setAttribute('aria-pressed', String(+b.dataset.sharp === st.sharp && (!st.sharp || Math.abs(+b.dataset.sr - st.sradius) < 1e-6)));
   $('sradiusField').hidden = !st.sharp;
   const near = st.emode === 'near'; syncChips('emodeChips', 'emode', st.emode); $('emodeAny').hidden = near; $('emodeNear').hidden = !near; $('etolField').hidden = !st.edge || !near;
+  for (const b of $('smoothChips').children) b.setAttribute('aria-pressed', String(+b.dataset.smooth === (st.smooth | 0))); $('smoothOut').textContent = ['Off', 'Light', 'Medium', 'Strong'][st.smooth | 0] || 'Off';
   syncChips('fadeChips', 'fadedir', st.fadeDir); syncChips('texChips', 'tex', TEX_NAMES[st.texKind] ? st.texKind : 'rough'); $('texShuffle').disabled = !st.tex; $('texLess').disabled = !st.tex; $('texMore').disabled = st.tex >= 40; $('fadeInNote').hidden = st.fadeDir !== 'in'; $('fadeOutNote').hidden = st.fadeDir !== 'out'; $('fadeSpreadNote').hidden = st.fadeDir !== 'spread'; syncFadeClip();
   syncDens(); if (typeof syncHlv === 'function' && $('hlvB')) try { syncHlv(); } catch(e){} syncBack(); $('crispOn').checked = !!st.crisp; $('speckOn').checked = !!st.speck; $('hardOn').checked = st.hard > 0; $('hardT').hidden = !st.hard; if (st.hard){ hardWas = st.hard; } else { $('hard').value = hardWas; $('hardOut').textContent = `${hardWas}%`; } }
 $('skinChips').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (!b) return; noteChange(`Calm skin tones: ${b.textContent}`); st.skin = +b.dataset.skin; syncSliders(); syncSums(); remember(); schedule(); updateChecks(); });
@@ -5484,6 +5535,7 @@ $('hardOn').addEventListener('change', e => { st.hard = e.target.checked ? hardW
 $('texChips').addEventListener('click', e => { const b = e.target.closest('[data-tex]'); if (b) st.texKind = b.dataset.tex; else if (e.target.closest('#texShuffle')) st.texSeed = (st.texSeed | 0) % 999 + 1; else return; if (b && !st.tex) st.tex = 6; syncSliders(); remember(); schedule(); });
 for (const [id, d] of [['texLess', -0.5], ['texMore', 0.5]]) $(id).addEventListener('click', () => { st.tex = Math.max(0, Math.min(40, Math.round((+st.tex + d)*2)/2)); syncSliders(); remember(); schedule(); });
 $('fadeChips').addEventListener('click', e => { const b = e.target.closest('[data-fadedir]'); if (!b) return; st.fadeDir = b.dataset.fadedir; syncSliders(); remember(); schedule(); });
+$('smoothChips').addEventListener('click', e => { const b = e.target.closest('[data-smooth]'); if (!b) return; st.smooth = +b.dataset.smooth; syncSliders(); remember(); schedule(); });
 $('lpiChips').addEventListener('click', e => { const b = e.target.closest('[data-lpi]'); if (!b) return; const lvl = densLevel(); st.lpi = +b.dataset.lpi; if (lvl) Object.assign(st, densVals(lvl)); syncSliders(); updateNotes(); remember(); schedule(); });
 for (const [id, fmt] of SLIDERS){
   $(id).addEventListener('input', e => {
@@ -5958,7 +6010,7 @@ function syncFinish(){
   syncFinChips(); syncLookQuick();
   const cut = st.finish === 'cut', r = routeOf(st.finish), list = ROUTE_LOOKS[r];
   for (const el of document.querySelectorAll('.dotf, .dotk')) el.hidden = cut;
-  $('speckSizeBox').hidden = !cut || isAsis();
+  $('speckSizeBox').hidden = !cut || isAsis(); $('smoothField').hidden = !cut || isAsis();
   $('cutField').hidden = !cut || isAsis(); $('ktolField').hidden = !cut || isAsis(); syncFlat();
   $('hardField').hidden = cut;
   $('toneGroup').hidden = cut; // Ink density: dots only
@@ -6474,7 +6526,7 @@ function updateChecks(){
   if (art.strokesN) rows.push(['info', '✎', `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}`, 'Brushed by hand in Touch up. They’re part of the saved PNG.']);
   const hardOn = st.hard && st.finish !== 'cut';
   const fadeOn = st.fade && st.finish !== 'cut';
-  if (hardOn || st.edge || st.back || fadeOn || st.tex) rows.push(['info', '→', 'Edge tidied', [hardOn ? `Hard edge at ${st.hard}%` : '', st.tex ? `${TEX_NAMES[st.texKind] || 'Rough'} textured edge, ${st.tex} mm in` : '', fadeOn ? `faded into dots ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '', st.edge ? `trimmed ${pxMm(st.edge)} off the outline${st.emode === 'near' ? ', knock-out colour only' : ''}` : '', st.back ? `a ${pxMm(st.back)} edge in ${(st.backHex || st.shirt).toUpperCase()} added around it` : ''].filter(Boolean).join(', ').replace(/^./, ch => ch.toUpperCase()) + '.']);
+  if (hardOn || st.edge || st.back || fadeOn || st.tex || (st.smooth && st.finish === 'cut')) rows.push(['info', '→', 'Edge tidied', [hardOn ? `Hard edge at ${st.hard}%` : '', st.smooth && st.finish === 'cut' ? `outer edge smoothed (${['', 'light', 'medium', 'strong'][st.smooth | 0]})` : '', st.tex ? `${TEX_NAMES[st.texKind] || 'Rough'} textured edge, ${st.tex} mm in` : '', fadeOn ? `faded into dots ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '', st.edge ? `trimmed ${pxMm(st.edge)} off the outline${st.emode === 'near' ? ', knock-out colour only' : ''}` : '', st.back ? `a ${pxMm(st.back)} edge in ${(st.backHex || st.shirt).toUpperCase()} added around it` : ''].filter(Boolean).join(', ').replace(/^./, ch => ch.toUpperCase()) + '.']);
   if (s && outReady && s.total){
     const before = s.vis/s.total*100, after = lastOn/s.total*100, cut = s.vis ? Math.round((1 - lastOn/s.vis)*100) : 0;
     rows.push(cut > 0 ? ['info', '↘', `Ink area down ${cut}%`, `Ink covered ${before.toFixed(0)}% of the print box, now ${after.toFixed(0)}%. Less ink feels softer and breathes.`]
@@ -7393,21 +7445,30 @@ function labelText(){
   const t = (mode === 'simple' ? $('labelShort').value : $('labelFull').value).replace(/\s+/g, ' ').trim();
   return t || labelAuto(mode);
 }
-function askLabel(many){ // answers 'with', 'without', or null when cancelled
+let labWordsFor = null; // v199: 'simple' or 'full' while the box shows the label's words (one PNG being saved)
+function labWordsKeep(){ // the words typed in the box become this design's label words; left as offered, the label stays automatic
+  if (!labWordsFor) return;
+  const f = $(labWordsFor === 'full' ? 'labelFull' : 'labelShort'), v = $('labWords').value.replace(/\s+/g, ' ').trim();
+  f.value = v && v !== labelAuto(labWordsFor) ? v : ''; syncLabel(); persistSoon();
+}
+function askLabel(many, words){ // answers 'with', 'without', or null when cancelled
   if (!$('labDlg').hidden) return Promise.resolve(null);
+  labWordsFor = words && !many && art ? (labelPref.mode === 'full' ? 'full' : 'simple') : null; $('labWordsL').hidden = !labWordsFor;
+  if (labWordsFor){ $('labWords').maxLength = labWordsFor === 'full' ? 160 : 60; $('labWords').value = $(labWordsFor === 'full' ? 'labelFull' : 'labelShort').value.replace(/\s+/g, ' ').trim() || labelAuto(labWordsFor); }
   const style = labelPref.mode === 'full' ? 'Full info' : 'Simple';
   $('labText').textContent = (many ? 'With label: every file gets its label under the design' : 'With label: the label goes under the design') + ` (${style}, ${labelPref.col}), for printing here. Without label: ` + (many ? 'clean files' : 'a clean file') + ' with nothing added, for a mockup upload to the website.' + (many ? ' DTG files never get a label.' : '');
-  $('labDlg').hidden = false; $('labYes').focus();
+  $('labDlg').hidden = false; if (labWordsFor){ $('labWords').focus(); $('labWords').select(); } else $('labYes').focus();
   return new Promise(res => { labelDone = v => { labelDone = null; $('labDlg').hidden = true; res(v); }; });
 }
-$('labYes').addEventListener('click', () => { if (labelDone) labelDone('with'); });
+$('labYes').addEventListener('click', () => { if (labelDone){ labWordsKeep(); labelDone('with'); } });
+$('labWords').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('labYes').click(); } });
 $('labNo').addEventListener('click', () => { if (labelDone) labelDone('without'); });
 $('labCancel').addEventListener('click', () => { if (labelDone) labelDone(null); });
 $('labDlg').addEventListener('mousedown', e => { if (e.target === $('labDlg') && labelDone) labelDone(null); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && labelDone){ e.stopPropagation(); labelDone(null); } }, true);
-async function labelWrap(fn, skip, many){ // ask once, and hold the answer for everything fn saves
+async function labelWrap(fn, skip, many, words){ // ask once, and hold the answer for everything fn saves
   if (labelHeld || skip) return fn();
-  const a = await askLabel(many); if (!a) return false;
+  const a = await askLabel(many, words); if (!a) return false;
   labelOnce = a; labelHeld++;
   try { return await fn(); } finally { labelHeld--; labelOnce = null; }
 }
@@ -7472,14 +7533,14 @@ function settingsText(){
   return `${look}${levels}; ${finish}` + (rules.length ? '; ' + rules.map(ruleText).join('; ') : '') +
          (knockLook(st.look) && shirtKnown() ? `; knock out ${(st.knock || st.shirt).toUpperCase()} ` + (st.finish === 'cut' ? `within ${st.ktol}%` : `${st.k0}-${st.k1}%`) : '') +
          (st.clean && st.finish !== 'cut' ? '; clean colour dots' : '') + (st.finish !== 'cut' && !hlvIdentity() ? `; halftone levels ${st.hb} ${st.hg.toFixed(2)} ${st.hw}, output ${st.hob}-${st.how}` : '') + (st.ink === 'one' ? `; one colour ${st.inkHex.toUpperCase()}` : '') + (isMulti() ? `; ${inkN()} solid colours` : '') + (st.blkOn ? `; DTF black ink as ${blkHex().toUpperCase()}` : '') +
-         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; shirt-colour edge ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
+         (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.smooth && st.finish === 'cut' ? `; outer edge smoothed (${['', 'light', 'medium', 'strong'][st.smooth | 0]})` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; shirt-colour edge ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
          `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the fade` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
 }
 let saving = false;
 async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
   if (saving || !art) return false;
   if (!labelHeld && !(await speckGate(false))) return false;
-  return labelWrap(savePngNow, isDtg());
+  return labelWrap(savePngNow, isDtg(), false, true);
 }
 async function savePngNow(){
   if (saving || !art) return false;
@@ -7663,7 +7724,7 @@ const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJP
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
 const ONE_KEYS = {one: 0, oneHex: null, oneTol: 10}; // Deepen one colour: what a preset from before v184 means
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'smooth', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -8222,7 +8283,7 @@ window.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'z' && !typing){ e.preventDefault(); if (!$('batch').hidden){ if (!e.shiftKey) batchUndoGo(); } else if (e.shiftKey) redo(); else undo(); }
   if (e.key === 'Escape' && !$('askSave').hidden){ pendingGo = null; $('askSave').hidden = true; }
 });
-window.addEventListener('keyup', e => { if (((e.key === 't' || e.key === 'T') && st.view === 'split') || e.key === 'o' || e.key === 'O') cmpOff(); });
+window.addEventListener('keyup', e => { if (((e.key === 't' || e.key === 'T') && st.view === 'split') || e.key === 'o' || e.key === 'O' || e.key === 'g' || e.key === 'G') cmpOff(); });
 
 /* ---------- before opening other art or leaving: offer to save unsaved work ---------- */
 let pendingGo = null, pendingGesture = false;
@@ -8273,7 +8334,7 @@ const SUMS = { // short, so a title stays on one line
   rangeGroup: () => rules.length ? `${rules.length} part${rules.length === 1 ? '' : 's'}` : 'None',
   toneGroup: () => { const l = densLevel(); return `Dots · ${l ? DENS_NAMES[l] : `own ${st.drop}/${st.solid}%`}` + (hlvIdentity() ? '' : ' · levels') + (st.mid || st.con ? ' · ink ±' : ''); },
   inkGroup: () => `${INK_NAMES[st.ink] || 'Original colours'} · black ${st.blkOn ? st.blk + '%' : 'as is'}`,
-  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.edge) p.push(`trim ${st.edge} px`); if (st.back) p.push(`edge ${st.back} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
+  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); if (st.back) p.push(`edge ${st.back} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
 };
@@ -8403,7 +8464,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
@@ -8609,8 +8670,7 @@ for (const [sel, t] of TIPS) for (const el of document.querySelectorAll(sel)) el
   window.addEventListener('scroll', hide, true); window.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
 }
 
-// open in Split when the screen has room for two views side by side
-if (stage.clientWidth >= 960 && stage.clientWidth >= stage.clientHeight*1.1) setView('split');
+// opens on the On shirt view (owner, 12 Dec): one big picture to start; Split is a click away
 syncFinish();
 cur = {id: ++docSeq, key: newKey()}; docs = [cur]; renderTabs(); // the first tab holds the sample until art is opened
 /* ---------- Batch: sets of files, one set-up each, every file at the same scale, saved as one zip ----------
