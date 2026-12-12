@@ -3859,8 +3859,8 @@ const toGreen = kind => /^(ver\d|tab\d+)$/.test(kind) ? kind : kind.startsWith('
 const GREEN = '#00ff2a', HALO_BG = '#565a61', AMBER = '#ffb020', GREEN_LEGEND = [[GREEN, 'Green: soft edge that prints solid'], [AMBER, ''], [HALO_BG, 'Grey: clear, nothing prints']];
 let haloMips = null, haloKey = '', haloN = 0, paleN = 0;
 // a pale outline that was never see-through: printing pixels up to 3 px in from the outline, clearly lighter than the ink 6 px in
-function paleEdge(o, W, H, mark){
-  const n = W*H, dist = new Uint8Array(n), D = 6, layers = [[]];
+function paleEdge(o, W, H, mark, up){ // up: print pixels per art pixel (1 or more)
+  const B = Math.max(3, Math.min(30, Math.round(3*(up || 1)))), n = W*H, dist = new Uint8Array(n), D = B*2, layers = [[]];
   let front = [];
   for (let y = 1; y < H - 1; y++) for (let x = 1, k = y*W + 1; x < W - 1; x++, k++){
     if (!o[k*4 + 3]) continue;
@@ -3882,7 +3882,7 @@ function paleEdge(o, W, H, mark){
     if (r >= 0) ref.set(k, r); }
   const lum = k => 0.299*o[k*4] + 0.587*o[k*4 + 1] + 0.114*o[k*4 + 2];
   let c = 0;
-  for (let d = 1; d <= 3; d++) for (const k of layers[d]){ const r = ref.get(k); if (r === undefined) continue; if (lum(k) - lum(r) > 40 && mark(k)) c++; }
+  for (let d = 1; d <= B; d++) for (const k of layers[d]){ const r = ref.get(k); if (r === undefined) continue; if (lum(k) - lum(r) > 40 && mark(k)) c++; }
   return c;
 }
 function buildHalo(){ // the print as it stands, with green on every printing pixel that was see-through or part see-through in the art
@@ -3902,7 +3902,8 @@ function buildHalo(){ // the print as it stands, with green on every printing pi
     if (soft){ u[j] = green; n++; }
   }
   let pale = -1; // -1: not looked for (dots break the outline up, so the colour test means nothing there)
-  if (st.finish === 'cut'){ try { const amber = abgr(AMBER); pale = paleEdge(o, W, H, k => { if (u[k] === green) return false; u[k] = amber; return true; }); } catch(e){ pale = -1; } }
+  if (st.finish === 'cut'){ try { const amber = abgr(AMBER); const cw = art && art.crop && art.crop.w > 0 ? art.crop.w : 0, up = cw ? Math.max(1, (W - (roomy ? fadeRoom.l + fadeRoom.r : 0))/cw) : 1; // how much bigger the print is than the art
+      pale = paleEdge(o, W, H, k => { if (u[k] === green) return false; u[k] = amber; return true; }, up); } catch(e){ pale = -1; } }
   x.putImageData(im, 0, 0); haloMips = buildMips(c); haloKey = key; buildHalo.base = base; haloN = n; paleN = pale; GREEN_LEGEND[0][1] = haloText();
 }
 const haloText = () => { GREEN_LEGEND[1][1] = paleN > 0 ? `Amber: pale outline, may show as a halo (${paleN.toLocaleString('en-AU')} px, a guess by colour)` : paleN === 0 ? 'No pale outline found' : '';
