@@ -42,6 +42,8 @@ button,input{font:inherit;color:inherit}
 h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
 .file{flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
 .file b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file > span:not(.tag){display:none} /* v213: the pixel size is under the art; here it squeezed the file name */
+body:has(#welcome:not([hidden])) #fileInfo,body:has(#welcome:not([hidden])) #saveBtn{visibility:hidden} /* the start screen: no design is being worked on yet */
 .fsize{flex:none;height:26px;padding:0 9px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 .fsize:hover{border-color:var(--ink)}
 .tag{flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--line-strong);border-radius:var(--r);color:var(--muted)}
@@ -674,11 +676,14 @@ input.bt-name{flex:1 1 0;width:auto;height:36px;padding:0 8px;letter-spacing:-.0
 /* v212: at the top of the tools, so compact: two across, colour and name; the line of help is the tip */
 .speed-top{padding-top:12px;padding-bottom:12px;gap:8px}
 .speed-top .speed-grid{grid-template-columns:1fr 1fr;gap:6px}
-.speed-top .speed-btn{grid-template-columns:auto 1fr;gap:0 8px;min-height:44px;padding:5px 8px;font-size:13px;font-weight:700;line-height:1.2}
+.speed-top .speed-btn{grid-template-columns:auto 1fr auto;gap:0 8px;min-height:44px;padding:5px 8px;font-size:13px;font-weight:700;line-height:1.2}
 .speed-top .speed-btn i{grid-row:1;width:22px;height:22px}
 .speed-top .speed-btn small,.speed-top .speed-btn em{display:none}
 .speed-top .speed-btn.empty,.speed-top .speed-btn.del{min-height:44px}
 .speed-top .f-note{margin:0}
+.speed-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.speed-btn[aria-pressed="true"]::after{content:"✓";grid-column:3;grid-row:1;color:var(--accent);font-size:15px;font-weight:800;line-height:1}
+.speed-did b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 /* v83 stage 2: the welcome screen, and before/after pictures on the Quick starts */
 .work{position:relative}
@@ -990,6 +995,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .tdrop-pop #zoomTray #lifeSetup{grid-column:2;text-align:center}
 .zoom-bar #zoomRange{width:110px}
 #holdTray .chip.is-same{opacity:.45}
+#cropTrim.ask{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+#holdTray .tg-hold{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .mv-menu #edgeBtn{margin-top:4px}
 .mv-menu #rulerBtn{margin-top:4px}
 .tdrop-pop #inkQuick{display:grid;grid-template-columns:1fr;gap:8px;min-width:320px;align-items:stretch}
@@ -1203,6 +1210,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 #sizeChips .own-new{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
 #sizeChips .own-new input{flex:1;min-width:0;height:40px;padding:0 10px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
 #sizeChips .own-new .btn{width:auto;height:40px;border:1.5px solid var(--line-strong);border-radius:var(--r);white-space:nowrap}
+/* v213: Tools to the top. The bar stops where the panel starts, and the panel is pulled up by the bar's height (--bar-h, measured in script).
+   Off (no .tall) on the start screen, with the tools folded away, and in windows under 1280 px wide. */
+.app.tall .bar{margin-right:440px}
+.app.tall .panel{margin-top:calc(-1*var(--bar-h,0px))}
 .size-notes{display:grid;gap:8px;padding:10px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
 </style>
 </head>
@@ -1346,10 +1357,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <input type="range" id="zoomRange" min="0" max="1000" step="1" value="0" aria-label="Zoom">
             <output id="zoomOut" for="zoomRange" hidden>Fit</output>
           </div>
-          <div class="tray" role="group" aria-label="Press and hold to compare" id="holdTray">
-            <button class="chip" type="button" id="holdOrig" data-hold="orig" aria-pressed="false">Hold: Original</button>
-            <button class="chip" type="button" id="holdClear" data-hold="clear" aria-pressed="false">Hold: Transparent</button>
-            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-tip="While held (or the G key): the print on dull grey, with bright green on any pixel that prints but was part see-through in the art. That soft fringe prints solid with white ink under it, so it can show as a halo. Amber marks a pale outline that was never see-through, like a logo cut from a white background: a guess by colour, in Clean cut. Trim the edge until the lines go. Looking only: nothing changes.">Hold: Halo check</button>
+          <div class="tray" role="group" aria-label="Press and hold to compare" id="holdTray"><span class="tg-hold" data-tip="Press and hold a button to see that view, let go to come back. Handy for flicking between before and after in the same spot.">Hold to compare</span>
+            <button class="chip" type="button" id="holdOrig" data-hold="orig" aria-pressed="false" data-tip="While held (or the O key): the art as it opened, in the same spot.">Original</button>
+            <button class="chip" type="button" id="holdClear" data-hold="clear" aria-pressed="false">Transparent</button>
+            <button class="chip" type="button" id="holdGreen" data-hold="green" aria-pressed="false" data-holdname="Halo check" data-tip="While held (or the G key): the print on dull grey, with bright green on any pixel that prints but was part see-through in the art. That soft fringe prints solid with white ink under it, so it can show as a halo. Amber marks a pale outline that was never see-through, like a logo cut from a white background: a guess by colour, in Clean cut. Trim the edge until the lines go. Looking only: nothing changes.">Halo check</button>
           </div>
         </div>
       </div>
@@ -3882,7 +3893,7 @@ function syncSizeAsk(){
   if (!art) return;
   const guess = art.sizeFrom === 'guess', c = art.crop, whole = c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH;
   $('sizeAsk').hidden = !guess; $('sizeGroup').classList.toggle('ask', guess);
-  $('sizeTrim').hidden = !(art.trim && whole); { const on = trimIsOn(), t = $('cropTrim'); t.setAttribute('aria-pressed', String(on)); const sp = t.querySelector('span'), txt = on ? 'Trimmed to art' : 'Trim to art'; if (sp.textContent !== txt) sp.textContent = txt; $('cropReset').hidden = whole || on; syncDrops(); }
+  $('sizeTrim').hidden = true; $('cropTrim').classList.toggle('ask', !!(art.trim && whole)); /* v213: one trim control, the button in the tool row; amber when there is empty space to trim */ { const on = trimIsOn(), t = $('cropTrim'); t.setAttribute('aria-pressed', String(on)); const sp = t.querySelector('span'), txt = on ? 'Trimmed to art' : 'Trim to art'; if (sp.textContent !== txt) sp.textContent = txt; $('cropReset').hidden = whole || on; syncDrops(); }
   const b = $('fileSize');
   if (b){ b.classList.toggle('ask', guess); b.dataset.tip = guess ? 'No size is saved in this file. Click to choose the print width.' : 'The print size. Click to change it.'; }
 }
@@ -4913,7 +4924,8 @@ view.addEventListener('dblclick', e => {
 const cmpOn = mode => { if (compare !== mode){ if (mode === 'green'){ try { buildHalo(); } catch(e){ haloMips = null; } } compare = mode; syncHold(); syncLegend(); render(); } }, cmpOff = () => { if (compare){ compare = false; syncHold(); syncLegend(); render(); } };
 function syncHold(){ for (const b of $('holdTray').querySelectorAll('[data-hold]')) b.setAttribute('aria-pressed', String(compare === b.dataset.hold)); holdDim(); }
 function holdDim(){ const was = compare; compare = false; let same = true; try { same = kindsShown().every(k => toClear(k) === k); } catch(e){ same = false; } compare = was;
-  $('holdClear').classList.toggle('is-same', same && was !== 'clear'); }
+  const dim = same && was !== 'clear'; $('holdClear').classList.toggle('is-same', dim);
+  $('holdClear').dataset.tip = dim ? 'Nothing to compare just now: the view already shows the print on transparent. Choose On shirt or On a colour, then hold this.' : 'While held: the print on transparent checks, as the film is.'; }
 for (const b of $('holdTray').querySelectorAll('[data-hold]')){
   b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch(err){} cmpOn(b.dataset.hold); }); // captured: the hold lasts until the button is let go
   b.addEventListener('pointerup', cmpOff); b.addEventListener('pointercancel', cmpOff); b.addEventListener('lostpointercapture', cmpOff);
@@ -7506,6 +7518,13 @@ $('fileIn').addEventListener('change', e => { const list = [...e.target.files]; 
   window.addEventListener('appinstalled', () => { installEvt = null; ib.hidden = true; toast('Installed. Open it from the taskbar or the desktop from now on.'); });
   ib.addEventListener('click', async () => { if (!installEvt) return; const e = installEvt; installEvt = null; ib.hidden = true; try { await e.prompt(); } catch(err){} });
 }
+/* ---------- v213: the Tools panel reaches the top of the page ---------- */
+{ const app = document.querySelector('.app'), bar = document.querySelector('.bar'), work = document.querySelector('.work'), small = matchMedia('(max-width:1279px)'); // narrower than this the shortened bar wraps to three rows and the art loses more than the tools gain
+  const syncTall = () => { app.classList.toggle('tall', !small.matches && $('welcome').hidden && !work.classList.contains('panel-off')); app.style.setProperty('--bar-h', bar.getBoundingClientRect().height + 'px'); };
+  try { new ResizeObserver(syncTall).observe(bar); } catch(e){}
+  new MutationObserver(syncTall).observe($('welcome'), {attributes: true, attributeFilter: ['hidden']});
+  new MutationObserver(syncTall).observe(work, {attributes: true, attributeFilter: ['class']});
+  small.addEventListener('change', syncTall); window.addEventListener('resize', syncTall); syncTall(); }
 /* ---------- welcome: the first screen when no design is open ---------- */
 const W_JOBS = [
   {k: 'one', t: 'Get one design ready', d: 'Set the size, pick a look, save a print-ready PNG.', pic: () => demoArt({glow: 'dots', name: 'AWESOME'})},
@@ -7521,8 +7540,8 @@ function syncWelcome(){
   $('wTitle').textContent = n ? 'Nice. Now, what is the job?' : 'What are we making today?';
   $('wDrop').classList.toggle('has', n > 0);
   $('wDrop').innerHTML = n ? `<span class="w-chip">${esc(one ? wFiles[0].name : `${n} files`)}</span><span class="w-s">Got ${one ? 'it' : 'them'}. Click to choose ${one ? 'a different file' : 'different files'}.</span>`
-    : '<span class="w-arrow" aria-hidden="true">↘</span><span class="w-t">Drop the art here, or click to choose it</span><span class="w-s">One file, a few files, or a zip of a whole order. Nothing is uploaded: it stays on this computer.</span>';
-  $('wQ').textContent = n ? `What do you want to do with ${one ? 'it' : 'them'}?` : 'What do you want to do?';
+    : '<span class="w-arrow" aria-hidden="true">↘</span><span class="w-t">Drop the art here, or click to choose it</span><span class="w-s">One file opens straight away, ready to set up. A few files or a zip of a whole order work too. Nothing is uploaded: it stays on this computer.</span>';
+  $('wQ').textContent = n ? `What do you want to do with ${one ? 'it' : 'them'}?` : 'Or pick the job first';
   $('wSkip').textContent = welcomeSkipped() ? 'Show this screen at the start again' : 'Skip this screen from now on';
   $('wSample').hidden = n > 0;
 }
@@ -7536,6 +7555,7 @@ function welcomeFiles(list, picked){ // files dropped on, or chosen from, the we
   if (!ok.length){ toast('Use a PNG, JPG, WebP or SVG, or a zip of them. Save PDFs and Photoshop files as PNG first.'); return; }
   wFiles = ok;
   if (picked && wJob){ welcomeGo(wJob); return; }
+  if (ok.length === 1){ welcomeGo(isZip(ok[0]) ? 'batch' : 'one'); return; } // v213: one file needs no question: it opens ready to set up (a zip goes to Batch)
   wJob = ''; syncWelcome();
 }
 async function welcomeGo(job){
@@ -8150,19 +8170,27 @@ async function shareSlots(){ // after a change to the Ours buttons
   else toast(d.error === 'cancelled' ? 'Kept on this computer only. Click Share now when you have the team code.' : `${remoteProblem(d).replace('That preset is', 'These buttons are')} The buttons are kept on this computer for now.`);
   const c = chosen(); syncPresets(c ? c.p.name : null, c ? c.where : null); syncSpeed();
 }
+let speedOnKey = ''; // "tab:name" of the Speed button whose set-up is on screen now (kept on the history step, so Undo and Redo move it)
+function speedWords(){ // what the set-up on screen is, in the tool's own words: the Print style step's summary
+  try { return SUMS.routeGroup() || ''; } catch(e){ return ''; }
+}
+function speedMark(name){ speedPending = speedTab + ':' + name; commitStep(); if (art && steps[stepPos]){ steps[stepPos].speed = speedPending; steps[stepPos].speedTxt = speedWords(); } speedPending = ''; speedOnSync(); }
+function speedOnSync(){ const k = art && steps[stepPos] && steps[stepPos].speed || ''; if (k !== speedOnKey){ speedOnKey = k; syncSpeed(); } }
+let speedPending = '';
 const speedFace = (name, line, shirt) => `<i${/^#[0-9a-f]{6}$/i.test(shirt || '') ? ` style="background:${shirt}"` : shirt === 'multi' ? ' class="multi"' : ' class="none"'}></i><span>${esc(name)}</span><small>${esc(line || '')}</small><em aria-hidden="true">→</em>`;
 function syncSpeed(){
   for (const b of document.querySelectorAll('[data-speedtab]')) b.setAttribute('aria-pressed', String(b.dataset.speedtab === speedTab));
   const any = slots.some(Boolean); if (!any) speedEdit = false;
   let html = '';
-  if (speedTab === 'built') html = SPEED_BUILT.map((B, i) => { const S = B.starter && STARTERS.find(x => x.name === B.starter); return `<button class="speed-btn" type="button" data-built="${i}" data-tip="${esc(B.tip || (S && S.desc) || '')}">${speedFace(B.label, B.short, B.swatch || (S && S.s && S.s.shirt))}</button>`; }).join('');
+  if (speedTab === 'built') html = SPEED_BUILT.map((B, i) => { const S = B.starter && STARTERS.find(x => x.name === B.starter); return `<button class="speed-btn" type="button" data-built="${i}" aria-pressed="${speedOnKey === 'built:' + B.label}" data-tip="${esc(B.tip || (S && S.desc) || '')}">${speedFace(B.label, B.short, B.swatch || (S && S.s && S.s.shirt))}</button>`; }).join('');
   else html = slots.map((p, i) => !p ? `<button class="speed-btn empty" type="button" data-slot="${i}" data-tip="Add a button of your own here.">+ Add</button>`
     : speedEdit ? `<button class="speed-btn del" type="button" data-slot="${i}" data-tip="Take this button away. Saved presets stay.">Remove: ${esc(p.name)}</button>`
-    : `<button class="speed-btn" type="button" data-slot="${i}" data-tip="${esc(p.linked ? 'Applies the saved preset' : 'Applies the set-up saved in this button')}${p.trim ? ', then trims to the art' : ''}.">${speedFace(p.name, (p.linked ? 'A saved preset' : 'Your own set-up') + (p.trim ? ', trims to the art' : ''), p.s && p.s.shirt)}</button>`).join('');
+    : `<button class="speed-btn" type="button" data-slot="${i}" aria-pressed="${speedOnKey === 'ours:' + p.name}" data-tip="${esc(p.linked ? 'Applies the saved preset' : 'Applies the set-up saved in this button')}${p.trim ? ', then trims to the art' : ''}.">${speedFace(p.name, (p.linked ? 'A saved preset' : 'Your own set-up') + (p.trim ? ', trims to the art' : ''), p.s && p.s.shirt)}</button>`).join('');
   $('speedGrid').innerHTML = html;
   $('speedForm').hidden = speedTab !== 'ours' || speedAdd < 0;
-  $('speedNote').innerHTML = speedTab === 'built' ? 'One click sets the whole job up. Check the print size after.'
-    : (!any ? 'Six spaces for your own buttons. Set a job up the way you like, then click + Add. ' : !SYNC_URL ? 'Your own buttons, on this computer. ' : slotsShared && !slotsDirty ? 'Your own buttons, the same on every computer. ' : 'Your own buttons, on this computer only so far. <button class="link" type="button" id="speedShareBtn">Share now</button> ')
+  const did = speedOnKey ? `<span class="speed-did"><b>✓ ${esc(speedOnKey.slice(speedOnKey.indexOf(':') + 1))}</b> set ${esc((steps[stepPos] && steps[stepPos].speedTxt) || speedWords() || 'the job up')}. Check the print size. <button class="link" type="button" id="speedUndo" data-tip="Takes the Speed button’s set-up back off.">Undo</button></span>` : '';
+  $('speedNote').innerHTML = speedTab === 'built' ? (did || 'One click sets the whole job up. Check the print size after.')
+    : did + (did ? ' ' : '') + (!any ? 'Six spaces for your own buttons. Set a job up the way you like, then click + Add. ' : !SYNC_URL ? 'Your own buttons, on this computer. ' : slotsShared && !slotsDirty ? 'Your own buttons, the same on every computer. ' : 'Your own buttons, on this computer only so far. <button class="link" type="button" id="speedShareBtn">Share now</button> ')
       + (any ? `<button class="link" type="button" id="speedEditBtn">${speedEdit ? 'Done' : 'Remove a button'}</button>` : '')
       + (!any && SYNC_URL && slotsDirty ? '<button class="link" type="button" id="speedShareBtn">Share now</button>' : '');
 }
@@ -8187,18 +8215,19 @@ $('speedGroup').addEventListener('click', e => {
   const tab = e.target.closest('[data-speedtab]');
   if (tab){ speedTab = tab.dataset.speedtab; speedAdd = -1; speedEdit = false; writeJSON('tsw-dtf-speedtab-set', true); keepSlots(); syncSpeed(); return; }
   if (e.target.closest('#speedShareBtn')){ shareSlots(); return; }
+  if (e.target.closest('#speedUndo')){ $('undoBtn').click(); return; }
   if (e.target.closest('#speedEditBtn')){ speedEdit = !speedEdit; speedAdd = -1; syncSpeed(); return; }
   const b = e.target.closest('.speed-btn'); if (!b) return;
   if (b.dataset.built != null){
     const B = SPEED_BUILT[+b.dataset.built], S = B.starter && STARTERS.find(x => x.name === B.starter);
     if (!B.make && !S) return;
-    syncPresets(null); applyPreset(B.make ? B.make() : starterPreset(S)); speedDone(); return;
+    syncPresets(null); applyPreset(B.make ? B.make() : starterPreset(S)); speedMark(B.label); speedDone(); return;
   }
   const i = +b.dataset.slot, p = slots[i];
   if (!p){ openSpeedForm(i); return; }
   if (speedEdit){ slots[i] = null; keepSlots(); syncSpeed(); toast(`Removed the “${p.name}” button.`); shareSlots(); return; }
   const fresh = p.linked && shared.concat(presets).find(x => sameName(x.name, p.name)); // a saved preset that's been updated since: use it as it is now
-  syncPresets(null); applyPreset(fresh ? {...fresh, trim: p.trim} : p); speedDone();
+  syncPresets(null); applyPreset(fresh ? {...fresh, trim: p.trim} : p); speedMark(p.name); speedDone();
 });
 function speedDone(){
   if (!art) return;
@@ -8460,7 +8489,7 @@ function goStep(i){ if (i < 0 || i >= steps.length || i === stepPos) return;
 function undo(){ commitStep(); goStep(stepPos - 1); }
 function redo(){ commitStep(); goStep(stepPos + 1); }
 function renderSteps(){
-  renderTabs(); syncSums();
+  renderTabs(); syncSums(); speedOnSync();
   const list = $('historyList'), time = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   list.innerHTML = steps.map((x, i) => `<li class="${i === stepPos ? 'now' : i > stepPos ? 'ahead' : ''}"><button type="button" data-step="${i}"><span>${esc(x.label)}</span><time>${time(x.at)}</time></button></li>`).join('');
   const now = list.querySelector('.now'); if (now) list.scrollTop = now.offsetTop - list.clientHeight/2;
