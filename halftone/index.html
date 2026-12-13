@@ -9620,7 +9620,7 @@ function batchLinks(){
   }
 }
 const boardJobChip = o => { const id = pfOn ? jobIdOf(o) : '', k = id ? boardJobs.get(id) : null;
-  return k === true ? `<span class="bo-link" data-tip="${id} is open on the Workboard. Files under this job can be sent to it with Send to Workboard.">On the Workboard</span>` : k === false ? `<span class="bo-link off" data-tip="The Workboard has no open job ${id}, so these files can’t be sent to it. Check the number, or save them as files.">Not on the Workboard</span>` : ''; };
+  return k === true ? `<span class="bo-link" data-tip="${id} is open on the Workboard. Files under this job can be sent to it with Send to Workboard.">On the Workboard</span>` : k === 'closed' ? `<span class="bo-link off" data-tip="The Workboard refused a file for ${id}: the job is closed or removed there. Save these files as PNG instead.">Not open on the Workboard</span>` : k === false ? `<span class="bo-link off" data-tip="The Workboard has no open job ${id}, so these files can’t be sent to it. Check the number, or save them as files.">Not on the Workboard</span>` : ''; };
 const batchBoardN = gs => gs.reduce((n, g) => n + g.items.filter(it => it.on && batchItReady(g, it) && batchBoardIds(it).length).length, 0);
 function batchQuicks(){
   return SPEED_BUILT.map((B, i) => ({q: 'b' + i, label: B.label, tip: B.tip || ((B.starter && STARTERS.find(x => x.name === B.starter)) || {}).desc || ''}))
@@ -10369,13 +10369,14 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
       ok = batchLoose ? await saveLoose(list) : await saveFile(await makeZip(list), `${base}_twedit_${files.length}-files.zip`);
     } catch(err){ toast('The zip couldn’t be made. Try fewer files at a time.'); }
   }
-  let bSent = 0, bBad = 0, bWhy = '';
+  let bSent = 0, bBad = 0, bWhy = '', bShut = 0; const bClosed = new Set(); // bShut: files refused because their job isn't open on the board
   if (!batchStopped && files.length && toBoard){ // each file to its own job(s), one after the other
     for (let i = 0; i < files.length && !batchStopped && !bWhy; i++){
-      const f = files[i]; let got = 0;
+      const f = files[i]; let got = 0, shut = 0;
       $('batchBusyTxt').textContent = `Sending ${i + 1} of ${files.length} to the Workboard…`;
       if (pfMaxMb && f.blob.size > pfMaxMb*1048576){ bBad++; continue; }
       for (const id of batchBoardIds(f.it)){
+        if (bClosed.has(id)){ shut++; continue; } // already refused for this job: don't send the next file to it
         try {
           const q = new URLSearchParams({name: f.name.slice(0, 160), widthMm: String(f.mm[0]), heightMm: String(f.mm[1])});
           const r = await fetch('/api/orders/' + encodeURIComponent(id) + '/print-file?' + q, {method: 'POST', credentials: 'same-origin', body: f.blob, headers: {'Content-Type': 'image/png'}});
@@ -10384,10 +10385,11 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
           if (r.ok && a && a.ok){ got++; await pfThumb(a.id, f.blob); }
           else if (w === 'full'){ bWhy = 'The Workboard’s print file space is full. Clear some finished ones there, then send the rest again.'; break; }
           else if (w === 'off'){ bWhy = 'Sending print files is switched off on the Workboard. Save a zip instead.'; break; }
+          else if (w === 'unknown_job'){ shut++; bClosed.add(id); boardJobs.set(id, 'closed'); }
         } catch(err){ bWhy = 'The Workboard couldn’t be reached. Send the rest again in a moment.'; break; }
       }
       if (got){ bSent++; f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
-      else if (!bWhy) bBad++;
+      else if (!bWhy){ if (shut) bShut++; else bBad++; }
     }
   }
   if (ok) for (const f of files){ f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
@@ -10395,8 +10397,8 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
   batchKeepSoon(); renderBatch();
   { const lostN = look || batchStopped ? 0 : files.filter(f => f.it.lost).length; if (lostN) setTimeout(() => toast(`${lostN} file${lostN === 1 ? '' : 's'} lost small dots to Specks cleared. ${lostN === 1 ? 'It is' : 'They are'} marked “Dots lost”: open ${lostN === 1 ? 'it' : 'one'} to check.`), 5200); }
   if (toBoard){
-    const one = n => n === 1, rest = (bBad ? ` ${bBad} didn’t go: save ${one(bBad) ? 'it' : 'them'} as PNG instead.` : '') + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: over 400 × 500 mm at this scale.` : '') + (noJob ? ` ${noJob} ${one(noJob) ? 'has' : 'have'} no Workboard job, so ${one(noJob) ? 'it' : 'they'} stayed here.` : '') + (notSet ? ` ${notSet} ticked set${one(notSet) ? ' has' : 's have'} no settings yet.` : '') + (bWhy ? ' ' + bWhy : '');
-    toast(bSent ? `Sent ${bSent} print file${one(bSent) ? '' : 's'} to the Workboard${pfKeepDays ? `, kept there for ${pfKeepDays} days` : ''}.` + rest : batchStopped ? 'Stopped. Nothing was sent.' : (bWhy || 'The Workboard didn’t take those files.') + (bWhy ? '' : rest));
+    const one = n => n === 1, rest = (bShut ? ` ${bShut} didn’t go: ${[...bClosed].join(', ')} ${one(bClosed.size) ? 'isn’t' : 'aren’t'} open on the Workboard (closed or removed). Save ${one(bShut) ? 'it' : 'them'} as PNG instead.` : '') + (bBad ? ` ${bBad} didn’t go: save ${one(bBad) ? 'it' : 'them'} as PNG instead.` : '') + (failed ? ` ${failed} couldn’t be worked out.` : '') + (left ? ` ${left} left out: over 400 × 500 mm at this scale.` : '') + (noJob ? ` ${noJob} ${one(noJob) ? 'has' : 'have'} no Workboard job, so ${one(noJob) ? 'it' : 'they'} stayed here.` : '') + (notSet ? ` ${notSet} ticked set${one(notSet) ? ' has' : 's have'} no settings yet.` : '') + (bWhy ? ' ' + bWhy : '');
+    toast(bSent ? `Sent ${bSent} print file${one(bSent) ? '' : 's'} to the Workboard${pfKeepDays ? `, kept there for ${pfKeepDays} days` : ''}.` + rest : batchStopped ? 'Stopped. Nothing was sent.' : (bWhy || (bShut && !bBad ? 'Nothing was sent.' : 'The Workboard didn’t take those files.')) + (bWhy ? '' : rest));
     return;
   }
   if (look){ if (batchStopped) toast('Stopped. The pictures not done yet show the files as they came in.'); else if (failed) toast(`${failed} picture${failed === 1 ? '' : 's'} couldn’t be updated. ${failed === 1 ? 'It shows' : 'They show'} the file as it came in.`); return; }
