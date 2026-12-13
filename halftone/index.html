@@ -1214,6 +1214,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
    Off (no .tall) on the start screen, with the tools folded away, and in windows under 1280 px wide. */
 .app.tall .bar{margin-right:440px}
 .app.tall .panel{margin-top:calc(-1*var(--bar-h,0px))}
+/* v214: a real heading on the Tools panel, and Options as an outlined button */
+.panel-h{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--ink);text-transform:none}
+.panel-bar .panel-opt{height:36px;padding:0 12px;font-size:13px;border-color:var(--line-strong)}
+.panel-bar .panel-opt .car{margin-bottom:3px}
 .size-notes{display:grid;gap:8px;padding:10px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
 </style>
 </head>
@@ -1386,7 +1390,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
     <button class="panel-tab" type="button" id="panelTab" aria-expanded="true" aria-label="Hide the tools panel" data-tip="Fold the tools away for more room for the art. Click again to bring them back."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span>Tools</span></button>
     <aside class="panel" aria-label="Halftone settings">
-      <div class="panel-bar"><span class="kicker">Tools</span><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="link tdrop-btn" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Copy and paste settings, Reset to defaults, and Expand all.">Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="clipCopy" data-tip="Remembers this design’s settings on this computer, to paste onto another design: now, later, or in Batch set-up.">Copy settings</button><button class="link" type="button" id="clipPaste" data-tip="Puts the copied settings on this design. You choose Colour only (brightness, colour, Deepen and Recolour parts) or Everything.">Paste settings</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
+      <div class="panel-bar"><h2 class="panel-h">Tools</h2><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="btn tdrop-btn panel-opt" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Copy and paste settings, Reset to defaults, and Expand all."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"/><circle cx="9" cy="4.5" r="1.8"/><circle cx="7" cy="11.5" r="1.8"/></svg>Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="clipCopy" data-tip="Remembers this design’s settings on this computer, to paste onto another design: now, later, or in Batch set-up.">Copy settings</button><button class="link" type="button" id="clipPaste" data-tip="Puts the copied settings on this design. You choose Colour only (brightness, colour, Deepen and Recolour parts) or Everything.">Paste settings</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
       <div class="pin" id="pin">
       <section class="sizebar" id="sizeGroup" aria-label="Print size">
         <div class="g-head"><h2>Print size</h2><div class="g-actions"><button class="link step-reset" type="button" data-reset="sizeGroup" hidden>Reset</button>
@@ -7525,6 +7529,19 @@ $('fileIn').addEventListener('change', e => { const list = [...e.target.files]; 
   new MutationObserver(syncTall).observe($('welcome'), {attributes: true, attributeFilter: ['hidden']});
   new MutationObserver(syncTall).observe(work, {attributes: true, attributeFilter: ['class']});
   small.addEventListener('change', syncTall); window.addEventListener('resize', syncTall); syncTall(); }
+/* ---------- v214: the top bar folds its less-used buttons into More when that saves a row ---------- */
+{ const bar = document.querySelector('.bar'), acts = bar.querySelector('.actions'), pop = $('moreDrop').querySelector('.tdrop-pop'), first = $('helpBtn');
+  const spare = [$('revertBtn'), $('gangBtn'), $('openBtn')], marks = spare.map(b => { const m = document.createComment('bar-spot'); b.before(m); return m; });
+  const setFold = k => spare.forEach((b, i) => { if (i < k){ if (b.parentNode !== pop) pop.insertBefore(b, first); } else if (b.parentNode !== acts) marks[i].after(b); });
+  let busy = false, raf = 0;
+  const fitBar = () => { if (busy) return; busy = true; let best = 0, low = Infinity;
+    for (let k = 0; k <= spare.length; k++){ setFold(k); const h = bar.offsetHeight; if (h < low - 1){ low = h; best = k; } }
+    setFold(best); busy = false; };
+  const ask = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBar); };
+  try { new ResizeObserver(ask).observe(bar); } catch(e){}
+  new MutationObserver(ask).observe($('sendBoardBtn'), {attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true});
+  new MutationObserver(ask).observe($('fileInfo'), {childList: true, characterData: true, subtree: true});
+  window.addEventListener('resize', ask); fitBar(); }
 /* ---------- welcome: the first screen when no design is open ---------- */
 const W_JOBS = [
   {k: 'one', t: 'Get one design ready', d: 'Set the size, pick a look, save a print-ready PNG.', pic: () => demoArt({glow: 'dots', name: 'AWESOME'})},
