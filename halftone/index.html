@@ -226,7 +226,9 @@ body:has(#welcome:not([hidden])) #fileInfo,body:has(#welcome:not([hidden])) #sav
 .sec-toggle::before{content:"";flex:none;width:6px;height:6px;margin:0 2px 3px 1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
 .sec-toggle:hover{color:var(--ink)}
 .group.folded{gap:0}
-.group.folded > :not(h2):not(.g-head),.group.folded .g-actions{display:none}
+.group.folded:not(.route) > :not(h2):not(.g-head),.group.folded .g-actions{display:none}
+.route.folded > .choices,.route.folded > .style-desc,.route.folded > .dtg-hint{display:none}
+.group.route.folded{gap:12px}
 .group.folded .sec-toggle::before{transform:rotate(-45deg);margin-bottom:0}
 .g-actions{display:flex;gap:16px}
 .levels{display:grid;gap:4px}
@@ -1222,6 +1224,39 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .tool-find:focus-within{border-color:var(--accent)}
 .tool-find svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round}
 .tool-find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;outline:0;padding:0}
+.rows-mini{display:grid;gap:4px;margin:2px 0 12px;font-size:13px}
+.rows-mini div{display:flex;justify-content:space-between;gap:12px}
+.rows-mini div span:first-child{color:var(--muted)}
+.rows-mini div b{font-weight:700;text-align:right}
+#trail{display:none}
+.panel .route{gap:10px;padding-block:14px 16px}
+.panel .route .choices{grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:4px}
+.panel .route .choice,.panel .route .choice.wide{grid-column:auto;align-content:center;justify-items:center;min-height:44px;padding:6px 4px;text-align:center}
+.panel .route .choice-t{font-size:13px;line-height:1.15}
+.panel .route .choice-d{display:none}
+.panel .route .choice[aria-pressed="true"]::after{display:none}
+.panel .route .choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.vers .sec-toggle{width:auto}
+.vers-mini{display:none;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--muted)}
+.vers-mini .tdrop-sw{flex:none}
+.vers.shut > .layer-row,.vers.shut > #verSplit,.vers.shut > #verNew{display:none}
+.vers.shut > .vers-mini{display:flex}
+.vers.shut .sec-toggle::before{transform:rotate(-45deg);margin-bottom:0}
+.vers.shut .ver .chip{height:32px}
+.vers.shut .ver .ver-pic,.vers.shut .ver.solo .ver-pic{width:26px;height:26px}
+.tdrop-pop.menu .tb-job{display:flex;gap:8px;padding:6px 12px 12px}
+.tdrop-pop.menu .tb-job input{flex:1;min-width:0;height:38px;padding:0 10px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--panel);color:var(--ink);font:inherit;font-size:14px}
+.tdrop-pop.menu .tb-job .btn{width:auto;flex:none;height:38px;padding:0 14px;border:1.5px solid var(--line-strong);border-radius:var(--r)}
+#toBatchPop{min-width:340px}
+.batch-how{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:10px 20px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.batch-how b{padding:3px 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);color:var(--ink);font-weight:700}
+.batch-how i{font-style:normal}
+.batch-how .link{margin-left:auto}
+.batch-how.shut > :not(.link){display:none}
+.batch-how.shut{padding-block:4px;border-bottom:0}
+#openBtn{display:none}
+.tab-add{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 12px;border-style:solid;color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.tab-add i{font-style:normal;font-size:18px;font-weight:400;line-height:1}
 .find-note{margin:10px 20px 0;font-size:13px;color:var(--muted)}
 .panel.finding > *:not(.panel-bar):not(.find-note):not(.find-on){display:none}
 .find-hit{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r)}
@@ -1282,7 +1317,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" type="button" data-strip="skin" data-tip="Click a part of the open design, such as a face: the same 60 mm patch is saved with Calm skin tones at Off, A little and More.">Test strip: skin tones</button>
       <button class="btn" type="button" data-strip="spread" data-tip="Halftone on a dark shirt only. Click a soft part of the open design, such as a glow: the same 60 mm patch is saved with Dark shirt allowance at Off and every step from 0.02 to 0.14 mm, in two rows. Print it on a dark shirt and pick the patch that looks most like the design does on screen with the allowance Off.">Test strip: dark shirt dots</button>
       </div></div>
-      <button class="btn" type="button" id="openBtn">Open art</button>
+      <button class="btn" type="button" id="openBtn" hidden>Open art</button>
       <input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg" hidden>
       <button class="btn" id="sendBoardBtn" type="button" hidden disabled data-tip="Sends the finished print file to this design’s job on the Workboard, ready to download at the RIP station. For one-off designs that don’t need a folder of their own.">Send to the Workboard</button>
       <button class="btn primary" id="saveBtn" type="button" disabled>Save PNG</button>
@@ -1452,22 +1487,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         <p class="f-note"><span id="sizeNote">Saved at 300 dpi.</span><span class="more-x" hidden> Type either box and the other follows. A garment print fits inside 400 × 500 mm either way round; bigger sizes are fine for editing and sheets, and Print size then offers a Fit button. The art is resized to this first, then everything else is worked out at this size, so the dots are true to the print.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <p class="f-note" id="lifeNote"></p>
       </div>
-      <section class="group speed-top" id="speedGroup" aria-label="Speed buttons">
-        <div class="speed-head"><span class="kicker"><button class="sec-toggle" type="button" id="speedFold" aria-expanded="true" data-tip="One-click set-ups for everyday jobs. Click to fold them away or bring them back.">Speed buttons</button></span><button class="chip" type="button" data-speedtab="ours" aria-pressed="false">Ours</button><button class="chip" type="button" data-speedtab="built" aria-pressed="false">Built in</button></div>
-        <div class="speed-grid" id="speedGrid"></div>
-        <form class="preset-form" id="speedForm" hidden>
-          <select class="preset-sel" id="speedFrom" aria-label="What the button does"></select>
-          <input type="text" id="speedName" maxlength="32" placeholder="Button name, e.g. Logo on black" aria-label="Button name" autocomplete="off">
-          <label class="check-row"><input type="checkbox" id="speedTrim"> Also trim to the art</label>
-          <div class="preset-actions"><button class="btn small primary" type="submit">Save button</button><button class="btn small" type="button" id="speedCancel">Cancel</button></div>
-        </form>
-        <p class="f-note" id="speedNote"></p>
-      </section>
-      <div class="vers" id="vers"><span class="vers-k" data-tip="The design you are working on, and the shirt behind it. Like layers in Photoshop.">This design</span><span class="vers-list" id="verList"></span><button class="link" type="button" id="verSplit" hidden data-tip="Shows another version on the left and the one you are working on on the right. Each side’s menu can pick a different version.">Side by side</button><button class="link" type="button" id="verNew" data-tip="Keeps the design as it is now, and starts a copy to try another way: for example Clean cut as A and Halftone as B. Then flick between them.">Try another way</button>
-        <div class="layer-row" id="shirtLayer"><button class="eye" type="button" id="shirtEye" aria-pressed="true" aria-label="Show the shirt colour behind the print" data-tip="The eye shows or hides the shirt colour behind the print. Hidden, you see the print on transparent checks, as the film is."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.500 7-4.500S15 8 15 8s-2.500 4.500-7 4.500S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button><button class="layer-main" type="button" id="shirtLayerBtn" aria-expanded="false" aria-controls="shirtLayerList" data-tip="The shirt colour the print is shown on. Click to change it."><i class="tdrop-sw" id="shirtLayerSw" aria-hidden="true"></i><span class="layer-t"><b>Shirt</b><span id="shirtLayerName"></span></span><span class="layer-go" id="shirtLayerGo">Change</span></button>
-          <div class="layer-sw" id="shirtLayerList" hidden></div></div></div>
-
-      <section class="group step route" id="routeGroup">
+      <section class="group route" id="routeGroup">
         <h2>Print style</h2>
         <div class="choices" id="finishChips" role="group" aria-label="Print style">
           <button class="choice" type="button" data-finish="cut"><span class="choice-t">Clean cut</span><span class="choice-d">Solid ink, no dots.</span></button>
@@ -1527,7 +1547,22 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
       </section>
 
-      <section class="group step" id="checkGroup">
+      <section class="group speed-top" id="speedGroup" aria-label="Speed buttons">
+        <div class="speed-head"><span class="kicker"><button class="sec-toggle" type="button" id="speedFold" aria-expanded="true" data-tip="One-click set-ups for everyday jobs. Click to fold them away or bring them back.">Speed buttons</button></span><button class="chip" type="button" data-speedtab="ours" aria-pressed="false">Ours</button><button class="chip" type="button" data-speedtab="built" aria-pressed="false">Built in</button></div>
+        <div class="speed-grid" id="speedGrid"></div>
+        <form class="preset-form" id="speedForm" hidden>
+          <select class="preset-sel" id="speedFrom" aria-label="What the button does"></select>
+          <input type="text" id="speedName" maxlength="32" placeholder="Button name, e.g. Logo on black" aria-label="Button name" autocomplete="off">
+          <label class="check-row"><input type="checkbox" id="speedTrim"> Also trim to the art</label>
+          <div class="preset-actions"><button class="btn small primary" type="submit">Save button</button><button class="btn small" type="button" id="speedCancel">Cancel</button></div>
+        </form>
+        <p class="f-note" id="speedNote"></p>
+      </section>
+      <div class="vers" id="vers"><span class="vers-k"><button class="sec-toggle" type="button" id="versFold" aria-expanded="true" data-tip="The design you are working on, and the shirt behind it. Like layers in Photoshop. Click to fold it to one line or bring it back.">This design</button></span><span class="vers-list" id="verList"></span><button class="link" type="button" id="verSplit" hidden data-tip="Shows another version on the left and the one you are working on on the right. Each side’s menu can pick a different version.">Side by side</button><button class="link" type="button" id="verNew" data-tip="Keeps the design as it is now, and starts a copy to try another way: for example Clean cut as A and Halftone as B. Then flick between them.">Try another way</button>
+        <div class="layer-row" id="shirtLayer"><button class="eye" type="button" id="shirtEye" aria-pressed="true" aria-label="Show the shirt colour behind the print" data-tip="The eye shows or hides the shirt colour behind the print. Hidden, you see the print on transparent checks, as the film is."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.5-4.500 7-4.500S15 8 15 8s-2.500 4.500-7 4.500S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg></button><button class="layer-main" type="button" id="shirtLayerBtn" aria-expanded="false" aria-controls="shirtLayerList" data-tip="The shirt colour the print is shown on. Click to change it."><i class="tdrop-sw" id="shirtLayerSw" aria-hidden="true"></i><span class="layer-t"><b>Shirt</b><span id="shirtLayerName"></span></span><span class="layer-go" id="shirtLayerGo">Change</span></button>
+          <div class="layer-sw" id="shirtLayerList" hidden></div></div><span class="vers-mini" id="versMini" aria-hidden="true"><i class="tdrop-sw" id="versMiniSw"></i><span id="versMiniName"></span></span></div>
+
+      <section class="group" id="checkGroup">
         <h2>Check &amp; save</h2>
         <div class="field name-field save-as" id="saveAs">
           <div class="sa-k">Saves as</div>
@@ -1629,6 +1664,21 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <button class="chip" type="button" data-shape="square">Square</button>
             <button class="chip" type="button" data-shape="line">Line</button>
           </div>
+        </div>
+      </section>
+
+      <section class="group tune" id="resGroup">
+        <h2>Resolution</h2>
+        <p class="f-note"><span>The print is always made at 300 dpi, at the print size. A small file is enlarged to fit first.</span><span class="more-x" hidden> Everything else (the dots, edges, outline and touch-ups) is then worked out on those print pixels. A bigger print size gives more pixels to work on. Enlarging can’t add detail the file never had: it decides how the gaps between the file’s pixels are filled.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <div class="rows-mini" id="resRows"></div>
+        <div class="field">
+          <div class="f-head"><span id="resUpLbl">Enlarge the art</span><output id="resUpOut">Standard</output></div>
+          <div class="chips" id="resUpChips" role="group" aria-labelledby="resUpLbl">
+            <button class="chip" type="button" data-up="" aria-pressed="true" data-tip="The usual smooth resize. Soft on a file enlarged a long way. In Photoshop: Image Size, Resample: Bilinear.">Standard</button>
+            <button class="chip" type="button" data-up="sharp" aria-pressed="false" data-tip="Redraws the art with a finer resample: edges and small detail come out crisper, with less blur. Takes a moment on a big print. In Photoshop: Image Size, Resample: Bicubic Sharper.">Sharper</button>
+            <button class="chip" type="button" data-up="pix" aria-pressed="false" data-tip="No smoothing at all: every file pixel becomes a hard square. For pixel art that should stay blocky. In Photoshop: Image Size, Resample: Nearest Neighbor.">Hard pixels</button>
+          </div>
+          <p class="f-note" id="resUpNote"></p>
         </div>
       </section>
 
@@ -2119,13 +2169,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <li>Use Levels first, as in Photoshop: push the black point right so more dark detail counts as shadow, then Remove shadows or a part takes it out.</li>
             <li>Zoom with the slider, by pinching a trackpad, with Ctrl/Cmd + scroll, or with the + − 0 keys. Life size shows the real print size once it’s set up with a bank card.</li>
             <li>JPG on a white background: tick Remove the background (in Background, under Fine-tune). To change a colour, e.g. black text to white for a dark tee, add a part, pick the colour and choose Recolour.</li>
-            <li>Open several designs at once: each opens in its own tab (+ or Open art, or drop several files) with its own settings, touch-ups and history. A dot on a tab means it isn’t saved yet.</li>
+            <li>Open several designs at once: each opens in its own tab (Open art beside the tabs, or drop several files) with its own settings, touch-ups and history. A dot on a tab means it isn’t saved yet.</li>
             <li>Touch up brushes: Eraser clears stray pixels, Paint fills gaps in a colour Alt-clicked from the art, Restore brings the original back. [ and ] change the size, hold Space to move.</li>
             <li>For a crisp outline on a dark tee, tick Hard edge and add a little Trim the edge in the Edge step. Any colour trims a background-removal fringe; Only near the knock-out colour keeps dark parts like tyres.</li>
             <li>For a quick black-shirt clean-up with no halftone, choose Clean cut, then Remove shadows. Range sets how dark counts as shadow. Keep Fuzziness low, and the threshold makes every pixel solid or clear.</li>
             <li>To halftone most of a design but keep one part free of dots (a grey skull in red smoke), add a part in Parts, choose Greys or pick its colours (or paint over it), then No dots.</li>
             <li>Save your usual set-ups as Presets, and export them to share with the other computers.</li>
-            <li>Three steps: 1 Print size, 2 Print style (Halftone or Clean cut, then a Quick start), 3 Check &amp; save. “Done · next” ticks a step and opens the next one; the last one saves the PNG.</li>
+            <li>From the top: Print size, Print style, then a Quick start and the Quick adjust sliders. Check &amp; save is further down: its line says how many things there are to check, and Save PNG at the top saves from anywhere. Print style and This design fold to one line when you want the room.</li>
             <li>Every other tool is under Fine-tune, only if a design needs it. The number beside it says how many sections this design has changed.</li>
             <li>Click a title to open a section, or Expand all. The grey text beside a folded title says how it’s set. Hover over anything for a short tip; More opens the longer note.</li>
             <li>History keeps the last 40 changes. Click a step to go back, or press Cmd/Ctrl+Z. Revert (top of Tools) goes back to the design as it was opened; Reset to defaults puts the tool’s own settings back.</li>
@@ -2222,6 +2272,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label><label class="batch-label" data-tip="How the finished files are saved: one zip with every file together, one zip with a folder for each set, or no zip, where each PNG lands in your Downloads folder on its own.">Zip <select id="batchZipMode"><option value="flat">One folder</option><option value="dirs">Folder per set</option><option value="none">No zip</option></select></label>
     </div>
   </div>
+  <div class="batch-how" id="batchHow"><b>Job</b><span>one order or customer</span><i aria-hidden="true">›</i><b>Set</b><span>files that share one set-up</span><i aria-hidden="true">›</i><b>File</b><span>one print</span><span class="bh-do">Add the files, set up each set, tick what’s ready, then Process.</span><button class="link" type="button" id="batchHowBtn" aria-expanded="true">Hide</button></div>
   <div class="batch-body" id="batchBody"></div>
   <input type="file" id="batchIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/zip,.png,.jpg,.jpeg,.webp,.gif,.svg,.zip" hidden>
   <div class="batch-bar2" id="batchBar" role="status" hidden><span id="batchBarTxt"></span><button type="button" id="batchBarUndo">Undo</button></div>
@@ -3963,16 +4014,32 @@ function drawScaled(ctx, img, sx, sy, sw, sh, W, H){ // the part of img at (sx, 
   ctx.clearRect(0, 0, W, H);
   ctx.drawImage(src, rx, ry, cw, ch, 0, 0, W, H);
 }
+// Lanczos-3 resample of the part of img at (sx, sy, sw, sh) to W × H, for enlarging: crisper than the browser's own resize.
+// Works on colour multiplied by its transparency, so a see-through edge doesn't pick up a dark or light fringe.
+function drawLanczos(ctx, img, sx, sy, sw, sh, W, H){
+  const t = document.createElement('canvas'); t.width = sw; t.height = sh; const tx = t.getContext('2d', {willReadFrequently: true}); tx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const src = tx.getImageData(0, 0, sw, sh).data, A = 3, L = x => { if (x === 0) return 1; if (x <= -A || x >= A) return 0; const px = Math.PI*x; return A*Math.sin(px)*Math.sin(px/A)/(px*px); };
+  const taps = (n, N) => { const k = n/N, idx = new Int32Array(N*6), wt = new Float32Array(N*6); for (let i = 0; i < N; i++){ const c = (i + 0.5)*k - 0.5, f = Math.floor(c); let sum = 0; for (let j = 0; j < 6; j++){ const q = f - 2 + j, w = L(c - q); idx[i*6 + j] = q < 0 ? 0 : q >= n ? n - 1 : q; wt[i*6 + j] = w; sum += w; } for (let j = 0; j < 6; j++) wt[i*6 + j] /= sum; } return {idx, wt}; };
+  const X = taps(sw, W), Y = taps(sh, H), mid = new Float32Array(W*sh*4);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < W; x++){ let r = 0, g = 0, b = 0, a = 0; for (let j = 0; j < 6; j++){ const w = X.wt[x*6 + j], k = (y*sw + X.idx[x*6 + j])*4, al = src[k+3]*w; r += src[k]*al; g += src[k+1]*al; b += src[k+2]*al; a += al; } const o = (y*W + x)*4; mid[o] = r; mid[o+1] = g; mid[o+2] = b; mid[o+3] = a; }
+  const im = ctx.createImageData(W, H), out = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let r = 0, g = 0, b = 0, a = 0; for (let j = 0; j < 6; j++){ const w = Y.wt[y*6 + j], k = (Y.idx[y*6 + j]*W + x)*4; r += mid[k]*w; g += mid[k+1]*w; b += mid[k+2]*w; a += mid[k+3]*w; } const o = (y*W + x)*4;
+    if (a <= 0.5){ out[o+3] = 0; continue; } const al = a > 255 ? 255 : a; out[o] = Math.max(0, Math.min(255, r/a + 0.5)); out[o+1] = Math.max(0, Math.min(255, g/a + 0.5)); out[o+2] = Math.max(0, Math.min(255, b/a + 0.5)); out[o+3] = al + 0.5; }
+  ctx.clearRect(0, 0, W, H); ctx.putImageData(im, 0, 0);
+}
+const upNow = (W) => art && art.up && W > art.crop.w*1.15 && !(art.smooth && art.q && art.q.kind === 'blocky') ? art.up : ''; // only when the file really is being enlarged
 let baseCanvas = null, baseKey = ''; // the resized art, kept so a brush stroke only redraws the touch-ups
 function drawArt(ctx, W, H){ // the cropped art at W × H, with the touch-ups
-  const c = art.crop, s = art.q ? art.q.scale : 1, key = [art.id, c.x, c.y, c.w, c.h, W, H, !!art.smooth].join();
+  const c = art.crop, s = art.q ? art.q.scale : 1, key = [art.id, c.x, c.y, c.w, c.h, W, H, !!art.smooth, upNow(W)].join();
   if (baseCanvas && baseKey === key) ctx.drawImage(baseCanvas, 0, 0);
   else {
     if (art.smooth && s > 1 && art.q.kind === 'blocky'){ // back to one pixel per block, then enlarged smoothly
       const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(c.w/s)); t.height = Math.max(1, Math.round(c.h/s));
       const x = t.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(art.el, c.x, c.y, c.w, c.h, 0, 0, t.width, t.height);
       drawScaled(ctx, t, 0, 0, t.width, t.height, W, H);
-    } else drawScaled(ctx, art.el, c.x, c.y, c.w, c.h, W, H);
+    } else if (upNow(W) === 'sharp' && W*H <= 16e6) drawLanczos(ctx, art.el, c.x, c.y, c.w, c.h, W, H);
+    else if (upNow(W) === 'pix'){ ctx.clearRect(0, 0, W, H); ctx.imageSmoothingEnabled = false; ctx.drawImage(art.el, c.x, c.y, c.w, c.h, 0, 0, W, H); ctx.imageSmoothingEnabled = true; }
+    else drawScaled(ctx, art.el, c.x, c.y, c.w, c.h, W, H);
     if (W*H <= 16e6){ baseCanvas = baseCanvas || document.createElement('canvas'); baseCanvas.width = W; baseCanvas.height = H; baseCanvas.getContext('2d').drawImage(ctx.canvas, 0, 0); baseKey = key; }
     else { baseCanvas = null; baseKey = ''; }
   }
@@ -5351,11 +5418,11 @@ function syncLayers(){
   const on = shirtShown(), e = $('shirtEye'); if (!e) return;
   if (e.getAttribute('aria-pressed') !== String(on)){ e.setAttribute('aria-pressed', String(on)); e.setAttribute('aria-label', on ? 'Hide the shirt colour behind the print' : 'Show the shirt colour behind the print'); }
   $('viewTray').classList.toggle('col-on', st.view === 'white' || (st.view === 'split' && [st.paneA, st.paneB].some(k => k === 'white' || k === 'origwhite'))); // the colours show while a view uses them
-  if (st.shirtOff){ if ($('shirtLayerName').textContent !== 'No shirt') $('shirtLayerName').textContent = 'No shirt'; $('shirtLayerSw').style.background = 'repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'; for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', 'false'); if ($('shirtLayerList').hidden) $('shirtLayerGo').textContent = 'Choose'; return; }
+  if (st.shirtOff){ if ($('shirtLayerName').textContent !== 'No shirt') $('shirtLayerName').textContent = 'No shirt'; $('shirtLayerSw').style.background = $('versMiniSw').style.background = 'repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'; $('versMiniName').textContent = 'No shirt'; for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', 'false'); if ($('shirtLayerList').hidden) $('shirtLayerGo').textContent = 'Choose'; return; }
   if ($('shirtLayerList').hidden && $('shirtLayerGo').textContent === 'Choose') $('shirtLayerGo').textContent = 'Change';
   const name = (SHIRTS_ALL.find(([, hex]) => hex.toLowerCase() === st.shirt.toLowerCase()) || ['Custom'])[0] + (on ? '' : ' · hidden');
   if ($('shirtLayerName').textContent !== name) $('shirtLayerName').textContent = name;
-  $('shirtLayerSw').style.background = st.shirt;
+  $('shirtLayerSw').style.background = st.shirt; $('versMiniSw').style.background = st.shirt; $('versMiniName').textContent = name;
   for (const b of $('shirtLayerList').querySelectorAll('[data-shirt2]')) b.setAttribute('aria-pressed', String(b.dataset.shirt2.toLowerCase() === st.shirt.toLowerCase()));
 }
 $('shirtLayerList').appendChild($('shirtTray')); // the one set of shirt colour controls lives here
@@ -6933,7 +7000,18 @@ function syncQuality(){
   note.hidden = false;
   $('smoothRow').hidden = !(art.q && art.q.kind === 'blocky');
   $('smoothBtn').checked = !!art.smooth;
+  syncRes();
 }
+function syncRes(){
+  if (!art || !$('resRows')) return;
+  const W = outW(), H = outH(), k = W/art.crop.w, real = Math.round(art.crop.w/(st.widthCm/2.54)), n = v => v.toLocaleString('en-AU'), up = art.up || '';
+  const ls = art.strokesN && art.eraseL ? Math.round(art.eraseL.width*art.crop.w/art.fullW) : Math.min(W, Math.round(4000*art.crop.w/Math.max(art.fullW, art.fullH)));
+  $('resRows').innerHTML = `<div><span>This file</span><b>${n(art.crop.w)} × ${n(art.crop.h)} px · ${n(real)} dpi at this size</b></div><div><span>The print</span><b>${n(W)} × ${n(H)} px · 300 dpi</b></div><div><span>${k > 1.15 ? 'Enlarged' : k < 0.87 ? 'Reduced' : 'Size change'}</span><b>${k > 1.15 || k < 0.87 ? (k >= 10 ? Math.round(k) : k.toFixed(1)) + '×' : 'None to speak of'}</b></div><div><span>Touch-up brushes work at</span><b>${n(Math.max(art.crop.w, ls))} px across</b></div>`;
+  for (const b of $('resUpChips').children){ b.setAttribute('aria-pressed', String((b.dataset.up || '') === up)); b.disabled = k <= 1.15; }
+  $('resUpOut').textContent = k <= 1.15 ? 'Not needed' : up === 'sharp' ? 'Sharper' : up === 'pix' ? 'Hard pixels' : 'Standard';
+  $('resUpNote').textContent = k <= 1.15 ? 'This file has enough pixels for this size, so nothing is enlarged.' : W*H > 16e6 && up === 'sharp' ? 'This print is too big for Sharper, so Standard is used. Sharper works up to about 340 × 340 mm.' : up === 'sharp' ? 'Crisper edges and detail. Check fine lines at 1:1: very strong edges can show a faint light or dark line beside them.' : up === 'pix' ? 'Every file pixel is a hard square, with no blending between them.' : 'The usual smooth resize. Try Sharper if edges or small detail look soft.';
+}
+$('resUpChips').addEventListener('click', e => { const b = e.target.closest('[data-up]'); if (!b || !art || b.disabled) return; art.up = b.dataset.up || ''; syncRes(); syncSums(); syncResets(); buildSrcSoon(); updateChecks(); }); // like Smooth the enlarged pixels: its own on and off, not a History step
 $('sizeNotes').addEventListener('click', e => { if (!e.target.closest('.q-more')) return; notesOpen = !notesOpen; syncQuality(); });
 $('fileInfo').addEventListener('click', e => {
   if (!e.target.closest('#qualityPill, #fileSize')) return;
@@ -7160,7 +7238,7 @@ function renderTabs(){
     return `<div class="tab${d === cur ? ' on' : ''}"><button class="tab-name" type="button" role="tab" aria-selected="${d === cur}" data-doc="${d.id}" title="${esc(name)}${dirty ? ' · not saved' : d.saved ? ' · saved' : ''}">` +
       `${artThumb(a) ? `<img class="tab-pic" src="${artThumb(a)}" alt="">` : ''}${dirty ? '<span class="tab-dot" aria-hidden="true"></span>' : d.saved && a && !a.isSample ? '<span class="tab-ok" aria-hidden="true">✓</span>' : ''}<span class="tab-t">${esc(name)}</span></button>` +
       (docs.length > 1 || (a && !a.isSample) ? `<button class="tab-x" type="button" data-close="${d.id}" aria-label="Close ${esc(name)}" data-tip="Close this design">×</button>` : '') + '</div>';
-  }).join('') + '<button class="tab-add" type="button" id="tabAdd" aria-label="Open art in a new tab" data-tip="Open art in a new tab. Dropping or pasting art opens a new tab too.">+</button>';
+  }).join('') + '<button class="tab-add" type="button" id="tabAdd" data-tip="Open art in a new tab: a PNG, JPG, WebP or SVG. Choose several files to open each in its own tab. Dropping or pasting art opens a new tab too."><i aria-hidden="true">+</i>Open art</button>';
   syncTabsAll();
   const on = $('tabsList').querySelector('.tab.on'), L = $('tabsList'); // the design on screen is always in view in the strip
   if (on && L.scrollWidth > L.clientWidth){ const a = on.offsetLeft - L.offsetLeft, b = a + on.offsetWidth; if (a < L.scrollLeft) L.scrollLeft = a - 8; else if (b > L.scrollLeft + L.clientWidth) L.scrollLeft = b - L.clientWidth + 8; }
@@ -7345,7 +7423,7 @@ const idbGet = (db, store, key) => new Promise(res => { try { const r = db.trans
 const idbDone = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error); });
 function docRecord(d){
   const live = d === cur, a = live ? art : d.art;
-  return {name: a.name, saveName: a.saveName || '', dpi: a.dpi, jpegQ: a.jpegQ, isVector: a.isVector, fullW: a.fullW, fullH: a.fullH, smooth: !!a.smooth, sizeFrom: a.sizeFrom, rot: a.rot || 0, srcW: a.srcW || 0, srcH: a.srcH || 0, pad: a.pad || null, padN: a.padN || 0,
+  return {name: a.name, saveName: a.saveName || '', dpi: a.dpi, jpegQ: a.jpegQ, isVector: a.isVector, fullW: a.fullW, fullH: a.fullH, smooth: !!a.smooth, up: a.up || '', sizeFrom: a.sizeFrom, rot: a.rot || 0, srcW: a.srcW || 0, srcH: a.srcH || 0, pad: a.pad || null, padN: a.padN || 0,
     vers: a.vers && a.vers.length > 1 ? a.vers.map((v, i) => ({snap: live && i === a.verOn ? snapshot() : v.snap, thumb: v.thumb || ''})) : null, verOn: a.verOn || 0,
     strokes: a.strokes, strokesN: a.strokesN, snap: live ? snapshot() : d.snap, activeRule: live ? activeRule : d.activeRule,
     steps: live ? steps : d.steps, stepPos: live ? stepPos : d.stepPos, unsaved: live ? unsaved : d.unsaved,
@@ -7388,7 +7466,7 @@ async function restoreDocs(){ // answers how many designs came back
       try { await im.decode(); } catch(e){ continue; }
       let el = im; if (rec.pad){ const fx = edgeFix(im, im.naturalWidth, im.naturalHeight); if (!fx || fx.pad.join() !== rec.pad.join()) continue; el = fx.el; } // the cut curves were put back when it was opened: the same again
       const a = makeArt(el, rec.fullW, rec.fullH, rec.name, false, rec.dpi, {vector: rec.isVector, jpegQ: rec.jpegQ}); if (rec.pad){ a.pad = rec.pad; a.padN = rec.padN || 0; }
-      Object.assign(a, {file, quiet: true, sizeFrom: rec.sizeFrom || 'user', smooth: !!rec.smooth, strokes: rec.strokes || [], strokesN: rec.strokesN || 0, saveName: String(rec.saveName || '').slice(0, 120)});
+      Object.assign(a, {file, quiet: true, sizeFrom: rec.sizeFrom || 'user', smooth: !!rec.smooth, up: rec.up === 'sharp' || rec.up === 'pix' ? rec.up : '', strokes: rec.strokes || [], strokesN: rec.strokesN || 0, saveName: String(rec.saveName || '').slice(0, 120)});
       if (Array.isArray(rec.vers) && rec.vers.length > 1 && rec.vers.every(v => v && v.snap && v.snap.s)){ a.vers = rec.vers.slice(0, 6).map(v => ({snap: v.snap, thumb: /^data:image\//.test(v.thumb || '') ? v.thumb : ''})); a.verOn = Math.max(0, Math.min(+rec.verOn || 0, a.vers.length - 1)); }
       if (rec.rot && rec.srcW && rec.srcH){ // straightened before the refresh: turn the file again
         const bg = rotBg(el, rec.srcW, rec.srcH), b = rotBake(el, rec.srcW, rec.srcH, rec.rot, bg);
@@ -7585,7 +7663,7 @@ $('fileIn').addEventListener('change', e => { const list = [...e.target.files]; 
   small.addEventListener('change', syncTall); window.addEventListener('resize', syncTall); syncTall(); }
 /* ---------- v214: the top bar folds its less-used buttons into More when that saves a row ---------- */
 { const bar = document.querySelector('.bar'), acts = bar.querySelector('.actions'), pop = $('moreDrop').querySelector('.tdrop-pop'), first = $('helpBtn');
-  const spare = [$('revertBtn'), $('gangBtn'), $('openBtn')], marks = spare.map(b => { const m = document.createComment('bar-spot'); b.before(m); return m; });
+  const spare = [$('revertBtn'), $('gangBtn')], marks = spare.map(b => { const m = document.createComment('bar-spot'); b.before(m); return m; });
   const setFold = k => spare.forEach((b, i) => { if (i < k){ if (b.parentNode !== pop) pop.insertBefore(b, first); } else if (b.parentNode !== acts) marks[i].after(b); });
   let busy = false, raf = 0;
   const fitBar = () => { if (busy) return; busy = true; let best = 0, low = Infinity;
@@ -7825,7 +7903,7 @@ function settingsText(){
          (knockLook(st.look) && shirtKnown() ? `; knock out ${(st.knock || st.shirt).toUpperCase()} ` + (st.finish === 'cut' ? `within ${st.ktol}%` : `${st.k0}-${st.k1}%`) : '') +
          (st.clean && st.finish !== 'cut' ? '; clean colour dots' : '') + (st.finish !== 'cut' && !hlvIdentity() ? `; halftone levels ${st.hb} ${st.hg.toFixed(2)} ${st.hw}, output ${st.hob}-${st.how}` : '') + (st.ink === 'one' ? `; one colour ${st.inkHex.toUpperCase()}` : '') + (isMulti() ? `; ${inkN()} solid colours` : '') + (st.blkOn ? `; DTF black ink as ${blkHex().toUpperCase()}` : '') +
          (st.hard && st.finish !== 'cut' ? `; hard edge ${st.hard}%` : '') + (st.smooth && st.finish === 'cut' ? `; outer edge smoothed (${['', 'light', 'medium', 'strong'][st.smooth | 0]})` : '') + (st.fade && st.finish !== 'cut' ? `; edge faded ${st.fade} mm ${st.fadeDir === 'spread' ? 'outward, dots spread' : st.fadeDir === 'out' ? 'outward' : 'inward'}` : '') + (st.tex ? `; textured edge ${st.texKind} ${st.tex} mm` : '') + (st.back ? `; outline ${st.back} px ${(st.backHex || st.shirt).toUpperCase()}` : '') + (art.strokesN ? `; ${art.strokesN} touch-up strokes` : '') + (st.thruOn ? `; see-through areas made solid on ${thruHex().toUpperCase()}, floor ${st.thruFloor}%` : '') + (st.bgOn ? `; background ${(st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : 'edge')).toUpperCase()} removed within ${st.bgTol}%` : '') + (st.sharp ? `; sharpened ${st.sharp}% radius ${st.sradius} px` : '') + (st.edge ? `; edge trimmed ${st.edge} px` + (st.emode === 'near' ? ` within ${st.etol}% of ${(st.knock || st.shirt).toUpperCase()}` : ', any colour') : '') +
-         `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the ${roomWord()}` : '') + (art.smooth ? '; enlarged pixels smoothed' : '');
+         `; ${toMm(st.widthCm)} x ${toMm(st.widthCm*art.h/art.w)} mm at 300 dpi` + (hasRoom() ? `, ${pxToMm(printPxW())} x ${pxToMm(printPxH())} mm with the ${roomWord()}` : '') + (art.smooth ? '; enlarged pixels smoothed' : '') + (art.up === 'sharp' ? '; enlarged with Sharper' : art.up === 'pix' ? '; enlarged as hard pixels' : '');
 }
 let saving = false;
 async function savePng(){ // answers true once the PNG is saved. Asks about the label first (not for DTG, which has none)
@@ -8629,6 +8707,7 @@ const SUMS = { // short, so a title stays on one line
   finishGroup: () => isFlat() ? (lastFlat ? (n => `${n} colour${n === 1 ? '' : 's'}`)(lastFlat.pal.filter(c => !c[4] && !c[8]).length) : 'Flat colours') : st.finish === 'cut' ? `Solid from ${st.cut}%` : `${st.lpi} lpi · ${st.angle}° · ${st.shape}`,
   bgGroup: () => { if (!st.bgOn) return st.thruOn ? 'See-through made solid' : 'Off'; const h = st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : ''); return (h ? `Removing ${h.toUpperCase()}` : 'On') + (st.thruOn ? ' · solid' : ''); },
   sharpGroup: () => st.sharp ? ({50: 'Light', 100: 'Medium', 160: 'Strong'}[st.sharp] || `${st.sharp}%`) : 'Off',
+  resGroup: () => { if (!art) return ''; const k = outW()/art.crop.w, real = Math.round(art.crop.w/(st.widthCm/2.54)); return `${real.toLocaleString('en-AU')} dpi file` + (k > 1.15 ? ` · ${art.up === 'sharp' ? 'sharper' : art.up === 'pix' ? 'hard pixels' : 'standard'}` : ''); },
   noiseGroup: () => st.noise ? ['', 'Light', 'Medium', 'Strong'][st.noise] : 'Off',
   levelsGroup: () => levelsOnlyIdentity() ? 'Unchanged' : `${lv.b} · ${lv.g.toFixed(2)} · ${lv.w}` + (lv.ob || lv.ow !== 255 ? ` · out ${lv.ob}–${lv.ow}` : ''),
   briGroup: () => lv.bri || lv.bc ? `${lv.bri > 0 ? '+' : ''}${lv.bri} / ${lv.bc > 0 ? '+' : ''}${lv.bc}` : 'Unchanged',
@@ -8645,11 +8724,12 @@ const SUMS = { // short, so a title stays on one line
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
 };
-const STEP_Q = {routeGroup: 'How should it print?', checkGroup: 'Check it, then save'};
+const STEP_Q = {}; // the numbered steps are gone (v219)
 const TRAIL_SUB = {sizeGroup: 'How wide in mm', routeGroup: 'Pick a look', checkGroup: 'Look it over'};
 const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" pathLength="1"/></svg>';
 let trailWas = '', trailDone = {}, trailLast = '';
 function syncTrail(){ // the steps across the top of the panel: where you are, what is done, and how each is set
+  return; // the numbered boxes are gone (v219)
   const el = $('trail'); if (!el || !folds.length) return;
   const vs = visibleSteps(), open = vs.filter(f => !f.g.classList.contains('folded')), cur = open[0];
   vs.forEach((f, i) => { const q = f.g.querySelector('.step-q'), t = `Step ${i + 1} of ${vs.length}`; if (q && q.dataset.n !== t) q.dataset.n = t; });
@@ -8661,9 +8741,12 @@ function syncTrail(){ // the steps across the top of the panel: where you are, w
   }).join('') + (open.length > 1 ? `<span class="trail-all">All ${open.length} steps are showing.<button class="link" type="button" data-step="${(vs.find(f => !f.g.classList.contains('done')) || vs[0]).g.id}">One step at a time</button></span>` : '');
   if (html !== trailWas){ trailWas = html; el.innerHTML = html; }
 }
-function showStep(id){ // one step shows at a time (not goStep: that name is History's)
-  for (const f of visibleSteps()) f.set(f.g.id === id);
-  syncFoldAll(); document.querySelector('.panel').scrollTo({top: 0, behavior: 'smooth'}); if (id === 'checkGroup') drawHisto();
+const styleShut = () => { try { return localStorage.getItem('tsw-dtf-style') === 'shut'; } catch(e){ return false; } };
+function showStep(id){ // opens a top section and brings it into view (not goStep: that name is History's)
+  const f = folds.find(f => f.g.id === id), pan = document.querySelector('.panel'); if (!f) return;
+  if (id === 'routeGroup'){ f.set(!styleShut()); pan.scrollTo({top: 0, behavior: 'smooth'}); }
+  else { f.set(true); f.g.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+  syncFoldAll(); if (id === 'checkGroup') drawHisto();
 }
 function syncSums(){
   if (!folds.length) return;
@@ -8680,6 +8763,7 @@ const SECTION_TIPS = {
   sizeGroup: 'How wide the print is. The art is resized to this at 300 dpi before anything else, so the dots are true to the print.',
   bgGroup: 'Clear a plain background (a JPG’s white, a screenshot’s colour) only where it joins the outside edge, so the same colour inside the design stays. Or give see-through art a backing colour, so it prints solid.',
   sharpGroup: 'Crisper edges and detail on the art at print size, before the dots. Light or Medium suits most soft files. In Photoshop: Unsharp Mask.',
+  resGroup: 'The file’s real pixels and dpi at this print size, and how a small file is enlarged to 300 dpi. In Photoshop: Image Size and Resample.',
   noiseGroup: 'Evens out speckle, blotches and patchy colour, and keeps the edges sharp. In Photoshop: Reduce Noise.',
   levelsGroup: 'The black point, midtones and white point of the art, with a histogram. Move the black point right so more of the art counts as shadow. In Photoshop: Levels.',
   briGroup: 'Lighter or darker, and more or less contrast, on the art’s colours before the dots. In Photoshop: Brightness/Contrast.',
@@ -8698,7 +8782,7 @@ const SECTION_TIPS = {
 };
 try { localStorage.removeItem('tsw-dtf-folded'); } catch(e){}
 // a Reset link in the title of each step that has settings (Levels and Crop have their own)
-for (const id of ['finishGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
+for (const id of ['finishGroup', 'resGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
   const g = $(id), h = g.querySelector(':scope > h2'), head = document.createElement('div');
   head.className = 'g-head'; g.insertBefore(head, h); head.appendChild(h);
   head.insertAdjacentHTML('beforeend', `<div class="g-actions"><button class="link step-reset" type="button" data-reset="${id}" hidden>Reset</button></div>`);
@@ -8717,8 +8801,8 @@ for (const g of document.querySelectorAll('.panel > .group')){
   h.textContent = ''; h.appendChild(b);
   const set = open => { g.classList.toggle('folded', !open); b.setAttribute('aria-expanded', String(open)); if (open && g.classList.contains('tune')) setTune(true); };
   set(false); folds.push({g, set});
-  b.addEventListener('click', () => { const open = g.classList.contains('folded'); set(open); syncFoldAll(); if (open) drawHisto(); });
-  if (g.classList.contains('step')){
+  b.addEventListener('click', () => { const open = g.classList.contains('folded'); set(open); syncFoldAll(); if (open) drawHisto(); if (g.id === 'routeGroup') try { localStorage.setItem('tsw-dtf-style', open ? 'open' : 'shut'); } catch(e){} });
+  if (g.id === 'checkGroup'){
     const foot = document.createElement('div'); foot.className = 'step-foot';
     foot.innerHTML = '<button class="btn primary step-next" type="button" data-tip="Tick this step and open the next one."></button>';
     g.appendChild(foot);
@@ -8731,6 +8815,13 @@ function setSpeedFold(open, keep){
 }
 $('speedFold').addEventListener('click', () => setSpeedFold($('speedGroup').classList.contains('shut'), true));
 try { if (localStorage.getItem('tsw-dtf-speed') === 'shut') setSpeedFold(false); } catch(e){}
+function setVersFold(open, keep){
+  $('vers').classList.toggle('shut', !open); $('versFold').setAttribute('aria-expanded', String(open));
+  if (keep) try { localStorage.setItem('tsw-dtf-vers', open ? 'open' : 'shut'); } catch(e){}
+}
+$('versFold').addEventListener('click', () => setVersFold($('vers').classList.contains('shut'), true));
+try { if (localStorage.getItem('tsw-dtf-vers') === 'shut') setVersFold(false); } catch(e){}
+for (const c of $('finishChips').children) if (!c.dataset.tip) c.dataset.tip = c.querySelector('.choice-d').textContent; // the row shows names only: the line under it and the hover say what each does
 function setTune(open){
   tuneOpen = !!open;
   document.querySelector('.panel').classList.toggle('tune-closed', !tuneOpen);
@@ -8744,7 +8835,7 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
   if (!resetsReady || !art) return;
   let n = 0;
   const c = art.crop; if (!(c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH)) n++;
-  for (const id of ['bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
+  for (const id of ['resGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
   if (!levelsOnlyIdentity()) n++;
   if (!$('toneGroup').hidden && (st.mid !== lookVal('mid') || st.con !== lookVal('con') || Object.keys(HLV0).some(k => st[k] !== HLV0[k]))) n++;
   const t = n ? `${n} changed` : ''; if ($('tuneSum').textContent !== t) $('tuneSum').textContent = t;
@@ -8752,21 +8843,16 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
 function openStart(){ // every design starts at Print style; Print size opens too when the file has no size of its own
   const f = folds.find(f => f.g.id === 'routeGroup'), z = folds.find(f => f.g.id === 'sizeGroup');
   if (z) z.set(!!art && art.sizeFrom === 'guess');
-  if (f){ f.set(true); syncFoldAll(); }
+  if (f){ f.set(!styleShut()); syncFoldAll(); }
 }
 openStart();
 syncSums();
-function visibleSteps(){ return folds.filter(f => f.g.classList.contains('step') && !f.g.hidden); } // a declaration, so syncLook can call it at start-up
+function visibleSteps(){ return []; } // a declaration, so syncLook can call it at start-up
 function anyFolded(){ return !tuneOpen || folds.some(f => !f.g.hidden && f.g.classList.contains('folded')); }
 function syncFoldAll(){ $('foldAll').textContent = anyFolded() ? 'Expand all' : 'Collapse all'; }
 function syncStepButtons(){ // each step's button names the next step; the last one saves
-  const vs = visibleSteps();
-  vs.forEach((f, i) => {
-    const b = f.g.querySelector('.step-next'), next = vs[i + 1];
-    if (!b) return;
-    if (b.classList.contains('saved')) return;
-    b.textContent = next ? 'Done · next →' : 'Save PNG'; b.dataset.tip = next ? `Ticks this step and opens the next one: ${next.g.dataset.name}.` : 'Saves the PNG, ready to print.';
-  });
+  const b = document.querySelector('#checkGroup .step-next');
+  if (b && !b.classList.contains('saved')){ b.textContent = 'Save PNG'; b.dataset.tip = 'Saves the PNG, ready to print.'; }
 }
 function stepDone(g){
   const vs = visibleSteps(), i = vs.findIndex(f => f.g === g), next = vs[i + 1];
@@ -8846,6 +8932,7 @@ const STEP_RESETS = {
   rangeGroup: {name: 'Parts', same: sameRules, reset: () => { rules = []; activeRule = 0; if (st.look === 'shadows') ensureShadowRule(); else syncRules(); }},
   edgeGroup: {name: 'Edge', vals: () => ({hard: EDGE_KEYS.hard, edge: EDGE_KEYS.edge, etol: EDGE_KEYS.etol, emode: EDGE_KEYS.emode})},
   fxGroup: {name: 'Edge effects', vals: () => ({fade: EDGE_KEYS.fade, fadeDir: EDGE_KEYS.fadeDir, tex: EDGE_KEYS.tex, texKind: EDGE_KEYS.texKind, texSeed: EDGE_KEYS.texSeed})},
+  resGroup: {name: 'Resolution', same: () => !art || !art.up, reset: () => { art.up = ''; syncRes(); buildSrcSoon(); }},
   noiseGroup: {name: 'Reduce noise', vals: () => ({noise: SHARP_KEYS.noise})},
   briGroup: {name: 'Brightness / Contrast', same: () => !lv.bri && !lv.bc && !lv.lum, reset: () => { Object.assign(lv, {bri: 0, bc: 0, lum: false}); syncLevels(); }},
   hueGroup: {name: 'Hue / Saturation', same: () => !caOn() && !lv.tintOn, reset: () => { Object.assign(lv, {sat: 0, hue: 0, warm: 0, tintOn: false, tint: LV0.tint, tintAmt: LV0.tintAmt}); syncLevels(); }},
@@ -8896,7 +8983,7 @@ const PS_NAMES = [ // [selector, Photoshop name for the hover info, extra words 
   ['label[for="cwarm"]', 'Photo Filter: Warming or Cooling', 'temperature photo filter'],
   ['#sharpGroup .sec-toggle', '', 'unsharp mask'], ['#noiseGroup .sec-toggle', '', 'smooth out noise denoise'], ['#speckGroup .sec-toggle', '', 'despeckle dust scratches speck clean-up'],
   ['#levelsGroup .sec-toggle', '', 'colour & brightness black point white point midtones histogram output levels'], ['#briGroup .sec-toggle', '', 'colour & brightness'], ['#hueGroup .sec-toggle', '', 'colour & brightness recolour'],
-  ['#fxGroup .sec-toggle', '', 'fade texture torn rough']];
+  ['#fxGroup .sec-toggle', '', 'fade texture torn rough'], ['#resGroup .sec-toggle', '', 'dpi upscale enlarge resample image size pixels bicubic nearest neighbor ppi']];
 const findWords = new Map();
 function psTips(first){ for (const [sel, ps, words] of PS_NAMES) for (const el of document.querySelectorAll(sel)){
   const row = el.matches('input') ? el.closest('label') || el : el;
@@ -9761,17 +9848,19 @@ $('batchIn').addEventListener('change', async e => {
 });
 $('batchBtn').addEventListener('click', batchShow);
 $('batchOptsBtn').addEventListener('click', () => { const open = $('batchOpts').hidden; $('batchOpts').hidden = !open; $('batchOptsBtn').setAttribute('aria-expanded', String(open)); }); // v197: Options starts folded
-/* v196: Add to Batch, from the editor. The menu lists the sets that can take a file, then New set. */
+/* v196, v219: Add to Batch, from the editor. New set, New job, or a job already in Batch; grouping into sets happens in Batch. */
 function toBatchMenu(){
   const pop = $('toBatchPop');
   if (!art || art.isSample || !art.file){ pop.innerHTML = '<p>Open a design first. Then this puts it into a Batch set, as it is on screen.</p>'; return; }
   if (cur && cur.batch){ pop.innerHTML = '<p>This design is already in a Batch set. Use the bar above the picture to save it back.</p>'; return; }
-  const sets = batchGroups.filter(g => !g.locked);
-  pop.innerHTML = (sets.length ? '<div class="menu-h">Add to a set</div>' + sets.map(g => `<button class="btn" type="button" data-g="${g.id}">${esc(g.name)}<small>${g.order ? esc(g.order) + ' · ' : ''}${g.items.length} file${g.items.length === 1 ? '' : 's'}</small></button>`).join('') : '') + '<button class="btn" type="button" data-g="new">New set</button>';
+  const jobs = [...new Set(batchGroups.map(g => g.order).filter(Boolean))].slice(-8).reverse();
+  pop.innerHTML = '<button class="btn" type="button" data-g="new" data-tip="Goes into Batch as a set of its own, under No job yet. Name its job or drag it onto one there.">New set<small>On its own. Group it in Batch.</small></button>'
+    + '<div class="menu-h">New job</div><span class="tb-job"><input type="text" id="toBatchJob" maxlength="40" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name" autocomplete="off"><button class="btn small" type="button" data-g="job" data-tip="Starts a job with this name in Batch and puts the design in it.">Add</button></span>'
+    + (jobs.length ? '<div class="menu-h">Add to a job</div>' + jobs.map(o => { const n = batchGroups.filter(g => g.order === o).length; return `<button class="btn" type="button" data-job="${esc(o)}">${esc(o)}<small>${n} set${n === 1 ? '' : 's'}</small></button>`; }).join('') : '');
 }
 $('toBatchBtn').addEventListener('click', toBatchMenu);
 let toBatchBusy = false;
-async function toBatch(gid){
+async function toBatch(gid, job){
   if (toBatchBusy || batchBusy || batchOwnBusy || saving || !art || !cur || cur.batch) return;
   const d = cur, a = art, file = a.file;
   if (a.isSample || !file){ toast('Open a design first.'); return; }
@@ -9780,7 +9869,7 @@ async function toBatch(gid){
   toBatchBusy = true;
   try {
     commitStep();
-    const made = !g; batchMark(made ? 'a new set' : `adding ${a.name} to “${g.name}”`); if (made) g = batchGroup();
+    const made = !g; batchMark(made ? 'a new set' : `adding ${a.name} to “${g.name}”`); if (made) g = batchGroup(undefined, undefined, job || '');
     const r = await batchAdd(g, [{file, name: file.name || a.name, label: $('labelFull').value, labelShort: $('labelShort').value, orders: a.orders || []}]);
     const it = r.count ? g.items[g.items.length - 1] : null;
     if (!it){ if (made){ batchGroups.splice(batchGroups.indexOf(g), 1); batchUndos.pop(); syncBatchTools(); batchKeepSoon(); } toast('That design couldn’t go into Batch. Save it as a PNG, then add the PNG in Batch.'); return; }
@@ -9792,7 +9881,16 @@ async function toBatch(gid){
     else { if (d.batch) d.batch = null; syncBatchNote(); toast(`${it.name} is in “${g.name}” as the plain file. Its edit stayed in the editor.`); }
   } finally { toBatchBusy = false; }
 }
-$('toBatchPop').addEventListener('click', e => { const b = e.target.closest ? e.target.closest('[data-g]') : null; if (b) toBatch(b.dataset.g); });
+$('toBatchPop').addEventListener('click', e => {
+  const b = e.target.closest ? e.target.closest('[data-g], [data-job]') : null; if (!b){ if (e.target.id === 'toBatchJob') e.stopPropagation(); return; }
+  if (b.dataset.job) return toBatch('new', b.dataset.job);
+  if (b.dataset.g === 'job'){ const v = $('toBatchJob').value.trim().slice(0, 40); if (!v){ e.stopPropagation(); toast('Type the job’s order number or customer name first.'); $('toBatchJob').focus(); return; } return toBatch('new', v); }
+  toBatch(b.dataset.g);
+});
+$('toBatchPop').addEventListener('keydown', e => { if (e.target.id === 'toBatchJob' && e.key === 'Enter'){ e.preventDefault(); const b = $('toBatchPop').querySelector('[data-g="job"]'); if (b) b.click(); } });
+function setBatchHow(open, keep){ $('batchHow').classList.toggle('shut', !open); $('batchHowBtn').textContent = open ? 'Hide' : 'How Batch is organised'; $('batchHowBtn').setAttribute('aria-expanded', String(open)); if (keep) try { localStorage.setItem('tsw-ge-batch-how', open ? 'open' : 'shut'); } catch(e){} }
+$('batchHowBtn').addEventListener('click', () => setBatchHow($('batchHow').classList.contains('shut'), true));
+try { if (localStorage.getItem('tsw-ge-batch-how') === 'shut') setBatchHow(false); } catch(e){}
 $('batchRun').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true));
 $('batchToGang').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, true));
 $('batchToBoard').addEventListener('click', () => batchSave(batchGroups.filter(g => g.on), true, 'board'));
