@@ -830,6 +830,9 @@ body:has(#toast:not([hidden])) .batch-bar2{bottom:calc(76px + env(safe-area-inse
 .tdrop-pop #shirtTray{display:flex;flex-wrap:wrap;gap:8px;width:318px;padding:0}
 .tdrop-pop #shirtTray .shirt-name{flex-basis:100%;min-width:0}
 .tdrop-pop.menu{display:grid;padding:0;min-width:200px}
+.bg-more .tdrop-pop.menu{min-width:240px;z-index:12}
+.bg-more .tdrop-pop.menu .btn{white-space:nowrap;font-weight:600}
+.bg-more .tdrop-pop.menu .btn:disabled{opacity:.45}
 #toBatchPop{min-width:260px;max-width:340px;max-height:60vh;overflow:auto}
 #toBatchPop .btn{height:auto;min-height:44px;padding-top:8px;padding-bottom:8px;text-align:left;white-space:normal}
 #toBatchPop .btn small{margin-left:8px;color:var(--muted);font-weight:500}
@@ -1215,6 +1218,13 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .app.tall .bar{margin-right:440px}
 .app.tall .panel{margin-top:calc(-1*var(--bar-h,0px))}
 /* v214: a real heading on the Tools panel, and Options as an outlined button */
+.tool-find{flex:1 1 120px;min-width:0;max-width:210px;display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--panel)}
+.tool-find:focus-within{border-color:var(--accent)}
+.tool-find svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round}
+.tool-find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;outline:0;padding:0}
+.find-note{margin:10px 20px 0;font-size:13px;color:var(--muted)}
+.panel.finding > *:not(.panel-bar):not(.find-note):not(.find-on){display:none}
+.find-hit{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r)}
 .panel-h{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--ink);text-transform:none}
 .panel-bar .panel-opt{height:36px;padding:0 12px;font-size:13px;border-color:var(--line-strong)}
 .panel-bar .panel-opt .car{margin-bottom:3px}
@@ -1408,7 +1418,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
     <button class="panel-tab" type="button" id="panelTab" aria-expanded="true" aria-label="Hide the tools panel" data-tip="Fold the tools away for more room for the art. Click again to bring them back."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span>Tools</span></button>
     <aside class="panel" aria-label="Halftone settings">
-      <div class="panel-bar"><h2 class="panel-h">Tools</h2><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="btn tdrop-btn panel-opt" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Copy and paste settings, Reset to defaults, and Expand all."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"/><circle cx="9" cy="4.5" r="1.8"/><circle cx="7" cy="11.5" r="1.8"/></svg>Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="clipCopy" data-tip="Remembers this design’s settings on this computer, to paste onto another design: now, later, or in Batch set-up.">Copy settings</button><button class="link" type="button" id="clipPaste" data-tip="Puts the copied settings on this design. You choose Colour only (brightness, colour, Deepen and Recolour parts) or Everything.">Paste settings</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
+      <div class="panel-bar"><h2 class="panel-h">Tools</h2><label class="tool-find" data-tip="Type a tool’s name, or its Photoshop name, and the matching tools are picked out. Esc clears it."><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input type="search" id="toolFind" placeholder="Find a tool" autocomplete="off" spellcheck="false" aria-label="Find a tool"></label><span class="g-actions"><span class="tdrop right" data-tdrop="panel"><button class="btn tdrop-btn panel-opt" type="button" id="panelMenuBtn" aria-haspopup="true" aria-expanded="false" data-tip="Copy and paste settings, Reset to defaults, and Expand all."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h5M11 4.5h3M2 11.5h3M9 11.5h5"/><circle cx="9" cy="4.5" r="1.8"/><circle cx="7" cy="11.5" r="1.8"/></svg>Options<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden><button class="link" type="button" id="clipCopy" data-tip="Remembers this design’s settings on this computer, to paste onto another design: now, later, or in Batch set-up.">Copy settings</button><button class="link" type="button" id="clipPaste" data-tip="Puts the copied settings on this design. You choose Colour only (brightness, colour, Deepen and Recolour parts) or Everything.">Paste settings</button><button class="link" type="button" id="resetAll" data-tip="Every setting back to its starting value. The crop and print size stay.">Reset to defaults</button><button class="link" type="button" id="foldAll" data-tip="Open every step and Fine-tune section at once, or fold them back.">Expand all</button></span></span></span></div>
       <div class="pin" id="pin">
       <section class="sizebar" id="sizeGroup" aria-label="Print size">
         <div class="g-head"><h2>Print size</h2><div class="g-actions"><button class="link step-reset" type="button" data-reset="sizeGroup" hidden>Reset</button>
@@ -1652,7 +1662,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       </section>
 
       <section class="group tune" id="sharpGroup">
-        <h2>Sharpen &amp; smooth</h2>
+        <h2>Sharpen</h2>
         <p class="f-note"><span>Brings back crispness lost in resizing or a soft file.</span><span class="more-x" hidden> Like Photoshop’s Unsharp Mask, on the art at print size, before the dots. Too much leaves bright and dark halos along edges.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="chips" id="sharpChips" role="group" aria-label="Sharpen">
           <button class="chip" type="button" data-sharp="0" data-sr="1" aria-pressed="true">Off</button>
@@ -1669,7 +1679,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <input type="range" id="sradius" min="0.3" max="2" step="0.1" value="1">
           <p class="f-note"><span>How wide a band along each edge it works on.</span><span class="more-x" hidden> 1 px suits most art at 300 dpi; go smaller for fine detail.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
-        <div class="lv-sub">Smooth out noise</div>
+      </section>
+
+      <section class="group tune" id="noiseGroup">
+        <h2>Reduce noise</h2>
         <div class="chips" id="noiseChips" role="group" aria-label="Smooth out noise">
           <button class="chip" type="button" data-noise="0" aria-pressed="true">Off</button>
           <button class="chip" type="button" data-noise="1" aria-pressed="false">Light</button>
@@ -1680,7 +1693,35 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       </section>
 
       <section class="group tune" id="levelsGroup">
-        <div class="g-head"><h2>Colour &amp; brightness</h2><div class="g-actions"><button class="link" type="button" id="lvAuto">Auto</button><button class="link" type="button" id="lvReset" hidden>Reset</button></div></div>
+        <div class="g-head"><h2>Levels</h2><div class="g-actions"><button class="link" type="button" id="lvAuto">Auto</button><button class="link" type="button" id="lvReset" hidden>Reset</button></div></div>
+        <p class="f-note"><span>Drag the black point right for more shadow, or the white point left for more highlights.</span><span class="more-x" hidden> Like Photoshop’s Levels. All of this runs first, on the art’s colours, and the adjusted colours are what prints.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <div class="levels">
+          <canvas id="histo" role="img" aria-label="Brightness histogram of the art"></canvas>
+          <div class="lv-track" id="lvTrack">
+            <button class="lv-h lv-black" type="button" data-h="b" role="slider" aria-label="Black point" aria-valuemin="0" aria-valuemax="253" aria-valuenow="0"></button>
+            <button class="lv-h lv-gray" type="button" data-h="g" role="slider" aria-label="Midtones" aria-valuemin="0.1" aria-valuemax="9.99" aria-valuenow="1.00"></button>
+            <button class="lv-h lv-white" type="button" data-h="w" role="slider" aria-label="White point" aria-valuemin="2" aria-valuemax="255" aria-valuenow="255"></button>
+          </div>
+          <div class="lv-nums">
+            <input type="number" id="lvB" min="0" max="253" step="1" value="0" aria-label="Black point">
+            <input type="number" id="lvG" min="0.1" max="9.99" step="0.01" value="1.00" aria-label="Midtones">
+            <input type="number" id="lvW" min="2" max="255" step="1" value="255" aria-label="White point">
+          </div>
+          <div class="lv-sub">Output levels</div>
+          <div class="lv-grad" aria-hidden="true"></div>
+          <div class="lv-track" id="lvOutTrack">
+            <button class="lv-h lv-black" type="button" data-h="ob" role="slider" aria-label="Output black" aria-valuemin="0" aria-valuemax="255" aria-valuenow="0"></button>
+            <button class="lv-h lv-white" type="button" data-h="ow" role="slider" aria-label="Output white" aria-valuemin="0" aria-valuemax="255" aria-valuenow="255"></button>
+          </div>
+          <div class="lv-nums">
+            <input type="number" id="lvOB" min="0" max="255" step="1" value="0" aria-label="Output black">
+            <input type="number" id="lvOW" min="0" max="255" step="1" value="255" aria-label="Output white">
+          </div>
+        </div>
+      </section>
+
+      <section class="group tune" id="briGroup">
+        <h2>Brightness / Contrast</h2>
         <div class="field">
           <div class="f-head"><label for="bri">Brightness</label><output id="briOut" for="bri">0</output></div>
           <input type="range" id="bri" min="-100" max="100" step="1" value="0">
@@ -1691,7 +1732,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
         <label class="check-row" data-tip="Like using Brightness/Contrast in Luminosity blend mode in Photoshop: lighter or darker, with colours as strong as before."><input type="checkbox" id="bcLum"> Keep colour strength</label>
         <p class="f-note"><span>Lighter or darker, and more or less contrast, before the dots.</span><span class="more-x" hidden> Like Photoshop’s Brightness/Contrast. Brightness lifts or darkens the midtones and keeps pure black and white; Contrast pushes them apart (or together). They work on each colour channel, as Photoshop does. Tick Keep colour strength to change only lightness, so colours don’t turn grey or pastel. Double-click a slider to put it back to 0.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-        <div class="lv-sub">Colour</div>
+      </section>
+
+      <section class="group tune" id="hueGroup">
+        <h2>Hue / Saturation</h2>
         <div class="chips" id="caChips" role="group" aria-label="Colour quick changes">
           <button class="chip" type="button" id="caBw" aria-pressed="false" data-tip="Takes all the colour out: Saturation at −100. Click again to bring the colour back.">Black &amp; white</button>
         </div>
@@ -1715,6 +1759,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
         <div class="preset-actions"><button class="chip" type="button" id="exactBtn" data-tip="For an exact match, such as a brand colour. Adds a part in Parts set to Recolour and lets you click the colour to change. Then choose the new colour there, or paste its hex code. Fuzziness there decides how many nearby shades change too.">Change a colour to an exact colour</button></div>
         <p class="f-note"><span>Changes the colour of the whole design, before the dots.</span><span class="more-x" hidden> Like Photoshop’s Hue/Saturation. Saturation makes colours stronger or greyer (−100 is black and white). Hue turns every colour around the colour wheel. Warmth leans the design toward orange or blue. Each keeps how light or dark the art is. Tint gives the whole design one colour and keeps its light and dark, so it is a wash of that colour, not an exact match. For an exact colour, use Change a colour to an exact colour below, or One solid colour in Print style. These run first, then Brightness, Contrast and Levels. Hold: Original shows the art as it came in. Double-click a slider to put it back to 0.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+      </section>
+
+      <section class="group tune" id="fixGroup">
+        <h2>Colour fixes</h2>
         <div class="lv-sub">Deepen pale colours</div>
         <div class="chips" id="paleChips" role="group" aria-label="Deepen pale colours">
           <button class="chip" type="button" data-pale="0" aria-pressed="true">Off</button>
@@ -1752,31 +1800,6 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
         </div>
         <p class="f-note"><span>For faces and skin that print too orange or red. Eases the colour back a little.</span><span class="more-x" hidden> Only skin-like colours change: strong pure reds, such as a red logo, and every other colour stay as they are. The screen can’t show how the printer treats skin, so save a test strip and print it first.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <p class="f-note"><button class="link" type="button" data-strip="skin">Save a test strip for skin tones</button></p>
-        <div class="lv-sub">Levels</div>
-        <p class="f-note"><span>Drag the black point right for more shadow, or the white point left for more highlights.</span><span class="more-x" hidden> Like Photoshop’s Levels. All of this runs first, on the art’s colours, and the adjusted colours are what prints.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-        <div class="levels">
-          <canvas id="histo" role="img" aria-label="Brightness histogram of the art"></canvas>
-          <div class="lv-track" id="lvTrack">
-            <button class="lv-h lv-black" type="button" data-h="b" role="slider" aria-label="Black point" aria-valuemin="0" aria-valuemax="253" aria-valuenow="0"></button>
-            <button class="lv-h lv-gray" type="button" data-h="g" role="slider" aria-label="Midtones" aria-valuemin="0.1" aria-valuemax="9.99" aria-valuenow="1.00"></button>
-            <button class="lv-h lv-white" type="button" data-h="w" role="slider" aria-label="White point" aria-valuemin="2" aria-valuemax="255" aria-valuenow="255"></button>
-          </div>
-          <div class="lv-nums">
-            <input type="number" id="lvB" min="0" max="253" step="1" value="0" aria-label="Black point">
-            <input type="number" id="lvG" min="0.1" max="9.99" step="0.01" value="1.00" aria-label="Midtones">
-            <input type="number" id="lvW" min="2" max="255" step="1" value="255" aria-label="White point">
-          </div>
-          <div class="lv-sub">Output levels</div>
-          <div class="lv-grad" aria-hidden="true"></div>
-          <div class="lv-track" id="lvOutTrack">
-            <button class="lv-h lv-black" type="button" data-h="ob" role="slider" aria-label="Output black" aria-valuemin="0" aria-valuemax="255" aria-valuenow="0"></button>
-            <button class="lv-h lv-white" type="button" data-h="ow" role="slider" aria-label="Output white" aria-valuemin="0" aria-valuemax="255" aria-valuenow="255"></button>
-          </div>
-          <div class="lv-nums">
-            <input type="number" id="lvOB" min="0" max="255" step="1" value="0" aria-label="Output black">
-            <input type="number" id="lvOW" min="0" max="255" step="1" value="255" aria-label="Output white">
-          </div>
-        </div>
       </section>
 
       <section class="group tune" id="knockGroup">
@@ -1925,7 +1948,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
       <section class="group tune" id="edgeGroup">
         <h2>Edge</h2>
-        <p class="f-note"><span>Tidy the outline for the film.</span><span class="more-x" hidden> Trim the edge works in from the outside of the outline (and the edges of any holes), so the rest of the design is untouched.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>Tidy the outline for the film: harden it, smooth it or trim it in.</span><span class="more-x" hidden> Trim the edge works in from the outside of the outline (and the edges of any holes), so the rest of the design is untouched.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="field" id="hardField">
           <label class="check-row"><input type="checkbox" id="hardOn"> Hard edge</label>
           <div class="field" id="hardT" hidden>
@@ -1938,6 +1961,30 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <label class="check-row"><input type="checkbox" id="crispOn"> Crisp outlines</label>
           <p class="f-note"><span>Sharp edges inside the design stay clean lines, not broken up by dots.</span><span class="more-x" hidden> Where the ink jumps from a lot to a little within a quarter of a millimetre (lettering, outlines, hard shapes), the edge prints solid right up to the line. Fades and soft shading are left alone.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
+        <div class="field" id="smoothField">
+          <div class="f-head"><label id="smoothLbl">Smooth outer edge</label><output id="smoothOut">Off</output></div>
+          <div class="chips" id="smoothChips" role="group" aria-labelledby="smoothLbl"><button class="chip" type="button" data-smooth="0">Off</button><button class="chip" type="button" data-smooth="1">Light</button><button class="chip" type="button" data-smooth="2">Medium</button><button class="chip" type="button" data-smooth="3">Strong</button></div>
+          <p class="f-note"><span>Fills the little steps and corners along the outline with a few solid pixels, in the colour beside them. For low-res art, or a circle left jagged by a clean-up.</span><span class="more-x" hidden> It only adds: nothing is taken away, and narrow gaps such as the space between letters stay open. Light suits fine steps; Strong suits the big blocky steps of small art printed large. Zoom in on the Transparent view to see the outline clearly.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
+        <div class="field">
+          <div class="f-head"><label for="edge">Trim the edge</label><output id="edgeOut" for="edge">Off</output></div>
+          <input type="range" id="edge" min="0" max="24" step="1" value="0">
+          <div class="chips" id="emodeChips" role="group" aria-label="Which colours to trim">
+            <button class="chip" type="button" data-emode="any">Any colour</button>
+            <button class="chip" type="button" data-emode="near">Only near <span class="eswatch" id="edgeSwatch" aria-hidden="true"></span> <span id="edgeHex">#111111</span></button>
+          </div>
+          <p class="f-note" id="emodeAny"><span>Trims every colour off the outline, up to this far in. 1 px is 0.08 mm.</span><span class="more-x" hidden> Like Photoshop’s Select › Modify › Contract. The print is then ready for any shirt colour: good for the leftover fringe after a background removal.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+          <p class="f-note" id="emodeNear" hidden><span>Trims only colours close to the knock-out colour where they touch the outside.</span><span class="more-x" hidden> Further in, the same colour stays: black tyres keep their ink, and only their outer rim and the dark fringe go. If Knock out is taking the tyres too, choose the Quick start with no knock-out (Fix soft edges, or Clean up only for Clean cut).</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
+        <div class="field" id="etolField" hidden>
+          <div class="f-head"><label for="etol">Colour tolerance</label><output id="etolOut" for="etol">30%</output></div>
+          <input type="range" id="etol" min="2" max="60" step="1" value="30">
+          <p class="f-note"><span>How close to the knock-out colour a pixel must be to be trimmed.</span><span class="more-x" hidden> Higher takes more of a soft, dark fringe.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        </div>
+      </section>
+
+      <section class="group tune" id="speckGroup">
+        <h2>Specks</h2>
         <div class="field">
           <label class="check-row"><input type="checkbox" id="speckOn"> Speck clean-up</label>
           <p class="f-note"><span id="speckNote">Removes specks of ink and fills pinholes too small to print.</span><span class="more-x" hidden> Anything smaller than the smallest dot in Dot limits is a speck: on the film it would lift off or fill in. Proper dots are never touched.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
@@ -1947,11 +1994,10 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <p class="f-note"><span>Loose bits of ink smaller than this go, and holes smaller than this fill with the colour around them.</span></p>
           </div>
         </div>
-        <div class="field" id="smoothField">
-          <div class="f-head"><label id="smoothLbl">Smooth outer edge</label><output id="smoothOut">Off</output></div>
-          <div class="chips" id="smoothChips" role="group" aria-labelledby="smoothLbl"><button class="chip" type="button" data-smooth="0">Off</button><button class="chip" type="button" data-smooth="1">Light</button><button class="chip" type="button" data-smooth="2">Medium</button><button class="chip" type="button" data-smooth="3">Strong</button></div>
-          <p class="f-note"><span>Fills the little steps and corners along the outline with a few solid pixels, in the colour beside them. For low-res art, or a circle left jagged by a clean-up.</span><span class="more-x" hidden> It only adds: nothing is taken away, and narrow gaps such as the space between letters stay open. Light suits fine steps; Strong suits the big blocky steps of small art printed large. Zoom in on the Transparent view to see the outline clearly.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-        </div>
+      </section>
+
+      <section class="group tune" id="fxGroup">
+        <h2>Edge effects</h2>
         <div class="field dotf" id="fadeField">
           <div class="f-head"><label for="fade">Fade the edge</label><output id="fadeOut" for="fade">Off</output></div>
           <input type="range" id="fade" min="0" max="20" step="0.5" value="0">
@@ -1976,21 +2022,6 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <button class="chip" type="button" id="texShuffle" data-tip="The same texture in a new pattern.">Shuffle</button>
           </div>
           <p class="f-note"><span>For solid art such as a photo: the outline breaks up into a texture, this far in. Further in, nothing changes.</span><span class="more-x" hidden> The print stays the same size. The edge of the file counts as an edge, so a photo that fills the file gets it on all four sides. Every part is fully printed or fully clear, with no see-through, so it prints clean on film. Holes inside the design are left alone.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-        </div>
-        <div class="field">
-          <div class="f-head"><label for="edge">Trim the edge</label><output id="edgeOut" for="edge">Off</output></div>
-          <input type="range" id="edge" min="0" max="24" step="1" value="0">
-          <div class="chips" id="emodeChips" role="group" aria-label="Which colours to trim">
-            <button class="chip" type="button" data-emode="any">Any colour</button>
-            <button class="chip" type="button" data-emode="near">Only near <span class="eswatch" id="edgeSwatch" aria-hidden="true"></span> <span id="edgeHex">#111111</span></button>
-          </div>
-          <p class="f-note" id="emodeAny"><span>Trims every colour off the outline, up to this far in. 1 px is 0.08 mm.</span><span class="more-x" hidden> Like Photoshop’s Select › Modify › Contract. The print is then ready for any shirt colour: good for the leftover fringe after a background removal.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-          <p class="f-note" id="emodeNear" hidden><span>Trims only colours close to the knock-out colour where they touch the outside.</span><span class="more-x" hidden> Further in, the same colour stays: black tyres keep their ink, and only their outer rim and the dark fringe go. If Knock out is taking the tyres too, choose the Quick start with no knock-out (Fix soft edges, or Clean up only for Clean cut).</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
-        </div>
-        <div class="field" id="etolField" hidden>
-          <div class="f-head"><label for="etol">Colour tolerance</label><output id="etolOut" for="etol">30%</output></div>
-          <input type="range" id="etol" min="2" max="60" step="1" value="30">
-          <p class="f-note"><span>How close to the knock-out colour a pixel must be to be trimmed.</span><span class="more-x" hidden> Higher takes more of a soft, dark fringe.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
       </section>
 
@@ -6506,7 +6537,7 @@ function syncLevels(){
   const pos = {b: lv.b, w: lv.w, g: lv.b + (lv.w - lv.b)*Math.pow(0.5, lv.g), ob: lv.ob, ow: lv.ow};
   for (const h of document.querySelectorAll('#levelsGroup .lv-h')){ const k = h.dataset.h; h.style.left = `${pos[k]/255*100}%`; h.setAttribute('aria-valuenow', k === 'g' ? lv.g.toFixed(2) : String(lv[k])); }
   $('lvB').value = lv.b; $('lvG').value = lv.g.toFixed(2); $('lvW').value = lv.w; $('lvOB').value = lv.ob; $('lvOW').value = lv.ow;
-  $('lvReset').hidden = lvIdentity();
+  $('lvReset').hidden = levelsOnlyIdentity(); if (typeof resetsReady !== 'undefined' && resetsReady) syncResets();
   const sgn = v => (v > 0 ? '+' : '') + v;
   $('bri').value = lv.bri || 0; $('briOut').textContent = sgn(lv.bri || 0);
   $('bcon').value = lv.bc || 0; $('bconOut').textContent = sgn(lv.bc || 0);
@@ -6555,7 +6586,7 @@ for (const h of document.querySelectorAll('#levelsGroup .lv-h')) h.addEventListe
   if (k === 'g') setLevel('g', lv.g - dir*(e.shiftKey ? 0.25 : 0.05)); // moving the grey point right darkens
   else setLevel(k, lv[k] + dir*(e.shiftKey ? 10 : 1));
 });
-$('lvReset').addEventListener('click', () => { Object.assign(lv, LV0); syncLevels(); schedule(); });
+$('lvReset').addEventListener('click', () => { Object.assign(lv, {b: 0, g: 1, w: 255, ob: 0, ow: 255}); syncLevels(); syncResets(); schedule(); });
 $('lvAuto').addEventListener('click', () => { // like Photoshop's Auto: clip the darkest and lightest 0.1%
   if (!hist) return;
   const clip = hist.reduce((a, b) => a + b, 0)*0.001;
@@ -8597,13 +8628,19 @@ const SUMS = { // short, so a title stays on one line
   sizeGroup: () => art ? `${toMm(st.widthCm)} × ${toMm(st.widthCm*art.h/art.w)} mm` : '',
   finishGroup: () => isFlat() ? (lastFlat ? (n => `${n} colour${n === 1 ? '' : 's'}`)(lastFlat.pal.filter(c => !c[4] && !c[8]).length) : 'Flat colours') : st.finish === 'cut' ? `Solid from ${st.cut}%` : `${st.lpi} lpi · ${st.angle}° · ${st.shape}`,
   bgGroup: () => { if (!st.bgOn) return st.thruOn ? 'See-through made solid' : 'Off'; const h = st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : ''); return (h ? `Removing ${h.toUpperCase()}` : 'On') + (st.thruOn ? ' · solid' : ''); },
-  sharpGroup: () => [st.sharp ? 'Sharpen ' + ({50: 'Light', 100: 'Medium', 160: 'Strong'}[st.sharp] || `${st.sharp}%`).toLowerCase() : '', st.noise ? 'smooth ' + ['', 'light', 'medium', 'strong'][st.noise] : ''].filter(Boolean).join(' · ') || 'Off',
-  levelsGroup: () => lvIdentity() ? 'Unchanged' : 'Adjusted',
+  sharpGroup: () => st.sharp ? ({50: 'Light', 100: 'Medium', 160: 'Strong'}[st.sharp] || `${st.sharp}%`) : 'Off',
+  noiseGroup: () => st.noise ? ['', 'Light', 'Medium', 'Strong'][st.noise] : 'Off',
+  levelsGroup: () => levelsOnlyIdentity() ? 'Unchanged' : `${lv.b} · ${lv.g.toFixed(2)} · ${lv.w}` + (lv.ob || lv.ow !== 255 ? ` · out ${lv.ob}–${lv.ow}` : ''),
+  briGroup: () => lv.bri || lv.bc ? `${lv.bri > 0 ? '+' : ''}${lv.bri} / ${lv.bc > 0 ? '+' : ''}${lv.bc}` : 'Unchanged',
+  hueGroup: () => caOn() ? [lv.sat ? `sat ${lv.sat > 0 ? '+' : ''}${lv.sat}` : '', lv.hue ? `hue ${lv.hue}°` : '', lv.warm ? `warmth ${lv.warm > 0 ? '+' : ''}${lv.warm}` : '', lv.tintOn && lv.tintAmt ? 'one colour' : ''].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) : 'Unchanged',
+  fixGroup: () => [st.pale ? 'pale colours' : '', oneOn() ? 'one colour' : '', st.skin ? 'skin tones' : ''].filter(Boolean).join(' · ').replace(/^./, c => c.toUpperCase()) || 'Off',
+  speckGroup: () => st.speck ? `On · up to ${st.speckMm} mm` : 'Off',
+  fxGroup: () => { const p = []; if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
   knockGroup: () => `${st.knock ? st.knock.toUpperCase() : 'Shirt colour'} · ${st.finish === 'cut' ? `${st.ktol}%` : `${st.k0}–${st.k1}%` + (st.clean ? ' · clean' : '')}`,
   rangeGroup: () => rules.length ? `${rules.length} part${rules.length === 1 ? '' : 's'}` : 'None',
   toneGroup: () => { const l = densLevel(); return `Dots · ${l ? DENS_NAMES[l] : `own ${st.drop}/${st.solid}%`}` + (hlvIdentity() ? '' : ' · levels') + (st.mid || st.con ? ' · ink ±' : ''); },
   inkGroup: () => `${INK_NAMES[st.ink] || 'Original colours'} · black ${st.blkOn ? st.blk + '%' : 'as is'}`,
-  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
+  edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
   outlineGroup: () => st.back ? `${({3: '0.25', 6: '0.5', 12: '1', 24: '2', 36: '3'})[st.back] || +(st.back*25.4/DPI).toFixed(1)} mm · ${st.backOwn ? 'own colours' : st.backHex ? st.backHex.toUpperCase() : 'shirt colour'}` : 'Off',
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
@@ -8642,8 +8679,14 @@ const SECTION_TIPS = {
   cropGroup: 'Trim empty margins or draw a crop, so the print size measures the real art.',
   sizeGroup: 'How wide the print is. The art is resized to this at 300 dpi before anything else, so the dots are true to the print.',
   bgGroup: 'Clear a plain background (a JPG’s white, a screenshot’s colour) only where it joins the outside edge, so the same colour inside the design stays. Or give see-through art a backing colour, so it prints solid.',
-  sharpGroup: 'Unsharp mask on the art at print size: crisper edges and detail before the dots. Light or Medium suits most soft files.',
-  levelsGroup: 'Saturation, Hue, Warmth and Recolour, then Brightness/Contrast and Levels, like Photoshop’s, on the art’s colours before anything else. Move the black point right so more of the art counts as shadow.',
+  sharpGroup: 'Crisper edges and detail on the art at print size, before the dots. Light or Medium suits most soft files. In Photoshop: Unsharp Mask.',
+  noiseGroup: 'Evens out speckle, blotches and patchy colour, and keeps the edges sharp. In Photoshop: Reduce Noise.',
+  levelsGroup: 'The black point, midtones and white point of the art, with a histogram. Move the black point right so more of the art counts as shadow. In Photoshop: Levels.',
+  briGroup: 'Lighter or darker, and more or less contrast, on the art’s colours before the dots. In Photoshop: Brightness/Contrast.',
+  hueGroup: 'Saturation, Hue, Warmth and one-colour tint for the whole design. In Photoshop: Hue/Saturation (and Colorize).',
+  fixGroup: 'Print fixes for colour: deepen pale colours that print as white, deepen one picked colour, and calm skin tones.',
+  speckGroup: 'Removes specks of ink and fills pinholes too small to print. In Photoshop: Despeckle, or Dust & Scratches.',
+  fxGroup: 'Fade the edge into dots, or break it up into a texture.',
   knockGroup: 'Colours close to the shirt (or the colour you set) drop out so the shirt shows through.',
   rangeGroup: 'Parts of the design with their own treatment: pick shadows, midtones, highlights, greys or colours, or paint an area, then remove, fade, give it its own dots or brightness, keep it solid or free of dots, or recolour it.',
   toneGroup: 'The dot controls: Dot limits (Fine, Standard, Extra safe), Drop dots under and Solid above. Then Ink amount and contrast.',
@@ -8655,7 +8698,7 @@ const SECTION_TIPS = {
 };
 try { localStorage.removeItem('tsw-dtf-folded'); } catch(e){}
 // a Reset link in the title of each step that has settings (Levels and Crop have their own)
-for (const id of ['finishGroup', 'bgGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
+for (const id of ['finishGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
   const g = $(id), h = g.querySelector(':scope > h2'), head = document.createElement('div');
   head.className = 'g-head'; g.insertBefore(head, h); head.appendChild(h);
   head.insertAdjacentHTML('beforeend', `<div class="g-actions"><button class="link step-reset" type="button" data-reset="${id}" hidden>Reset</button></div>`);
@@ -8701,8 +8744,8 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
   if (!resetsReady || !art) return;
   let n = 0;
   const c = art.crop; if (!(c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH)) n++;
-  for (const id of ['bgGroup', 'sharpGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
-  if (!lvIdentity() || st.pale || st.skin || oneOn()) n++;
+  for (const id of ['bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
+  if (!levelsOnlyIdentity()) n++;
   if (!$('toneGroup').hidden && (st.mid !== lookVal('mid') || st.con !== lookVal('con') || Object.keys(HLV0).some(k => st[k] !== HLV0[k]))) n++;
   const t = n ? `${n} changed` : ''; if ($('tuneSum').textContent !== t) $('tuneSum').textContent = t;
 }
@@ -8801,10 +8844,15 @@ const STEP_RESETS = {
               reset: () => { art.smooth = false; art.sizeFrom = sizeAsOpened(art); setWidth(openedWidth(), true); buildSrcSoon(); }},
   knockGroup: {name: 'Knock out', vals: () => ({k0: lookVal('k0'), k1: lookVal('k1'), ktol: DEFAULTS.ktol, knock: null, clean: DEFAULTS.clean, rich: DEFAULTS.rich})},
   rangeGroup: {name: 'Parts', same: sameRules, reset: () => { rules = []; activeRule = 0; if (st.look === 'shadows') ensureShadowRule(); else syncRules(); }},
-  edgeGroup: {name: 'Edge', vals: () => { const {back, backHex, backOwn, ...v} = EDGE_KEYS; return v; }},
+  edgeGroup: {name: 'Edge', vals: () => ({hard: EDGE_KEYS.hard, edge: EDGE_KEYS.edge, etol: EDGE_KEYS.etol, emode: EDGE_KEYS.emode})},
+  fxGroup: {name: 'Edge effects', vals: () => ({fade: EDGE_KEYS.fade, fadeDir: EDGE_KEYS.fadeDir, tex: EDGE_KEYS.tex, texKind: EDGE_KEYS.texKind, texSeed: EDGE_KEYS.texSeed})},
+  noiseGroup: {name: 'Reduce noise', vals: () => ({noise: SHARP_KEYS.noise})},
+  briGroup: {name: 'Brightness / Contrast', same: () => !lv.bri && !lv.bc && !lv.lum, reset: () => { Object.assign(lv, {bri: 0, bc: 0, lum: false}); syncLevels(); }},
+  hueGroup: {name: 'Hue / Saturation', same: () => !caOn() && !lv.tintOn, reset: () => { Object.assign(lv, {sat: 0, hue: 0, warm: 0, tintOn: false, tint: LV0.tint, tintAmt: LV0.tintAmt}); syncLevels(); }},
+  fixGroup: {name: 'Colour fixes', vals: () => ({pale: 0, skin: 0, one: 0})},
   outlineGroup: {name: 'Outline', vals: () => ({back: 0, backHex: null, backOwn: false})},
   bgGroup: {name: 'Background', vals: () => ({...BG_KEYS})},
-  sharpGroup: {name: 'Sharpen & smooth', vals: () => ({...SHARP_KEYS})},
+  sharpGroup: {name: 'Sharpen', vals: () => ({sharp: SHARP_KEYS.sharp, sradius: SHARP_KEYS.sradius})},
   touchGroup: {name: 'Touch up', same: () => !art || !art.strokesN, reset: () => { art.strokesN = 0; rebuildEdits(art); buildSrcSoon(); }},
   toneGroup: {name: 'Ink density', vals: () => ({mid: lookVal('mid'), con: lookVal('con'), ...densVals('std'), ...HLV0})},
   inkGroup: {name: 'Ink colour', vals: () => ({ink: DEFAULTS.ink, inkHex: DEFAULTS.inkHex, inks: ''})}
@@ -8825,6 +8873,72 @@ document.querySelector('.panel').addEventListener('click', e => {
   toast(`${r.name} is back to its defaults. Undo (Cmd/Ctrl+Z) brings yours back.`);
 });
 resetsReady = true; syncResets(); syncTune();
+/* v218: Find a tool. Looks through every section's title, labels, tick boxes, buttons and sub-headings, and through other names
+   for the same thing (Photoshop's, and ours from earlier versions). Sections with nothing to show step aside; a hit is outlined. */
+const PS_NAMES = [ // [selector, Photoshop name for the hover info, extra words the search knows]
+  ['#outlineGroup .sec-toggle', 'Stroke (a layer style), set to Outside', 'stroke border shirt-colour edge'],
+  ['label[for="edge"]', 'Select › Modify › Contract', 'contract choke shrink'],
+  ['#hardOn', 'Threshold, on the transparency', 'threshold alpha'],
+  ['label[for="cut"]', 'Threshold, on the transparency', 'threshold soft edges'],
+  ['#smoothLbl', 'Select › Modify › Smooth', 'smooth anti-alias jagged'],
+  ['label[for="fade"]', 'Feather, but in halftone dots', 'feather'],
+  ['#knockGroup .sec-toggle', 'Select › Color Range', 'color range colour range fuzziness'],
+  ['#rangeGroup .sec-toggle', 'Select › Color Range, with a mask for each part', 'color range mask selection'],
+  ['#bgOn', 'Magic Wand, then Delete', 'magic wand remove background'],
+  ['[data-brush="fill"]', 'Magic Eraser', 'magic eraser magic wand'],
+  ['[data-brush="paint"]', 'Brush', 'brush'],
+  ['[data-brush="restore"]', 'History Brush', 'history brush'],
+  ['label[for="fillTol"]', 'Tolerance', 'tolerance'],
+  ['label[for="lpi"]', 'Halftone Screen: Frequency', 'frequency halftone screen lpi'],
+  ['#cropTrim', 'Image › Trim', 'trim transparent pixels'],
+  ['#caBw', 'Desaturate', 'desaturate black and white grayscale greyscale'],
+  ['#ctintOn', 'Colorize, in Hue/Saturation', 'colorize tint'],
+  ['label[for="cwarm"]', 'Photo Filter: Warming or Cooling', 'temperature photo filter'],
+  ['#sharpGroup .sec-toggle', '', 'unsharp mask'], ['#noiseGroup .sec-toggle', '', 'smooth out noise denoise'], ['#speckGroup .sec-toggle', '', 'despeckle dust scratches speck clean-up'],
+  ['#levelsGroup .sec-toggle', '', 'colour & brightness black point white point midtones histogram output levels'], ['#briGroup .sec-toggle', '', 'colour & brightness'], ['#hueGroup .sec-toggle', '', 'colour & brightness recolour'],
+  ['#fxGroup .sec-toggle', '', 'fade texture torn rough']];
+const findWords = new Map();
+function psTips(first){ for (const [sel, ps, words] of PS_NAMES) for (const el of document.querySelectorAll(sel)){
+  const row = el.matches('input') ? el.closest('label') || el : el;
+  if (first) findWords.set(row, (findWords.get(row) || '') + ' ' + ps + ' ' + words);
+  if (ps && !/In Photoshop/.test(row.dataset.tip || '')) row.dataset.tip = ((row.dataset.tip || '').trim() + ' In Photoshop: ' + ps + '.').trim();
+} }
+psTips(true);
+let findWas = null;
+function toolFind(q){
+  const P = document.querySelector('.panel'), words = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  for (const el of P.querySelectorAll('.find-hit')) el.classList.remove('find-hit');
+  let note = $('findNote');
+  if (!words.length || words.join('').length < 2){
+    P.classList.remove('finding'); for (const f of folds) f.g.classList.remove('find-miss', 'find-on');
+    if (findWas){ for (const f of folds) f.set(findWas.open.has(f.g)); setTune(findWas.tune); findWas = null; syncFoldAll(); }
+    if (note) note.hidden = true; return;
+  }
+  if (!findWas) findWas = {open: new Set(folds.filter(f => !f.g.classList.contains('folded')).map(f => f.g)), tune: tuneOpen};
+  const has = t => words.every(w => t.includes(w)), text = el => ((el.textContent || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (findWords.get(el) || '')).toLowerCase();
+  let hits = 0, away = 0, first = null;
+  P.classList.add('finding'); setTune(true);
+  for (const f of folds){
+    const g = f.g, tog = g.querySelector('.sec-toggle'), title = ((g.dataset.name || '') + ' ' + (tog ? findWords.get(tog) || '' : '')).toLowerCase();
+    const rows = [...g.querySelectorAll('.f-head label, .f-head > span:first-child, label.check-row, .lv-sub, .chips .chip, .preset-actions .chip, .preset-actions .btn, .g-actions .link')].filter(el => !el.closest('.sec-toggle') && has(text(el)));
+    const whole = has(title), on = whole || rows.length > 0;
+    g.classList.toggle('find-miss', !on); g.classList.remove('find-on');
+    if (!on) continue;
+    if (g.hidden){ away++; continue; }
+    g.classList.add('find-on'); f.set(true); const vis = rows.filter(el => el.offsetParent); // a control this print style doesn't use is not on screen
+    if (!whole && !vis.length){ away++; g.classList.add('find-miss'); g.classList.remove('find-on'); continue; }
+    hits += whole ? 1 : vis.length;
+    for (const el of vis){ el.classList.add('find-hit'); if (!first) first = el; }
+    if (whole && tog){ tog.classList.add('find-hit'); if (!first) first = tog; }
+  }
+  if (!note){ note = document.createElement('p'); note.id = 'findNote'; note.className = 'find-note'; note.setAttribute('role', 'status'); document.querySelector('.panel-bar').insertAdjacentElement('afterend', note); }
+  note.hidden = false;
+  note.textContent = hits ? `${hits} found for “${q.trim()}”.` + (away ? ` ${away} more belong${away === 1 ? 's' : ''} to another print style.` : '') : away ? `That tool belongs to another print style. Change Print style to see it.` : `Nothing by that name. Try another word, such as the Photoshop name.`;
+  if (first) first.scrollIntoView({block: 'nearest'});
+  drawHisto();
+}
+$('toolFind').addEventListener('input', e => toolFind(e.target.value));
+$('toolFind').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.target.value = ''; toolFind(''); e.stopPropagation(); } });
 document.querySelector('.panel').addEventListener('click', e => { // More / Less on a note
   const b = e.target.closest('.more-btn'); if (!b) return;
   const x = b.parentNode.querySelector('.more-x'), open = x.hidden;
@@ -8903,7 +9017,7 @@ const TIPS = [
   ['[data-finish="dots"]', 'Shading, fades and soft or partly removed areas become halftone dots. Shows the halftone tools.'],
   ['[data-finish="cut"]', 'No dots: every pixel is either solid or removed, at the threshold. Shows the clean cut tools.'],
   ['[data-angle="22.5"]', '22.5° is the usual angle for single-colour halftones.'],
-  ['#lvAuto', 'Set the black and white points from the art, like Photoshop’s Auto.'], ['#lvReset', 'Put Brightness, Contrast and Levels back to normal.'], ['#bri', 'Lighten or darken the art’s midtones. Double-click for 0.'], ['#bcon', 'More or less contrast in the art’s colours. Double-click for 0.'],
+  ['#lvAuto', 'Set the black and white points from the art, like Photoshop’s Auto.'], ['#lvReset', 'Put Levels back to normal.'], ['#bri', 'Lighten or darken the art’s midtones. Double-click for 0.'], ['#bcon', 'More or less contrast in the art’s colours. Double-click for 0.'],
   ['#pickBtn', 'Click a colour in the art to knock it out.'], ['#knockReset', 'Knock out the shirt colour again.'],
   ['#addRule', 'Add a part. Each one applies after the ones above it.'],
   ['[data-finish="flat"]', 'For logos you will trace in Illustrator: the art is cleaned up, then every area becomes one flat colour with a hard edge. Blends, noise and off-whites go.'],
@@ -8924,6 +9038,7 @@ const TIPS = [
   ['#sizeTrimBtn', 'Cut away the empty margin around the art, so the print width measures the art itself.']
 ];
 for (const [sel, t] of TIPS) for (const el of document.querySelectorAll(sel)) el.dataset.tip = t;
+psTips(false); // the Photoshop names go on after the tips are set
 {
   const tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.appendChild(tip);
   let timer = 0, over = null;
@@ -9514,12 +9629,13 @@ function renderBatch(){
         ${g.items.some(it => (it.orders || []).length) ? '' : `<input class="bg-job" type="text" value="${esc(g.order)}" maxlength="40" placeholder="Job (optional)" aria-label="Job for the set ${esc(g.name)}" data-tip="Type a job number or name and this set moves under a heading of its own, away from Other sets. Sets with the same job sit together.">`}
         ${count}<span class="bg-grow"></span>
         ${picked.length && !picked.some(x => g.items.includes(x)) ? `<button class="btn small bg-move" type="button" data-act="movehere" data-tip="Moves the ticked files from the other set into this one.">Move ${picked.length} here ↘</button>` : ''}
-        <button class="link" type="button" data-act="all">Tick all</button><button class="link" type="button" data-act="none">Untick all</button>
-        <button class="link" type="button" data-act="split"${some ? '' : ' disabled'} data-tip="Pick files out into a set of their own, like the custom names in a set. Untick all, tick the ones that belong together, then click this.">Move ticked to a new set</button>
-        <button class="link" type="button" data-act="merge"${on.length >= 2 ? '' : ' disabled'} data-tip="For the same logo that arrived more than once, at the same size and use. Tick the copies, then click this: one file stays, the print counts are added together so a sheet gets the right number, and the name and label list every item. Undo puts them back.">Merge ticked files</button>
         <button class="link" type="button" data-act="add">Add files</button>
-        <button class="link" type="button" data-act="lock" data-tip="Keeps this set as it is: its settings, size and files can’t change until you unlock it. It still saves with Process ticked sets.">Lock</button>
-        <button class="link" type="button" data-act="del">Remove set</button>${fold}</div>
+        <span class="tdrop right bg-more"><button class="link tdrop-btn" type="button" aria-haspopup="true" aria-expanded="false" data-tip="Tick or untick every file, move or merge the ticked files, lock the set, or remove it.">More<i class="car" aria-hidden="true"></i></button><span class="tdrop-pop menu" hidden>
+        <button class="btn" type="button" data-act="all">Tick all</button><button class="btn" type="button" data-act="none">Untick all</button>
+        <button class="btn" type="button" data-act="split"${some ? '' : ' disabled'} data-tip="Pick files out into a set of their own, like the custom names in a set. Untick all, tick the ones that belong together, then click this.">Move ticked to a new set</button>
+        <button class="btn" type="button" data-act="merge"${on.length >= 2 ? '' : ' disabled'} data-tip="For the same logo that arrived more than once, at the same size and use. Tick the copies, then click this: one file stays, the print counts are added together so a sheet gets the right number, and the name and label list every item. Undo puts them back.">Merge ticked files</button>
+                <button class="btn" type="button" data-act="lock" data-tip="Keeps this set as it is: its settings, size and files can’t change until you unlock it. It still saves with Process ticked sets.">Lock</button>
+        <button class="btn" type="button" data-act="del">Remove set</button></span></span>${fold}</div>
       <div class="bg-set"><span>${set}</span>
         ${batchQuickSel('data-quick', g.quick || '', `Speed button for the set ${esc(g.name)}`)}
         <select data-preset aria-label="Preset for the set ${esc(g.name)}" data-tip="The set’s settings from a preset, without opening the editor. The print size stays as it is here.">${batchPresetOpts(g)}</select>
