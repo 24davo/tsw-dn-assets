@@ -1218,7 +1218,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .panel-h{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--ink);text-transform:none}
 .panel-bar .panel-opt{height:36px;padding:0 12px;font-size:13px;border-color:var(--line-strong)}
 .panel-bar .panel-opt .car{margin-bottom:3px}
-/* v215: compact bar under the art when the art area is under 900 px wide (.tight); under 780 px the size and key become small labels in the art area's corner (.corner). Both set in script. */
+/* v215: compact bar under the art when the art area is too narrow for one row (.tight); if that still wraps, the size and key become small labels in the art area's corner (.corner). Both measured in script. */
 .o-bottom.corner .stack{position:absolute;left:22px;bottom:calc(100% + 34px);flex-direction:row;align-items:center}
 .o-bottom.corner .stack > .tray{padding:0;border:0;background:none}
 .o-bottom.corner .legend{padding:3px 7px;font-size:11px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent)}
@@ -1230,6 +1230,12 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .o-bottom.tight #holdTray{flex-wrap:nowrap}
 .o-bottom.tight #holdTray .tg-hold{font-size:0}
 .o-bottom.tight #holdTray .tg-hold::after{content:"Hold";font-size:11px}
+.bt-edit{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}
+.bt-edit input{width:18px;height:18px;accent-color:#1f9d55;margin:0}
+/* v216: a tile dragged by its picture to another job */
+.bgroup.tile:not(.locked) .bt-pics{cursor:grab}
+.bo-head.over,.bo-grid.over{outline:2px dashed var(--accent);outline-offset:4px;border-radius:var(--r)}
+.bo-grid.over{background:var(--soft)}
 .size-notes{display:grid;gap:8px;padding:10px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
 </style>
 </head>
@@ -7556,8 +7562,12 @@ $('fileIn').addEventListener('change', e => { const list = [...e.target.files]; 
   window.addEventListener('resize', ask); fitBar(); }
 /* ---------- v215: compact bar under the art in a narrow window ---------- */
 { const ob = $('oBottom'); let was = null;
-  const syncTight = () => { const w = ob.clientWidth, on = w > 0 && w < 900 ? (w < 780 ? 2 : 1) : 0; if (on === was) return; was = on; ob.classList.toggle('tight', on > 0); ob.classList.toggle('corner', on > 1); window.dispatchEvent(new Event('resize')); };
-  try { new ResizeObserver(syncTight).observe(ob); } catch(e){} syncTight(); }
+  const right = ob.querySelector('.o-right'), stack = ob.querySelector('.stack'); let busy = false;
+  const set = n => { ob.classList.toggle('tight', n > 0); ob.classList.toggle('corner', n > 1); };
+  const wraps = () => ob.offsetHeight > $('zoomTray').offsetHeight + 6 || right.scrollWidth > right.clientWidth + 1; // more than one row of trays
+  const syncTight = () => { if (busy || !ob.clientWidth) return; busy = true; let on = 0; set(0); if (wraps()){ on = 1; set(1); if (wraps()){ on = 2; set(2); } }
+    busy = false; if (on !== was){ was = on; window.dispatchEvent(new Event('resize')); } };
+  try { const ro = new ResizeObserver(syncTight); ro.observe(ob); ro.observe(stack); } catch(e){} syncTight(); }
 /* ---------- welcome: the first screen when no design is open ---------- */
 const W_JOBS = [
   {k: 'one', t: 'Get one design ready', d: 'Set the size, pick a look, save a print-ready PNG.', pic: () => demoArt({glow: 'dots', name: 'AWESOME'})},
@@ -9474,11 +9484,12 @@ function renderBatch(){
       const sizeShort = g.items.length === 1 && (sized || batchOwnFixed(g.items[0])) ? batchSizeTxt(g, g.items[0]) : !sized ? 'no print size yet' : sizeTxt;
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}${L ? `<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>` : `<input class="bg-name bt-name" type="text" value="${esc(g.name)}" maxlength="60" aria-label="Set name" title="${esc(g.name)}" data-tip="The set’s name. Click and type to change it.">`}${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
-        <div class="bt-pics ${cls}">${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as edited and done by hand.">Edited</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
+        <div class="bt-pics ${cls}"${L ? '' : ' draggable="true"'}>${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`} title="${esc(it.name)}">${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as edited and done by hand.">Edited</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
         <div class="bt-line">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} edited` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
         <div class="bt-set${g.snap ? '' : ' todo'}" title="${esc(g.snap ? g.desc || 'Set up' : 'Not set up yet')}">${g.snap ? esc(g.desc || 'Set up') : 'Not set up yet'}</div>
+        ${(E => !E.length ? '' : `<label class="bt-edit" data-tip="Marks ${E.length === 1 ? 'this file' : 'these ' + E.length + ' files'} as edited and done by hand. It changes nothing in the file. Untick to take the mark off."><input type="checkbox" data-edit${E.every(x => x.chk) ? ' checked' : ''}${L ? ' disabled' : ''}> Edited by hand</label>`)(g.items.filter(x => x.own || x.chk))}
         <div class="bt-acts">${L ? '' : `<button class="btn small" type="button" data-act="setup"${g.items.length ? '' : ' disabled'} data-tip="Opens a file from this set in the editor. Set it up there, then choose Use for the set.">Open in editor</button>`}<button class="btn small" type="button" data-act="full" data-tip="Opens this set out: preset, Speed buttons, print size and every file.">Details</button></div></section>`;
     }
     const fold = batchView === 'tiles' && batchGroups.length > 1 && g.items.length ? '<button class="link" type="button" data-act="tile" data-tip="Folds this set back to a small card.">Show as a tile</button>' : '';
@@ -9677,26 +9688,47 @@ $('batchBody').addEventListener('keydown', e => { if (e.target.id === 'boNewName
 $('batchClose').addEventListener('click', () => { if (!batchBusy){ $('batch').hidden = true; $('batchBar').hidden = true; } });
 $('batchBarUndo').addEventListener('click', batchUndoGo);
 $('batchBody').addEventListener('dragstart', e => {
+  const tile = e.target.closest ? e.target.closest('.bgroup.tile .bt-pics') : null;
+  if (tile){ // v216: a whole tile, on its way to another job
+    const g = batchGroups.find(g => g.id === +tile.closest('.bgroup').dataset.g); if (batchBusy || !g || g.locked){ e.preventDefault(); return; }
+    batchDrag = {from: g.id, set: g}; $('batchBody').classList.add('set-drag');
+    try { e.dataTransfer.setData('text/plain', g.name); e.dataTransfer.effectAllowed = 'move'; } catch(err){} return;
+  }
   const cell = e.target.closest ? e.target.closest('.bitem') : null; if (!cell) return;
   const {g, it} = batchFind(cell); if (batchBusy || !g || !it || g.locked){ e.preventDefault(); return; }
   const some = g.items.some(x => x.on) && g.items.some(x => !x.on);
   batchDrag = {from: g.id, items: it.on && some ? g.items.filter(x => x.on) : [it]}; // a ticked file brings the other ticked ones with it
   try { e.dataTransfer.setData('text/plain', it.name); e.dataTransfer.effectAllowed = 'move'; } catch(err){}
 });
-const batchOverClear = keep => { for (const x of $('batchBody').querySelectorAll('.bgroup.over')) if (x !== keep) x.classList.remove('over'); };
+const batchOverClear = keep => { for (const x of $('batchBody').querySelectorAll('.bgroup.over, [data-o].over')) if (x !== keep && !(keep && keep.dataset.o != null && x.dataset.o === keep.dataset.o)) x.classList.remove('over'); };
+const batchJobZone = e => { const z = e.target.closest ? e.target.closest('[data-o]') : null; return z && batchOrderList()[+z.dataset.o] !== batchDrag.set.order ? z : null; }; // v216: another job's heading or row of tiles
 $('batchBody').addEventListener('dragover', e => {
   if (!batchDrag) return;
+  if (batchDrag.set){ const z = batchJobZone(e); batchOverClear(z); if (z){ e.preventDefault(); for (const x of $('batchBody').querySelectorAll(`[data-o="${z.dataset.o}"]`)) x.classList.add('over'); try { e.dataTransfer.dropEffect = 'move'; } catch(err){} } return; }
   const card = e.target.closest ? e.target.closest('.bgroup:not(.locked)') : null, ok = card && +card.dataset.g !== batchDrag.from;
   batchOverClear(ok ? card : null);
   if (ok){ e.preventDefault(); card.classList.add('over'); try { e.dataTransfer.dropEffect = 'move'; } catch(err){} }
 });
 $('batchBody').addEventListener('drop', e => {
   if (!batchDrag) return;
+  if (batchDrag.set){ const z = batchJobZone(e), g = batchDrag.set; batchDrag = null; batchOverClear(null); $('batchBody').classList.remove('set-drag');
+    if (z && batchGroups.includes(g) && !g.locked){ e.preventDefault(); e.stopPropagation(); const o = batchOrderList()[+z.dataset.o], mate = batchGroups.find(x => x.order === o && x !== g);
+      batchMark(`moved “${g.name}” to ${o || 'the sets with no job'}`); g.order = o; g.orderNote = mate ? mate.orderNote : ''; g.fold = false;
+      batchGroups.splice(batchGroups.indexOf(g), 1); { let at = -1; batchGroups.forEach((x, i) => { if (x.order === o) at = i; }); batchGroups.splice(at < 0 ? batchGroups.length : at + 1, 0, g); } // it lands at the end of its new job
+      batchKeepSoon(); renderBatch(); toast(`“${g.name}” moved to ${o || 'the sets with no job'}.`); }
+    return; }
   const card = e.target.closest ? e.target.closest('.bgroup:not(.locked)') : null, d = batchDrag; batchDrag = null; batchOverClear(null);
   const to = card && batchGroups.find(g => g.id === +card.dataset.g);
   if (to && to.id !== d.from){ e.preventDefault(); e.stopPropagation(); batchMove(d.items, to); }
 });
-$('batchBody').addEventListener('dragend', () => { batchDrag = null; batchOverClear(null); });
+$('batchBody').addEventListener('change', e => { // v216: the tile's Edited by hand tick
+  if (!e.target.matches || !e.target.matches('.bt-edit input[data-edit]')) return;
+  const g = batchGroups.find(g => g.id === +e.target.closest('.bgroup').dataset.g); if (!g || g.locked) return;
+  const on = e.target.checked; batchMark(`${on ? 'marked' : 'unmarked'} “${g.name}” as edited`);
+  for (const x of g.items) if (x.own || x.chk) x.chk = on; if (!on) for (const x of g.items) x.chk = false;
+  batchKeepSoon(); renderBatch();
+});
+$('batchBody').addEventListener('dragend', () => { batchDrag = null; batchOverClear(null); $('batchBody').classList.remove('set-drag'); });
 $('batchStop').addEventListener('click', () => { batchStopped = true; $('batchBusyTxt').textContent = 'Stopping…'; });
 
 // the set's settings for one file: the same settings, and the width that keeps the set's scale
@@ -9804,7 +9836,7 @@ async function batchOwnSave(){ // v139: the design on screen becomes this file's
   batchMark(`the own edit of ${it.name}`);
   it.own = {snap: src, strokes: art.strokes.slice(0, art.strokesN).map(k => ({...k})), strokesN: art.strokesN, rot: art.rot || 0, srcW: art.srcW || 0, srcH: art.srcH || 0, sized, thumb,
     desc: (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + (isDtg() ? 'DTG' : isAsis() ? 'As it is' : lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`))};
-  it.saved = false;
+  it.saved = false; it.chk = true; // v216: edited by hand in the editor
   batchKeepSoon(); batchLeaveTab();
   toast(`${it.name} has its own edit. It stays in “${g.name}” and saves with it.`);
 }
@@ -9817,6 +9849,7 @@ function batchNoteApply(one){
   batchMark(`the set-up of “${g.name}”`);
   const lost = !!(art.strokesN || art.rot || src.rules.some(R => R.area));
   if (it && it.own) it.own = null; // this file's settings are the set's now
+  if (it) it.chk = true; // v216: this file was opened and saved back by hand
   if (!full) g.trim = true; else if (it && it.tb && (it.tb.w < it.w || it.tb.h < it.h)) g.trim = false; // cropped in here: the set trims; the whole file: it doesn't
   if (g.fit === 'w') g.fitMm = round1(st.widthCm*10); else if (g.fit === 'h') g.fitMm = round1(st.widthCm*10*art.h/art.w); else g.scale = st.widthCm/(art.w*f);
   g.scaleFrom = 'user'; g.preset = null; g.quick = '';
