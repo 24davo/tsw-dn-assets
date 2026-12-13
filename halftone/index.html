@@ -1996,7 +1996,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 
       <section class="group tune" id="outlineGroup">
         <h2>Outline</h2>
-        <p class="f-note"><span>A band of colour around the design: the shirt colour, or any colour you pick.</span><span class="more-x" hidden> In the shirt colour it blends into the tee and holds fine or broken detail together. In another colour it is a border that prints. Gaps narrower than twice the width fill in. Where the art runs to the side of the file, the file grows to fit, so the outline is the same width all round and never cut off. Check it on White base, On white or the Ink map.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <p class="f-note"><span>A band of colour around the design: the shirt colour, any colour you pick, or the design’s own colours.</span><span class="more-x" hidden> In the shirt colour it blends into the tee and holds fine or broken detail together. In another colour it is a border that prints. Gaps narrower than twice the width fill in. Where the art runs to the side of the file, the file grows to fit, so the outline is the same width all round and never cut off. Check it on White base, On white or the Ink map.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         <div class="field">
           <label class="check-row"><input type="checkbox" id="backOn"> Add an outline</label>
           <div class="trace-body" id="backBody" hidden>
@@ -2007,7 +2007,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             </div>
             <div class="field">
               <div class="f-head"><span id="backColLbl">Colour</span></div>
-              <div class="chips" id="backCols" role="group" aria-labelledby="backColLbl"><button class="chip" type="button" id="backFollow" data-backcol="">Shirt colour</button><button class="chip" type="button" data-backcol="#ffffff">White</button><button class="chip" type="button" data-backcol="#000000">Black</button></div>
+              <div class="chips" id="backCols" role="group" aria-labelledby="backColLbl"><button class="chip" type="button" id="backOwnBtn" data-tip="Each bit of the outline takes the colour of the design right beside it, so a red part gets a red outline and a blue part a blue one. It thickens the design in its own colours.">Design’s own colours</button><button class="chip" type="button" id="backFollow" data-backcol="">Shirt colour</button><button class="chip" type="button" data-backcol="#ffffff">White</button><button class="chip" type="button" data-backcol="#000000">Black</button></div>
               <div class="knock"><span class="colorbox"><input type="color" id="backPick" value="#111111" aria-label="Outline colour"></span><span id="backTxt">Follows the shirt colour</span></div>
             </div>
           </div>
@@ -2179,7 +2179,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <span class="bb-main"><button class="btn back" type="button" id="batchClose" data-tip="Closes Batch and goes back to the design in the editor. Your sets stay as they are."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg>Back to the editor</button>
       <h2 id="batchTitle" data-tip="One lot of settings for each set of files. Tick the sets you want, then process them all at once.">Batch</h2>
       <span class="bb-set"><button class="btn" type="button" id="batchNew" data-tip="Start a job: type its order number or customer name, then add its files. Each file becomes its own tile under the job.">New job</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
-      <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button></span>
+      <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button><button class="btn small" type="button" id="batchAllTiles" hidden data-tip="Folds every opened-out set back to a small card.">Show all as tiles</button></span>
       <span class="bb-find"><input class="batch-find" id="batchFind" type="search" maxlength="40" placeholder="Show only… e.g. front" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area.">
       <button class="btn bb-more" type="button" id="batchOptsBtn" aria-expanded="false" aria-controls="batchOpts" data-tip="Sort, Join ticked sets, the production label and how files are zipped.">Options<i class="car" aria-hidden="true"></i></button></span></span>
       <span class="bb-out"><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked set that is ready, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked set that is ready and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn" type="button" id="batchToBoard" hidden disabled data-tip="Works out every ticked set that is ready and sends each finished print file to its own job on the Workboard, ready to download at the RIP station. Nothing is saved to this computer.">Send ticked to the Workboard</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked set that is ready, and saves one zip with every file in one folder.">Process ticked sets</button></span>
@@ -3404,13 +3404,13 @@ function engine(){
       }
     }
     if (p.backing && p.backing.px > 0){
-      const n = w*h, ink = new Uint8Array(n), edge = new Uint8Array(n), [er, eg, eb] = p.backing.rgb;
+      const n = w*h, ink = new Uint8Array(n), edge = new Uint8Array(n), [er, eg, eb] = p.backing.rgb, own = !!p.backing.own, near = own ? new Int32Array(n) : null; // near: the printing pixel each bit of the band is closest to
       for (let k = 0; k < n; k++) if (cls[k] >= 3) ink[k] = 1;
       { // every clear pixel within the width of the ink, by true distance: an even band with round corners
-        const R = p.backing.px, lim = R*R + R, BIG = 1e7, gd = new Uint16Array(n), CAP = R + 1;
+        const R = p.backing.px, lim = R*R + R, BIG = 1e7, gd = new Uint16Array(n), CAP = R + 1, gy = own ? new Int16Array(n) : null; // gy: which way (and how far) that ink is, for the own-colour outline
         for (let x = 0; x < w; x++){ // gd: how far up or down the nearest ink is, capped just past the width
-          let dd = CAP; for (let y = 0, k = x; y < h; y++, k += w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); gd[k] = dd; }
-          dd = CAP; for (let y = h - 1, k = (h - 1)*w + x; y >= 0; y--, k -= w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); if (dd < gd[k]) gd[k] = dd; }
+          let dd = CAP; for (let y = 0, k = x; y < h; y++, k += w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); gd[k] = dd; if (gy) gy[k] = -dd; }
+          dd = CAP; for (let y = h - 1, k = (h - 1)*w + x; y >= 0; y--, k -= w){ dd = ink[k] ? 0 : Math.min(CAP, dd + 1); if (dd < gd[k]){ gd[k] = dd; if (gy) gy[k] = dd; } }
         }
         const f = new Float64Array(w), v = new Int32Array(w), z = new Float64Array(w + 1);
         for (let y = 0; y < h; y++){
@@ -3426,11 +3426,11 @@ function engine(){
           for (let q = 0, kk = 0; q < w; q++){
             while (z[kk + 1] < q) kk++;
             if (ink[row + q]) continue;
-            const dx = q - v[kk]; if (dx*dx + f[v[kk]] <= lim) edge[row + q] = 1;
+            const dx = q - v[kk]; if (dx*dx + f[v[kk]] <= lim){ edge[row + q] = 1; if (near) near[row + q] = (y + gy[row + v[kk]])*w + v[kk]; }
           }
         }
       }
-      for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; out[j] = er; out[j+1] = eg; out[j+2] = eb; out[j+3] = 255; on++; }
+      for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; if (own){ const i = near[k]*4; out[j] = out[i]; out[j+1] = out[i+1]; out[j+2] = out[i+2]; } else { out[j] = er; out[j+1] = eg; out[j+2] = eb; } out[j+3] = 255; on++; }
     }
     return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, pinPx, flat};
   }
@@ -3653,7 +3653,7 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 30, thin: true,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
 const KEEP = ['look','fullBoost','fullDark','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
@@ -3812,7 +3812,7 @@ function paramsBase(){
           hlv: st.finish === 'cut' || hlvIdentity() ? null : {b: st.hb/100, g: st.hg, w: st.hw/100, ob: st.hob/100, ow: st.how/100},
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
-          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt), max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
+          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backOwn || st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt), own: !!st.backOwn, max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
           fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null,
           smooth: st.finish === 'cut' ? [0, 2, 4, 7][st.smooth | 0] || 0 : 0,
           tex: st.tex ? {px: Math.max(1, Math.round(st.tex/25.4*DPI)), kind: TEX_NAMES[st.texKind] ? st.texKind : 'rough', seed: st.texSeed | 0} : null};
@@ -3945,6 +3945,8 @@ function drawArt(ctx, W, H){ // the cropped art at W × H, with the touch-ups
     if (W*H <= 16e6){ baseCanvas = baseCanvas || document.createElement('canvas'); baseCanvas.width = W; baseCanvas.height = H; baseCanvas.getContext('2d').drawImage(ctx.canvas, 0, 0); baseKey = key; }
     else { baseCanvas = null; baseKey = ''; }
   }
+  { const want = W/c.w; if (want > (art.lsWant || 1)*1.02) art.lsWant = Math.min(want, 16); } // v217: the print has more pixels than the file: finer touch-ups
+  if (art.strokesN && art.eraseL && editLs(art) > art.ls*1.02){ art.eraseL = art.paintL = null; rebuildEdits(art); }
   if (art.strokesN && art.eraseL){
     const ls = art.ls;
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -5074,19 +5076,20 @@ function pickPaint(p){
   if (d[3] < 8){ toast('That spot is clear. Click on a colour in the art.'); syncBrush(); return; }
   st.paintHex = rgbHex(d[0], d[1], d[2]); remember(); syncBrush(); toast(`Painting with ${st.paintHex.toUpperCase()}.`);
 }
+const editLs = a => Math.min(4000/Math.max(a.fullW, a.fullH), Math.max(1, a.lsWant || 1)); // layer pixels per file pixel
+const fillLs = a => Math.min(1, 4000/Math.max(a.fullW, a.fullH)); // Click to clear works at the file's own pixels
 function editLayers(a){
   if (a.eraseL) return;
-  a.ls = Math.min(1, 4000/Math.max(a.fullW, a.fullH));
+  a.ls = editLs(a); // v217: up to the print's own resolution
   const mk = () => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(a.fullW*a.ls)); c.height = Math.max(1, Math.round(a.fullH*a.ls)); return c; };
   a.eraseL = mk(); a.paintL = mk();
 }
 const fillBase = new WeakMap(), fillMasks = new WeakMap(); // the art at the touch-up layers' size, and each click's patch
 function fillMask(a, s){ // Click to clear: the patch of colour joined to the click, as a canvas the size of the touch-up layers
-  editLayers(a);
-  const W = a.eraseL.width, H = a.eraseL.height; let hit = fillMasks.get(s); if (hit && hit.el === a.el && hit.W === W) return hit.m;
+  const fs = fillLs(a), W = Math.max(1, Math.round(a.fullW*fs)), H = Math.max(1, Math.round(a.fullH*fs)); let hit = fillMasks.get(s); if (hit && hit.el === a.el && hit.W === W) return hit.m;
   let base = fillBase.get(a);
   if (!base || base.el !== a.el || base.W !== W){ const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(a.el, 0, 0, W, H); base = {el: a.el, W, d: x.getImageData(0, 0, W, H).data}; fillBase.set(a, base); }
-  const d = base.d, n = W*H, sx = Math.floor(s.pts[0]*a.ls), sy = Math.floor(s.pts[1]*a.ls); let m = null;
+  const d = base.d, n = W*H, sx = Math.floor(s.pts[0]*fs), sy = Math.floor(s.pts[1]*fs); let m = null;
   if (sx >= 0 && sy >= 0 && sx < W && sy < H && d[(sy*W + sx)*4 + 3] >= 8){
     const j0 = (sy*W + sx)*4, r0 = d[j0], g0 = d[j0+1], b0 = d[j0+2], tol = Math.max(2, Math.min(60, +s.tol || 15))*2.55;
     const far = k => { const j = k*4; if (d[j+3] < 8) return 999; const a1 = Math.abs(d[j] - r0), a2 = Math.abs(d[j+1] - g0), a3 = Math.abs(d[j+2] - b0); return a1 > a2 ? (a1 > a3 ? a1 : a3) : (a2 > a3 ? a2 : a3); };
@@ -5107,7 +5110,7 @@ function fillMask(a, s){ // Click to clear: the patch of colour joined to the cl
 }
 function applyStroke(a, s){
   editLayers(a);
-  if (s.mode === 'fill'){ const m = fillMask(a, s); if (m){ a.eraseL.getContext('2d').drawImage(m, 0, 0); const x = a.paintL.getContext('2d'); x.save(); x.globalCompositeOperation = 'destination-out'; x.drawImage(m, 0, 0); x.restore(); } return; }
+  if (s.mode === 'fill'){ const m = fillMask(a, s); if (m){ const LW = a.eraseL.width, LH = a.eraseL.height, e = a.eraseL.getContext('2d'); e.save(); e.imageSmoothingEnabled = true; e.imageSmoothingQuality = 'high'; e.drawImage(m, 0, 0, LW, LH); e.restore(); const x = a.paintL.getContext('2d'); x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'destination-out'; x.drawImage(m, 0, 0, LW, LH); x.restore(); } return; }
   const ls = a.ls, p = s.pts;
   const draw = (L, op, colour) => {
     const x = L.getContext('2d'); x.save(); x.globalCompositeOperation = op; x.strokeStyle = colour;
@@ -5611,7 +5614,7 @@ shirtTray.addEventListener('click', e => { const b = e.target.closest('button.sw
 $('shirtPick').addEventListener('input', e => { st.shirt = e.target.value; shirtPicked(); syncShirt(); remember(); render(); if ((st.look !== 'edges' && !st.knock) || st.blkOn || st.dtg) schedule(); });
 
 const pxMm = v => v ? `${(v*25.4/DPI).toFixed(2)} mm · ${v} px` : 'Off'; // edge widths: print pixels at 300 dpi
-const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1};
+const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1};
 const TEX_NAMES = {rough: 'Rough', brush: 'Brush', torn: 'Torn', speck: 'Speckle'};
 var fadeRoom = {l: 0, t: 0, r: 0, b: 0}; // the room the engine added round the design for an outward fade, in print pixels
 const hasRoom = () => !!(fadeRoom.l || fadeRoom.t || fadeRoom.r || fadeRoom.b);
@@ -5631,15 +5634,17 @@ function syncBack(){
   $('backOn').checked = st.back > 0; $('backBody').hidden = !st.back;
   if (st.back){ backWas = st.back; } else { $('back').value = backWas; $('backOut').textContent = pxMm(backWas); }
   $('backPick').value = c;
-  $('backTxt').textContent = st.backHex ? `Set by hand: ${st.backHex.toUpperCase()}` : st.shirtOff ? 'Pick a colour here, or choose the shirt colour first.' : `Follows the shirt colour: ${st.shirt.toUpperCase()}`;
+  $('backTxt').textContent = st.backOwn ? 'Each bit of the outline takes the colour of the design beside it.' : st.backHex ? `Set by hand: ${st.backHex.toUpperCase()}` : st.shirtOff ? 'Pick a colour here, or choose the shirt colour first.' : `Follows the shirt colour: ${st.shirt.toUpperCase()}`;
   for (const b of $('backChips').children) b.setAttribute('aria-pressed', String(+b.dataset.back === (st.back || backWas)));
-  for (const b of $('backCols').children) b.setAttribute('aria-pressed', String((b.dataset.backcol || null) === (st.backHex || null)));
+  for (const b of $('backCols').children) b.setAttribute('aria-pressed', String(b.id === 'backOwnBtn' ? !!st.backOwn : !st.backOwn && (b.dataset.backcol || null) === (st.backHex || null)));
+  $('backPick').closest('.colorbox').style.opacity = st.backOwn ? '.4' : '';
 }
 $('backChips').addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (!b) return; st.back = backWas = +b.dataset.back; syncSliders(); noteChange(`Outline ${pxMm(st.back)}`); schedule(); });
-$('backCols').addEventListener('click', e => { const b = e.target.closest('[data-backcol]'); if (!b || !b.dataset.backcol) return; st.backHex = b.dataset.backcol; syncBack(); noteChange(`Outline colour ${st.backHex.toUpperCase()}`); schedule(); });
+$('backCols').addEventListener('click', e => { const b = e.target.closest('[data-backcol]'); if (!b || !b.dataset.backcol) return; st.backHex = b.dataset.backcol; st.backOwn = false; syncBack(); noteChange(`Outline colour ${st.backHex.toUpperCase()}`); schedule(); });
 $('backOn').addEventListener('change', e => { st.back = e.target.checked ? backWas : 0; syncSliders(); noteChange(st.back ? `Outline ${pxMm(st.back)}` : 'Outline off'); schedule(); });
-$('backPick').addEventListener('input', e => { st.backHex = e.target.value.toLowerCase(); syncBack(); schedule(); });
-$('backFollow').addEventListener('click', () => { st.backHex = null; syncBack(); noteChange('Outline colour follows the shirt'); schedule(); });
+$('backPick').addEventListener('input', e => { st.backHex = e.target.value.toLowerCase(); st.backOwn = false; syncBack(); schedule(); });
+$('backOwnBtn').addEventListener('click', () => { st.backOwn = true; syncBack(); noteChange('Outline in the design’s own colours'); schedule(); });
+$('backFollow').addEventListener('click', () => { st.backHex = null; st.backOwn = false; syncBack(); noteChange('Outline colour follows the shirt'); schedule(); });
 const SHARP_KEYS = {sharp: 0, sradius: 1, noise: 0};
 const BG_KEYS = {bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4};
 function thruHex(){ return st.thruHex === 'shirt' ? st.shirt : (st.thruHex || '#ffffff'); } // hoisted: the engine's settings ask early
@@ -7979,7 +7984,7 @@ const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJP
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
 const ONE_KEYS = {one: 0, oneHex: null, oneTol: 10}; // Deepen one colour: what a preset from before v184 means
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'smooth', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'smooth', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'backOwn', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -8387,7 +8392,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   flatBg: v => ({auto: 'Tracing background: Auto', black: 'Tracing background: Black', white: 'Tracing background: White', own: 'Tracing background: own colour', off: 'Tracing background off'}[v] || 'Tracing background'), flatBgHex: v => `Tracing background ${String(v).toUpperCase()}`,
   bgOn: v => v ? 'Background removed' : 'Background kept', bgTol: v => `Background tolerance ${v}%`, bgHex: v => v ? `Background colour ${v.toUpperCase()}` : 'Background colour found on the edge',
   sharp: v => v ? `Sharpen ${v}%` : 'Sharpen off', sradius: v => `Sharpen radius ${(+v).toFixed(1)} px`,
-  back: v => v ? `Outline ${pxMm(v)}` : 'Outline off', backHex: v => v ? `Outline colour ${v.toUpperCase()}` : 'Outline colour follows the shirt',
+  back: v => v ? `Outline ${pxMm(v)}` : 'Outline off', backHex: v => v ? `Outline colour ${v.toUpperCase()}` : 'Outline colour follows the shirt', backOwn: v => v ? 'Outline in the design’s own colours' : 'Outline in one colour',
   tex: v => v ? `Textured edge ${v} mm` : 'Textured edge off', texKind: v => `Textured edge: ${TEX_NAMES[v] || 'Rough'}`, texSeed: () => 'Textured edge shuffled', fade: v => v ? `Fade the edge ${v} mm` : 'Fade the edge off', fadeDir: v => v === 'spread' ? 'Fade the edge outward, dots spread' : v === 'out' ? 'Fade the edge outward, dots shrink' : 'Fade the edge inward',
   hard: v => v ? `Hard edge ${v}%` : 'Hard edge off', edge: v => v ? `Trim the edge ${pxMm(v)}` : 'Trim the edge off', etol: v => `Trim colour tolerance ${v}%`, emode: v => v === 'near' ? 'Trim the knock-out colour only' : 'Trim any colour'};
 function snapshot(){
@@ -8599,7 +8604,7 @@ const SUMS = { // short, so a title stays on one line
   toneGroup: () => { const l = densLevel(); return `Dots · ${l ? DENS_NAMES[l] : `own ${st.drop}/${st.solid}%`}` + (hlvIdentity() ? '' : ' · levels') + (st.mid || st.con ? ' · ink ±' : ''); },
   inkGroup: () => `${INK_NAMES[st.ink] || 'Original colours'} · black ${st.blkOn ? st.blk + '%' : 'as is'}`,
   edgeGroup: () => { const p = []; if (st.hard && st.finish !== 'cut') p.push(`hard ${st.hard}%`); if (st.fade && st.finish !== 'cut') p.push(`fade ${st.fade} mm ${st.fadeDir === 'spread' ? 'out, spread' : st.fadeDir === 'out' ? 'out' : 'in'}`); if (st.tex) p.push(`${(TEX_NAMES[st.texKind] || 'Rough').toLowerCase()} texture ${st.tex} mm`); if (st.smooth && st.finish === 'cut') p.push(`smoothed ${['', 'light', 'medium', 'strong'][st.smooth | 0]}`); if (st.edge) p.push(`trim ${st.edge} px`); return p.length ? p.join(' · ').replace(/^./, c => c.toUpperCase()) : 'Off'; },
-  outlineGroup: () => st.back ? `${({3: '0.25', 6: '0.5', 12: '1', 24: '2', 36: '3'})[st.back] || +(st.back*25.4/DPI).toFixed(1)} mm · ${st.backHex ? st.backHex.toUpperCase() : 'shirt colour'}` : 'Off',
+  outlineGroup: () => st.back ? `${({3: '0.25', 6: '0.5', 12: '1', 24: '2', 36: '3'})[st.back] || +(st.back*25.4/DPI).toFixed(1)} mm · ${st.backOwn ? 'own colours' : st.backHex ? st.backHex.toUpperCase() : 'shirt colour'}` : 'Off',
   touchGroup: () => art && art.strokesN ? `${art.strokesN} touch-up${art.strokesN === 1 ? '' : 's'}` : 'None',
   checkGroup: () => checkWarns ? `${checkWarns} to check` : 'Ready'
 };
@@ -8730,7 +8735,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
@@ -8796,8 +8801,8 @@ const STEP_RESETS = {
               reset: () => { art.smooth = false; art.sizeFrom = sizeAsOpened(art); setWidth(openedWidth(), true); buildSrcSoon(); }},
   knockGroup: {name: 'Knock out', vals: () => ({k0: lookVal('k0'), k1: lookVal('k1'), ktol: DEFAULTS.ktol, knock: null, clean: DEFAULTS.clean, rich: DEFAULTS.rich})},
   rangeGroup: {name: 'Parts', same: sameRules, reset: () => { rules = []; activeRule = 0; if (st.look === 'shadows') ensureShadowRule(); else syncRules(); }},
-  edgeGroup: {name: 'Edge', vals: () => { const {back, backHex, ...v} = EDGE_KEYS; return v; }},
-  outlineGroup: {name: 'Outline', vals: () => ({back: 0, backHex: null})},
+  edgeGroup: {name: 'Edge', vals: () => { const {back, backHex, backOwn, ...v} = EDGE_KEYS; return v; }},
+  outlineGroup: {name: 'Outline', vals: () => ({back: 0, backHex: null, backOwn: false})},
   bgGroup: {name: 'Background', vals: () => ({...BG_KEYS})},
   sharpGroup: {name: 'Sharpen & smooth', vals: () => ({...SHARP_KEYS})},
   touchGroup: {name: 'Touch up', same: () => !art || !art.strokesN, reset: () => { art.strokesN = 0; rebuildEdits(art); buildSrcSoon(); }},
@@ -9291,6 +9296,7 @@ function batchQuicks(){
   return SPEED_BUILT.map((B, i) => ({q: 'b' + i, label: B.label, tip: B.tip || ((B.starter && STARTERS.find(x => x.name === B.starter)) || {}).desc || ''}))
     .concat(slots.map((p, i) => p ? {q: 'o' + i, label: p.name, tip: 'One of your own buttons' + (p.trim ? ', with trim to the art' : '') + '.'} : null).filter(Boolean));
 }
+const batchQuickSel = (attr, cur, label, off) => `<select ${attr} aria-label="${label}"${off || ''} data-tip="One click sets the whole job up: pick a Speed button from the list. The print size stays as it is here."><option value="">${cur === null ? 'Mixed' : 'Speed button…'}</option>${batchQuicks().map(Q => `<option value="${Q.q}"${cur === Q.q[0] + ':' + Q.label ? ' selected' : ''} title="${esc(Q.tip)}">${esc(Q.label)}</option>`).join('')}</select>`;
 function batchUseQuick(g, q){
   const i = +q.slice(1); let p = null, where = 'l', label = '';
   if (q[0] === 'b'){ const B = SPEED_BUILT[i]; if (!B) return; label = B.label; if (B.make) p = B.make(true); else { p = STARTERS.find(x => x.name === B.starter); where = 'b'; } }
@@ -9367,8 +9373,7 @@ function batchAllStrip(dup){
     html += `<div class="bg-head"><h3 class="ball-title"><button class="bo-fold" type="button" data-act="allfold" aria-expanded="${batchAllOpen}" data-tip="${batchAllOpen ? 'Fold this away.' : 'Opens the Speed buttons, preset and print size for every ticked set at once.'}"><i aria-hidden="true"></i>All ticked sets</button></h3><span class="bg-count">${ticked} of ${batchGroups.length} sets ticked${locked ? ` · ${locked} locked, left as ${locked === 1 ? 'it is' : 'they are'}` : ''}</span><span class="bg-grow"></span>
       <button class="link" type="button" data-act="alltick">Tick all sets</button><button class="link" type="button" data-act="allnone">Untick all sets</button></div>`;
     if (batchAllOpen) html += `<p class="ball-note">${T.length ? `A change here goes to ${T.length === 1 ? 'the one ticked set' : `all ${T.length} ticked sets`} at once. Undo takes it back in one step.` : 'Tick the sets to change, then set them all here in one go.'}</p>
-    <div class="bg-quick"><span>Speed buttons</span>${batchQuicks().map(Q => `<button class="chip" type="button" data-act="allquick" data-q="${Q.q}" aria-pressed="${quick === Q.q[0] + ':' + Q.label}"${off} data-tip="${esc(Q.tip)}">${esc(Q.label)}</button>`).join('')}</div>
-    <div class="bg-quick"><span>Preset</span><select data-allpreset aria-label="Preset for all ticked sets"${off}>${batchPresetOpts({preset: pre && T[0].preset ? T[0].preset : null})}</select></div>
+    <div class="bg-quick"><span>Set-up</span>${batchQuickSel('data-allquick', T.length > 1 && quick === null ? null : quick || '', 'Speed button for all ticked sets', off)}<select data-allpreset aria-label="Preset for all ticked sets"${off}>${batchPresetOpts({preset: pre && T[0].preset ? T[0].preset : null})}</select></div>
     <div class="bg-quick"><span>Print size</span>
       <select data-allfit aria-label="How all ticked sets are sized"${off}><option value=""${fit ? '' : ' selected'}>${T.length > 1 && !fit ? 'Mixed' : 'Choose…'}</option><option value="s"${fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
       <label class="bg-w"><input type="number" inputmode="decimal" min="5" max="500" step="1" data-allw value="${mm || ''}" placeholder="${mm === null && T.length > 1 ? 'mixed' : 'mm'}"${off}> mm ${fit === 'h' ? 'tall' : fit ? 'wide' : ''}</label>
@@ -9403,7 +9408,8 @@ function batchAllClick(b){
 function batchAllChange(T){
   const G = batchAllTargets(); if (!G.length){ renderBatch(); return; }
   const n = `${G.length} set${G.length === 1 ? '' : 's'}`;
-  if (T.hasAttribute('data-allpreset')){ if (!T.value) return; batchMark(`the preset on ${n}`); for (const g of G) batchUsePreset(g, T.value); batchBar(`Preset set on ${n}.`); }
+  if (T.hasAttribute('data-allquick')){ if (!T.value) return; const lab = T.options[T.selectedIndex].textContent; batchMark(`the Speed button on ${n}`); for (const g of G) batchUseQuick(g, T.value); batchBar(`${lab} set on ${n}.`); }
+  else if (T.hasAttribute('data-allpreset')){ if (!T.value) return; batchMark(`the preset on ${n}`); for (const g of G) batchUsePreset(g, T.value); batchBar(`Preset set on ${n}.`); }
   else if (T.hasAttribute('data-allfit')){ if (!T.value){ renderBatch(); return; } batchMark(`how ${n} are sized`); for (const g of G){ batchFit(g, T.value); for (const x of g.items) x.saved = false; } }
   else if (T.hasAttribute('data-alltrim')){ batchMark(`trim on ${n}`); for (const g of G){ g.trim = T.checked; for (const x of g.items) x.saved = false; } batchBar(`Trim ${T.checked ? 'on' : 'off'} for ${n}.`); }
   else if (T.hasAttribute('data-allw')){
@@ -9423,6 +9429,7 @@ const batchAsTile = g => batchView === 'tiles' && !g.full && g.items.length > 0 
 function batchSetView(v){ batchView = v; try { localStorage.setItem('tsw-ge-batch-view', v); } catch(e){} if (v === 'tiles') for (const g of batchGroups) g.full = false; renderBatch(); }
 $('batchViewTiles').addEventListener('click', () => batchSetView('tiles'));
 $('batchViewList').addEventListener('click', () => batchSetView('list'));
+$('batchAllTiles').addEventListener('click', () => batchSetView('tiles'));
 /* v196: the order things are shown in, and "show only". Display only: the sets and files stay where they are. */
 let batchSort = 'added', batchOnly = ''; try { const v = localStorage.getItem('tsw-ge-batch-sort'); if (v === 'name' || v === 'area') batchSort = v; } catch(e){}
 const batchCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
@@ -9454,6 +9461,7 @@ $('batchBody').addEventListener('click', e => {
 });
 function renderBatch(){
   $('batchViewTiles').setAttribute('aria-pressed', String(batchView === 'tiles')); $('batchViewList').setAttribute('aria-pressed', String(batchView === 'list'));
+  $('batchAllTiles').hidden = !(batchView === 'tiles' && batchGroups.length > 1 && batchGroups.some(g => g.full && g.items.length));
   syncBatchTools();
   const run = batchGroups.filter(g => g.on && batchReady(g)).length;
   $('batchCheckLast').hidden = !chkItems.length; $('batchCheck').disabled = !run; $('batchToGang').disabled = !run; $('batchRun').disabled = !run; { const el = $('batchToBoard'), n = pfOn ? batchBoardN(batchGroups.filter(g => g.on)) : 0; el.hidden = !pfOn || !batchGroups.some(g => g.items.some(it => batchBoardIds(it).length)); el.disabled = !n; el.textContent = n ? `Send ${n} ticked to the Workboard` : 'Send ticked to the Workboard'; } $('batchRun').textContent = run ? `Process ${run} ticked set${run === 1 ? '' : 's'}` : 'Process ticked sets';
@@ -9513,11 +9521,11 @@ function renderBatch(){
         <button class="link" type="button" data-act="lock" data-tip="Keeps this set as it is: its settings, size and files can’t change until you unlock it. It still saves with Process ticked sets.">Lock</button>
         <button class="link" type="button" data-act="del">Remove set</button>${fold}</div>
       <div class="bg-set"><span>${set}</span>
+        ${batchQuickSel('data-quick', g.quick || '', `Speed button for the set ${esc(g.name)}`)}
         <select data-preset aria-label="Preset for the set ${esc(g.name)}" data-tip="The set’s settings from a preset, without opening the editor. The print size stays as it is here.">${batchPresetOpts(g)}</select>
         <span class="bg-grow"></span>
         <button class="btn" type="button" data-act="setup"${on.length || g.items.length ? '' : ' disabled'}>${g.snap ? 'Check or change on a file' : 'Set up on a file'}</button>
         ${save}${(n => n ? `<button class="btn" type="button" data-act="board" data-tip="Works out these files and sends each one to its own job on the Workboard, ready to download at the RIP station.">Send ${n} to the Workboard</button>` : '')(pfOn ? ready.filter(it => batchBoardIds(it).length).length : 0)}</div>
-      <div class="bg-quick"><span>Speed buttons</span>${quicks.map(Q => `<button class="chip" type="button" data-act="quick" data-q="${Q.q}" aria-pressed="${g.quick === Q.q[0] + ':' + Q.label}" data-tip="${esc(Q.tip)}">${esc(Q.label)}</button>`).join('')}</div>
       <div class="bg-quick"><span>Print size</span>
         <select data-fit aria-label="How the set ${esc(g.name)} is sized" data-tip="One scale: the widest file prints at the size here and the others follow, so letters are the same height on every file. Same width or same height: every file is made that wide or that tall."><option value="s"${g.fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${g.fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${g.fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
         <label class="bg-w"><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm"${g.items.length ? '' : ' disabled'}> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>
@@ -9607,12 +9615,13 @@ $('batchBody').addEventListener('change', e => {
   const {g, it} = batchFind(e.target); if (!g) return;
   const T = e.target;
   if (T.classList.contains('bg-tick') || !g.locked) batchMark(T.classList.contains('bg-tick') ? `the tick on the set “${g.name}”` : T.classList.contains('bi-tick') && it ? `the tick on ${it.name}` : T.classList.contains('bg-job') ? `the job of “${g.name}”` : T.classList.contains('bg-name') ? `renamed “${g.name}”`
-    : T.hasAttribute('data-preset') ? `the preset on “${g.name}”` : T.hasAttribute('data-trim') ? `trim on “${g.name}”` : `the print size of “${g.name}”`);
+    : T.hasAttribute('data-quick') ? `the Speed button on “${g.name}”` : T.hasAttribute('data-preset') ? `the preset on “${g.name}”` : T.hasAttribute('data-trim') ? `trim on “${g.name}”` : `the print size of “${g.name}”`);
   if (e.target.classList.contains('bg-tick')) g.on = e.target.checked;
   else if (g.locked){ renderBatch(); return; }
   else if (e.target.classList.contains('bi-tick') && it) it.on = e.target.checked;
   else if (e.target.hasAttribute('data-fit')){ batchFit(g, e.target.value); for (const x of g.items) x.saved = false; }
   else if (e.target.hasAttribute('data-trim')){ g.trim = e.target.checked; for (const x of g.items) x.saved = false; }
+  else if (e.target.hasAttribute('data-quick')){ if (e.target.value) batchUseQuick(g, e.target.value); }
   else if (e.target.hasAttribute('data-preset')){ if (e.target.value) batchUsePreset(g, e.target.value); }
   else if (e.target.classList.contains('bg-job')){ g.order = e.target.value.trim().slice(0, 40); for (const x of batchGroups) if (x.order === g.order) x.fold = false; }
   else if (e.target.classList.contains('bg-name')) g.name = e.target.value.trim().slice(0, 60) || g.name;
