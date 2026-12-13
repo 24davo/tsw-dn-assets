@@ -1277,6 +1277,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .batch-body[data-tile="s"] .bgroup.tile .bt-acts .btn{flex:1 1 100%}
 .batch-body[data-tile="s"] .bt-w{font-size:12px;gap:4px}
 .batch-body[data-tile="s"] .bt-w input{width:56px;height:34px;padding:0 6px;font-size:13px}
+.bo-link{flex:none;padding:3px 8px;border:1.5px solid var(--line-strong);border-radius:var(--r);font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}
+.bo-link.off{border-style:dashed;color:var(--muted)}
 .bo-hint{grid-column:1/-1;margin:0;padding:14px;border:1.5px dashed var(--line-strong);border-radius:var(--r);font-size:13px;color:var(--muted)}
 .batch-body[data-view="tiles"] .bo-grid > .bgroup:not(.tile){grid-column:1/-1;border-color:var(--accent)}
 .batch-body[data-view="tiles"] .bo-grid > .bgroup:not(.tile) > .bg-head::before{content:"Details";flex:none;padding:3px 8px;border-radius:var(--r);background:var(--ink);color:var(--on-ink);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
@@ -3906,8 +3908,8 @@ function onMsg(m){
   if (m.type === 'src'){ if (m.v === srcV){ srcStats = m.stats; hist = m.stats.hist; drawHisto(); syncThru();
     const pc = thruPct(); if (art && !art.thruTold && pc != null){ art.thruTold = true; if (pc >= 15 && !st.thruOn && !art.quiet && !batchBusy) setTimeout(() => toast(`${pc}% of this design is partly see-through. If it should print solid, see Background.`), 600); } } return; }
   try { runSettled(); } catch(e){} if (m.type !== 'err') autoRestarts = 0;
-  if (m.type === 'err'){ running = false; pending = false; $('busy').hidden = true; toast('That didn’t work: ' + m.msg); flushIdle(); return; }
-  running = false;
+  if (m.type === 'err'){ spJust = false; running = false; pending = false; $('busy').hidden = true; toast('That didn’t work: ' + m.msg); flushIdle(); return; }
+  running = false; if (!pending) spJust = false;
   if (m.v === srcV) paint(m);
   if (pending){ pending = false; schedule(); } else { $('busy').hidden = true; flushIdle(); }
 }
@@ -7063,14 +7065,16 @@ function syncSpace(){
   for (const c of $('spChips').children) c.setAttribute('aria-pressed', String(same && +c.dataset.sp === v[0]));
   if (!same && $('spEach').hidden){ $('spEach').hidden = false; $('spEachBtn').setAttribute('aria-expanded', 'true'); }
   $('spOut').textContent = !on ? 'Off' : same ? `${v[0]} mm` : 'Each side set';
+  if (spJust && on && art){ $('spNote').classList.remove('warn-note'); $('spNote').textContent = 'Working out the new size…'; return; }
   $('spNote').classList.toggle('warn-note', on && spaceOver());
   $('spNote').textContent = on && art && spaceOver() ? `With the space the file is ${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm: bigger than the largest print, 400 × 500 mm. Fine for a sheet. For a garment, use less space or a smaller print size.` : on && art ? `The file is ${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm with the space` + (hasRoom() && (st.back || st.fade) ? ', and any outline or fade.' : '.') : '';
 }
 const spaceOver = () => { if (!art || !spaceOn() || overPrint()) return false; const a = printPxW()/DPI*2.54, b = printPxH()/DPI*2.54, lo = Math.min(a, b), hi = Math.max(a, b); return lo > MAX_SHORT + 0.05 || hi > MAX_LONG + 0.05; };
+let spJust = false; // the space changed and the new size isn't worked out yet
 function setSpace(vals, what){ // vals: {spT, ...} in mm
   let ch = false; for (const k of SP_SIDES) if (k in vals){ const v = Math.max(0, Math.min(100, Math.round(+vals[k] || 0))); if (st[k] !== v){ st[k] = v; ch = true; } }
   if (!ch){ syncSpace(); return; }
-  noteChange(what || 'Space around'); syncSpace(); syncSums(); syncResets(); schedule();
+  spJust = !!art; noteChange(what || 'Space around'); syncSpace(); syncSums(); syncResets(); schedule();
 }
 $('spAll').addEventListener('change', e => { const v = +e.target.value || 0; setSpace({spT: v, spR: v, spB: v, spL: v}, v ? `Space around ${Math.round(v)} mm` : 'Space around off'); });
 $('spChips').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; const v = +b.dataset.sp; setSpace({spT: v, spR: v, spB: v, spL: v}, v ? `Space around ${v} mm` : 'Space around off'); });
@@ -8035,7 +8039,7 @@ function sendBoardIds(){ // the board jobs the design on screen belongs to: sent
   if (!art || art.isSample) return [];
   if (art.orders && art.orders.length) return artIds(art.orders);
   const b = cur && cur.batch; if (!b) return [];
-  for (const g of batchGroups){ const it = g.items.find(x => x.key === b.key); if (it) return artIds(it.orders); }
+  for (const g of batchGroups){ const it = g.items.find(x => x.key === b.key); if (it) return batchBoardIds(it); }
   return [];
 }
 function syncSendBoard(){
@@ -9576,7 +9580,25 @@ const batchOrderList = () => batchGroups.length ? ['', ...new Set(batchGroups.ma
 const batchFolded = gs => gs.length > 0 && gs.every(g => g.fold); // an order is hidden when every set in it is; a new set shows it again
 const batchReady = g => g.items.some(it => it.on && batchItReady(g, it));
 /* The Speed buttons on a group: the built-in ones and Ours, as in the editor. One with "trim" turns the set's trim on. */
-const batchBoardIds = it => artIds(it.orders); // the board jobs a Batch file belongs to
+const batchBoardIds = it => { const a = artIds(it.orders); return a.length ? a : it.link ? [it.link] : []; }; // the board jobs a Batch file belongs to: its own, else its job's (it.link)
+/* v222: a job whose name starts with an order number (TWD90001, or "TWD90001 Smith") is asked for on the Workboard,
+   once. When the board has it, the job's files with no board job of their own take it as their link, for Send to the
+   Workboard only: nothing else changes, and Art ready is never ticked. Only looked up when the board is there (pfOn). */
+const boardJobs = new Map(); // order number -> true (on the board) | false (not there) | 'wait'
+const jobIdOf = name => { const m = /^\s*([A-Za-z]{2,5}\d+)(?![A-Za-z0-9])/.exec(String(name || '')); return m ? m[1].toUpperCase() : ''; };
+async function boardJobLook(id){
+  boardJobs.set(id, 'wait'); let ok = false;
+  try { const r = await fetch('/api/orders/' + encodeURIComponent(id), {credentials: 'same-origin', headers: {Accept: 'application/json'}}); ok = r.ok; if (r.body && r.body.cancel) r.body.cancel().catch(() => 0); } catch(e){ ok = false; }
+  boardJobs.set(id, ok); if (!$('batch').hidden && !batchBusy) renderBatch();
+}
+function batchLinks(){
+  for (const g of batchGroups){
+    const id = pfOn ? jobIdOf(g.order) : ''; if (id && !boardJobs.has(id)) boardJobLook(id);
+    const ok = !!id && boardJobs.get(id) === true; for (const it of g.items) it.link = ok && !artIds(it.orders).length ? id : '';
+  }
+}
+const boardJobChip = o => { const id = pfOn ? jobIdOf(o) : '', k = id ? boardJobs.get(id) : null;
+  return k === true ? `<span class="bo-link" data-tip="${id} is open on the Workboard. Files under this job can be sent to it with Send ticked to the Workboard.">On the Workboard</span>` : k === false ? `<span class="bo-link off" data-tip="The Workboard has no open job ${id}, so these files can’t be sent to it. Check the number, or save them as files.">Not on the Workboard</span>` : ''; };
 const batchBoardN = gs => gs.reduce((n, g) => n + g.items.filter(it => it.on && batchItReady(g, it) && batchBoardIds(it).length).length, 0);
 function batchQuicks(){
   return SPEED_BUILT.map((B, i) => ({q: 'b' + i, label: B.label, tip: B.tip || ((B.starter && STARTERS.find(x => x.name === B.starter)) || {}).desc || ''}))
@@ -9754,6 +9776,7 @@ $('batchBody').addEventListener('click', e => {
   renderBatch();
 });
 function renderBatch(){
+  batchLinks();
   $('batchViewTiles').setAttribute('aria-pressed', String(batchView === 'tiles')); $('batchViewList').setAttribute('aria-pressed', String(batchView === 'list'));
   $('batchAllTiles').hidden = true; $('batchBody').dataset.view = batchView; $('batchTile').hidden = batchView !== 'tiles'; // Details opens one set at a time now, with its own Close button
   syncBatchTools();
@@ -9834,7 +9857,7 @@ function renderBatch(){
     const files = gs.reduce((n, g) => n + g.items.length, 0), note = (gs.find(g => g.orderNote) || {}).orderNote;
     const hasHead = true, F = hasHead && batchFolded(gs), tk = gs.filter(g => g.on && g.items.length).length, withFiles = gs.filter(g => g.items.length).length; // a hidden order stays in the batch as it is
     const head = hasHead ? `<div class="bo-head${F ? ' folded' : ''}" data-o="${i}"><input class="bg-tick bo-tick" type="checkbox"${tk && tk === withFiles ? ' checked' : ''}${tk && tk < withFiles ? ' data-some' : ''} aria-label="Include ${o ? 'the job ' + esc(o) : 'Loose designs'} in Process ticked sets" data-tip="${tk && tk === withFiles ? 'Every set in this job is ticked: it runs with Process ticked sets. Untick to leave the whole job out.' : tk ? `${tk} of ${withFiles} sets in this job are ticked. Click to tick them all.` : 'No set in this job is ticked: Process leaves it out. Tick to put the whole job in.'}"><h3><button class="bo-fold" type="button" data-act="ofold" aria-expanded="${!F}" data-tip="${F ? 'Show this job’s sets again.' : 'Hide this job’s sets to save room. Nothing changes: ticked sets still run with Process and Save.'}"><i aria-hidden="true"></i>${o ? esc(o) : 'Loose designs'}</button></h3>
-      <span class="bg-count">${gs.length} set${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}${F ? ` · hidden, ${tk ? (tk === withFiles ? 'all' : tk) + ' ticked: still runs with Process' : 'none ticked: left out'}` : ''}</span><span class="bg-grow"></span>
+      <span class="bg-count">${gs.length} set${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}${F ? ` · hidden, ${tk ? (tk === withFiles ? 'all' : tk) + ' ticked: still runs with Process' : 'none ticked: left out'}` : ''}</span>${boardJobChip(o)}<span class="bg-grow"></span>
       <button class="link" type="button" data-act="oadd" data-tip="Choose files to add ${o ? 'to this job' : 'here'}. Each file becomes its own tile.">Add files</button>
       ${o || !gs.length ? '' : '<button class="link" type="button" data-act="ojob" data-tip="Tick the loose tiles that belong together, then click here and name the job. They move under it. Tiles left here can still go to a sheet as they are.">Make a job from ticked</button>'}
       ${gs.length ? `<button class="link" type="button" data-act="odel">Remove ${o ? 'this job' : 'these'}</button>` : ''}</div>` : '';
