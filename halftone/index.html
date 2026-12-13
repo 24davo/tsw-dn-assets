@@ -1218,6 +1218,18 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .panel-h{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--ink);text-transform:none}
 .panel-bar .panel-opt{height:36px;padding:0 12px;font-size:13px;border-color:var(--line-strong)}
 .panel-bar .panel-opt .car{margin-bottom:3px}
+/* v215: compact bar under the art when the art area is under 900 px wide (.tight); under 780 px the size and key become small labels in the art area's corner (.corner). Both set in script. */
+.o-bottom.corner .stack{position:absolute;left:22px;bottom:calc(100% + 34px);flex-direction:row;align-items:center}
+.o-bottom.corner .stack > .tray{padding:0;border:0;background:none}
+.o-bottom.corner .legend{padding:3px 7px;font-size:11px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.o-bottom.corner .readout{padding:3px 7px;font-size:11px;border-radius:var(--r);background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line)}
+.o-bottom.tight .o-right{flex-wrap:nowrap}
+.o-bottom.corner .o-right{width:100%;justify-content:space-between}
+.o-bottom.tight #zoomRange{display:none}
+.o-bottom.tight .chip{padding:0 9px}
+.o-bottom.tight #holdTray{flex-wrap:nowrap}
+.o-bottom.tight #holdTray .tg-hold{font-size:0}
+.o-bottom.tight #holdTray .tg-hold::after{content:"Hold";font-size:11px}
 .size-notes{display:grid;gap:8px;padding:10px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
 </style>
 </head>
@@ -1549,8 +1561,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <section class="group tune" id="finishGroup">
         <h2>Halftone dots</h2>
         <div class="field" id="cutField" hidden>
-          <div class="f-head"><label for="cut">Threshold</label><output id="cutOut" for="cut">50%</output></div>
-          <input type="range" id="cut" min="5" max="95" step="1" value="50">
+          <div class="f-head"><label for="cut">Threshold</label><output id="cutOut" for="cut">30%</output></div>
+          <input type="range" id="cut" min="5" max="95" step="1" value="30">
           <label class="check-row" data-tip="On: hairlines, thin strokes and small lettering stay whole. A thin line that falls under the threshold is still kept where it is clearly the middle of a stroke. Edges of solid shapes, glows and fades are cut as usual. Off: everything under the threshold is removed."><input type="checkbox" id="thinOn" checked> Keep thin lines</label>
           <p class="f-note"><span>Pixels less solid than this are removed. The rest prints fully solid.</span><span class="more-x" hidden> It cleans up see-through pixels: soft edges, glows and fades. Colours themselves are kept. The knock-out has its own tolerance.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
         </div>
@@ -2882,7 +2894,7 @@ function engine(){
         }
         if (nd){ if (c < nd){ cls[i >> 2] = 1; continue; } c = 1; } // No dots: solid or removed, never screened
         else { ch[(c > 1 ? 100 : c*100 + 0.5) | 0]++; c = lut[(c*1024) | 0]; } // ch: the chart of ink amounts
-        if (c <= 0 || (c < (gout && cut ? 0.5 : cut) && !(keepT && keepT[i >> 2]))){ cls[i >> 2] = 1; continue; } // outside a selection Soft edges stays at the standard 50%
+        if (c <= 0 || (c < (gout && cut ? 0.3 : cut) && !(keepT && keepT[i >> 2]))){ cls[i >> 2] = 1; continue; } // outside a selection Soft edges stays at the standard 30%
         let zv = 0;
         if (zn){ const Lz = (0.299*r + 0.587*g + 0.114*b)/255; for (const k of inkr){ const s = wt(k, r, g, b, Lz, x, y); if (k === selOut) sel[i >> 2] = (s*255 + 0.5) | 0; if (s >= 0.5) zv = k + 1; } zn[i >> 2] = zv; }
         if (cov) cov[i >> 2] = nd && !fo ? 0 : c >= 1 ? 255 : Math.max(1, (c*255 + 0.5) | 0); // a No dots part is never faded inward
@@ -3634,7 +3646,7 @@ const routeOf = f => f === 'cut' ? 'cut' : 'dots';
 function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[routeOf(finish || st.finish)][look] || LOOK_TEXT.dots[look] || LOOK_TEXT.cut[look]; return t ? t[0] : look; }
 const $ = id => document.getElementById(id);
 const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-            ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 50, thin: true,
+            ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 30, thin: true,
             edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
@@ -7542,6 +7554,10 @@ $('fileIn').addEventListener('change', e => { const list = [...e.target.files]; 
   new MutationObserver(ask).observe($('sendBoardBtn'), {attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true});
   new MutationObserver(ask).observe($('fileInfo'), {childList: true, characterData: true, subtree: true});
   window.addEventListener('resize', ask); fitBar(); }
+/* ---------- v215: compact bar under the art in a narrow window ---------- */
+{ const ob = $('oBottom'); let was = null;
+  const syncTight = () => { const w = ob.clientWidth, on = w > 0 && w < 900 ? (w < 780 ? 2 : 1) : 0; if (on === was) return; was = on; ob.classList.toggle('tight', on > 0); ob.classList.toggle('corner', on > 1); window.dispatchEvent(new Event('resize')); };
+  try { new ResizeObserver(syncTight).observe(ob); } catch(e){} syncTight(); }
 /* ---------- welcome: the first screen when no design is open ---------- */
 const W_JOBS = [
   {k: 'one', t: 'Get one design ready', d: 'Set the size, pick a look, save a print-ready PNG.', pic: () => demoArt({glow: 'dots', name: 'AWESOME'})},
@@ -8142,13 +8158,13 @@ $('presetCancel').addEventListener('click', () => { $('presetForm').hidden = tru
 /* ---------- speed buttons ---------- */
 function quickCut(std){ // the everyday basic job: solid print with a hard edge, background off, trimmed. Only the print size is left to check
   const s = {}; for (const k of PRESET_KEYS) s[k] = std === true && k !== 'shirt' && k !== 'shirtOff' ? stdVal(k) : st[k]; /* std (a Batch set): nothing follows from the design in the editor */
-  Object.assign(s, {finish: 'cut', look: 'edges', cut: 50}, LOOKS.edges, EDGE_KEYS, SHARP_KEYS, BG_KEYS, FLAT_KEYS, {bgOn: true});
+  Object.assign(s, {finish: 'cut', look: 'edges', cut: 30}, LOOKS.edges, EDGE_KEYS, SHARP_KEYS, BG_KEYS, FLAT_KEYS, {bgOn: true});
   s.knock = null; s.knockFrom = 'shirt';
   return {name: 'Quick clean cut', desc: 'solid print with a hard edge, background removed, trimmed to the art. Check the print size', v: 1, s, levels: {}, rules: [], trim: true};
 }
 function cleanOnly(){ // the neutral start: clean cut with nothing knocked out and the background left as it is
   const s = {}; for (const k of PRESET_KEYS) s[k] = ST0[k];
-  Object.assign(s, {finish: 'cut', look: 'edges', cut: 50, shirt: st.shirt, shirtOff: true}, LOOKS.edges, EDGE_KEYS, SHARP_KEYS, BG_KEYS, FLAT_KEYS);
+  Object.assign(s, {finish: 'cut', look: 'edges', cut: 30, shirt: st.shirt, shirtOff: true}, LOOKS.edges, EDGE_KEYS, SHARP_KEYS, BG_KEYS, FLAT_KEYS);
   s.knock = null; s.knockFrom = 'shirt';
   return {name: 'Clean up only', desc: 'clean cut with nothing knocked out, for art already on a clear background. Check the print size', v: 1, s, levels: {}, rules: []};
 }
@@ -8704,7 +8720,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 50, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
