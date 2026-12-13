@@ -9923,6 +9923,13 @@ $('batchBody').addEventListener('dragstart', e => {
   batchDrag = {from: g.id, items: it.on && some ? g.items.filter(x => x.on) : [it]}; // a ticked file brings the other ticked ones with it
   try { e.dataTransfer.setData('text/plain', it.name); e.dataTransfer.effectAllowed = 'move'; } catch(err){}
 });
+let dragY = -1, dragRaf = 0;
+const dragScroll = () => { dragRaf = 0; if (!batchDrag || dragY < 0) return;
+  const el = $('batchBody'), r = el.getBoundingClientRect(), edge = 90, up = r.top + edge - dragY, down = dragY - (r.bottom - edge);
+  const v = up > 0 ? -Math.min(26, 4 + up/4) : down > 0 ? Math.min(26, 4 + down/4) : 0;
+  if (v){ el.scrollTop += v; } dragRaf = requestAnimationFrame(dragScroll); };
+window.addEventListener('dragover', e => { if (!batchDrag) return; dragY = e.clientY; if (!dragRaf) dragRaf = requestAnimationFrame(dragScroll); });
+window.addEventListener('dragend', () => { dragY = -1; }); window.addEventListener('drop', () => { dragY = -1; }, true);
 const batchOverClear = keep => { for (const x of $('batchBody').querySelectorAll('.bgroup.over, [data-o].over')) if (x !== keep && !(keep && keep.dataset.o != null && x.dataset.o === keep.dataset.o)) x.classList.remove('over'); };
 const batchJobZone = e => { const z = e.target.closest ? e.target.closest('[data-o]') : null; return z && batchOrderList()[+z.dataset.o] !== batchDrag.set.order ? z : null; }; // v216: another job's heading or row of tiles
 $('batchBody').addEventListener('dragover', e => {
