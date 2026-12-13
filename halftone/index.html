@@ -1257,6 +1257,30 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 #openBtn{display:none}
 .tab-add{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 12px;border-style:solid;color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
 .tab-add i{font-style:normal;font-size:18px;font-weight:400;line-height:1}
+.tabs #tabsAll,.tabs .tabs-actions{align-self:flex-end;display:flex;align-items:center;height:42px;margin-bottom:0}
+.tabs #tabsAll[hidden],.tabs .tabs-actions[hidden]{display:none}
+#tabsAllBtn{height:34px;padding:0 10px 0 12px;border:1.5px solid var(--line-strong);border-radius:var(--r);background:var(--panel);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+#tabsAllBtn:hover,#tabsAllBtn[aria-expanded="true"]{border-color:var(--ink)}
+#tabsAllBtn .tabs-n{min-width:22px;padding:2px 6px;border-radius:var(--r);background:var(--ink);color:var(--on-ink);font-size:12px;font-weight:800;text-align:center}
+#tabsAll:not([hidden]) ~ .tabs-actions::before{content:"";flex:none;width:1px;height:20px;margin-right:2px;background:var(--line-strong)}
+.tabs-list .tab-add{position:sticky;right:0;z-index:1;background:var(--bg)}
+.warn-note{color:var(--bad)}
+.sp-each{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}
+.sp-each .trim-own b{min-width:54px;font-size:13px;font-weight:600}
+#spEachBtn{justify-self:start;margin-top:8px}
+.batch-empty .btn + .btn{margin-left:8px}
+.btile{margin-left:10px}.btile[hidden]{display:none}
+.btile-k{margin-right:4px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.batch-body[data-tile="s"] .bo-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.batch-body[data-tile="l"] .bo-grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+.batch-body[data-tile="s"] .bgroup.tile{gap:6px;padding:8px}
+.batch-body[data-tile="s"] .bgroup.tile .bt-acts .btn{flex:1 1 100%}
+.batch-body[data-tile="s"] .bt-w{font-size:12px;gap:4px}
+.batch-body[data-tile="s"] .bt-w input{width:56px;height:34px;padding:0 6px;font-size:13px}
+.bo-hint{grid-column:1/-1;margin:0;padding:14px;border:1.5px dashed var(--line-strong);border-radius:var(--r);font-size:13px;color:var(--muted)}
+.batch-body[data-view="tiles"] .bo-grid > .bgroup:not(.tile){grid-column:1/-1;border-color:var(--accent)}
+.batch-body[data-view="tiles"] .bo-grid > .bgroup:not(.tile) > .bg-head::before{content:"Details";flex:none;padding:3px 8px;border-radius:var(--r);background:var(--ink);color:var(--on-ink);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.bg-close{margin-left:auto}
 .find-note{margin:10px 20px 0;font-size:13px;color:var(--muted)}
 .panel.finding > *:not(.panel-bar):not(.find-note):not(.find-on){display:none}
 .find-hit{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r)}
@@ -1679,6 +1703,24 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <button class="chip" type="button" data-up="pix" aria-pressed="false" data-tip="No smoothing at all: every file pixel becomes a hard square. For pixel art that should stay blocky. In Photoshop: Image Size, Resample: Nearest Neighbor.">Hard pixels</button>
           </div>
           <p class="f-note" id="resUpNote"></p>
+        </div>
+      </section>
+
+      <section class="group tune" id="spaceGroup">
+        <h2>Space around</h2>
+        <p class="f-note"><span>Adds clear space round the finished print. The art stays its size and the file gets bigger.</span><span class="more-x" hidden> The space is see-through film, not white. It is added last, after any outline or fade, so Trim to the art doesn’t take it off. The size in the top bar, the saved file and the size the Workboard gets all include it.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+        <div class="field">
+          <div class="f-head"><span id="spAllLbl">All sides</span><output id="spOut">Off</output></div>
+          <div class="knock"><label class="trim-own"><input type="number" id="spAll" min="0" max="100" step="1" value="0" aria-labelledby="spAllLbl"><span>mm</span></label>
+            <span class="chips" id="spChips" role="group" aria-label="Space on all sides"><button class="chip" type="button" data-sp="0">Off</button><button class="chip" type="button" data-sp="5">5 mm</button><button class="chip" type="button" data-sp="10">10 mm</button><button class="chip" type="button" data-sp="20">20 mm</button></span></div>
+          <button class="link" type="button" id="spEachBtn" aria-expanded="false" aria-controls="spEach">Set each side</button>
+          <div class="sp-each" id="spEach" hidden>
+            <label class="trim-own"><b>Top</b><input type="number" data-side="spT" min="0" max="100" step="1" value="0"><span>mm</span></label>
+            <label class="trim-own"><b>Bottom</b><input type="number" data-side="spB" min="0" max="100" step="1" value="0"><span>mm</span></label>
+            <label class="trim-own"><b>Left</b><input type="number" data-side="spL" min="0" max="100" step="1" value="0"><span>mm</span></label>
+            <label class="trim-own"><b>Right</b><input type="number" data-side="spR" min="0" max="100" step="1" value="0"><span>mm</span></label>
+          </div>
+          <p class="f-note" id="spNote"></p>
         </div>
       </section>
 
@@ -2259,8 +2301,8 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <div class="bb-row">
       <span class="bb-main"><button class="btn back" type="button" id="batchClose" data-tip="Closes Batch and goes back to the design in the editor. Your sets stay as they are."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg>Back to the editor</button>
       <h2 id="batchTitle" data-tip="One lot of settings for each set of files. Tick the sets you want, then process them all at once.">Batch</h2>
-      <span class="bb-set"><button class="btn" type="button" id="batchNew" data-tip="Start a job: type its order number or customer name, then add its files. Each file becomes its own tile under the job.">New job</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
-      <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button><button class="btn small" type="button" id="batchAllTiles" hidden data-tip="Folds every opened-out set back to a small card.">Show all as tiles</button></span>
+      <span class="bb-set"><button class="btn" type="button" id="batchAdd" data-tip="Choose finished or unfinished files. Each one lands as its own tile under Loose designs: no job needed. You can also drop files or a zip anywhere on Batch.">Add files</button><button class="btn" type="button" id="batchNew" data-tip="Start a job: type its order number or customer name, then add its files. Each file becomes its own tile under the job.">New job</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
+      <span class="bview" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewTiles" aria-pressed="true" data-tip="Each set as a small card, side by side. Details opens a set out.">Tiles</button><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Every set opened out, one under the other.">List</button><button class="btn small" type="button" id="batchAllTiles" hidden data-tip="Folds every opened-out set back to a small card.">Show all as tiles</button></span><span class="bview btile" id="batchTile" role="group" aria-label="Tile size"><span class="btile-k">Tile size</span><button class="chip" type="button" data-tile="s" aria-pressed="false" data-tip="Small tiles: more on screen.">S</button><button class="chip" type="button" data-tile="m" aria-pressed="true" data-tip="Medium tiles.">M</button><button class="chip" type="button" data-tile="l" aria-pressed="false" data-tip="Large tiles: a better look at each design.">L</button></span>
       <span class="bb-find"><input class="batch-find" id="batchFind" type="search" maxlength="40" placeholder="Show only… e.g. front" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area.">
       <button class="btn bb-more" type="button" id="batchOptsBtn" aria-expanded="false" aria-controls="batchOpts" data-tip="Sort, Join ticked sets, the production label and how files are zipped.">Options<i class="car" aria-hidden="true"></i></button></span></span>
       <span class="bb-out"><button class="btn" type="button" id="batchCheck" disabled hidden data-tip="Works out every ticked set that is ready, then asks Claude to look at each result and flag the ones that need a hand. Nothing is saved or changed.">Check with Claude</button><button class="btn" type="button" id="batchCheckLast" hidden data-tip="Opens the last check again, as it was. Nothing is sent again.">Back to Claude’s check</button><button class="btn" type="button" id="batchToGang" disabled data-tip="Works out every ticked set that is ready and puts the prints on a gang sheet, where you set how many of each.">Send ticked to a sheet</button><button class="btn" type="button" id="batchToBoard" hidden disabled data-tip="Works out every ticked set that is ready and sends each finished print file to its own job on the Workboard, ready to download at the RIP station. Nothing is saved to this computer.">Send ticked to the Workboard</button><button class="btn primary" type="button" id="batchRun" disabled data-tip="Works out every ticked set that is ready, and saves one zip with every file in one folder.">Process ticked sets</button></span>
@@ -2272,7 +2314,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <label class="batch-label">Production label <select id="batchLabelMode"><option value="off">Off</option><option value="simple">Simple</option><option value="full">Full info</option></select></label><label class="batch-label" data-tip="How the finished files are saved: one zip with every file together, one zip with a folder for each set, or no zip, where each PNG lands in your Downloads folder on its own.">Zip <select id="batchZipMode"><option value="flat">One folder</option><option value="dirs">Folder per set</option><option value="none">No zip</option></select></label>
     </div>
   </div>
-  <div class="batch-how" id="batchHow"><b>Job</b><span>one order or customer</span><i aria-hidden="true">›</i><b>Set</b><span>files that share one set-up</span><i aria-hidden="true">›</i><b>File</b><span>one print</span><span class="bh-do">Add the files, set up each set, tick what’s ready, then Process.</span><button class="link" type="button" id="batchHowBtn" aria-expanded="true">Hide</button></div>
+  <div class="batch-how" id="batchHow"><b>Loose designs</b><span>files on their own</span><i aria-hidden="true">·</i><b>Job</b><span>one order or customer</span><i aria-hidden="true">›</i><b>Set</b><span>files that share one set-up</span><i aria-hidden="true">›</i><b>File</b><span>one print</span><span class="bh-do">Add files, tick what belongs together, then make a job, Process, or send to a sheet.</span><button class="link" type="button" id="batchHowBtn" aria-expanded="true">Hide</button></div>
   <div class="batch-body" id="batchBody"></div>
   <input type="file" id="batchIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/zip,.png,.jpg,.jpeg,.webp,.gif,.svg,.zip" hidden>
   <div class="batch-bar2" id="batchBar" role="status" hidden><span id="batchBarTxt"></span><button type="button" id="batchBarUndo">Undo</button></div>
@@ -3514,6 +3556,12 @@ function engine(){
       }
       for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; if (own){ const i = near[k]*4; out[j] = out[i]; out[j+1] = out[i+1]; out[j+2] = out[i+2]; } else { out[j] = er; out[j+1] = eg; out[j+2] = eb; } out[j+3] = 255; on++; }
     }
+    if (p.space){ // v221: clear space round the finished print
+      const pl = p.space.l | 0, pt = p.space.t | 0, pr = p.space.r | 0, pb = p.space.b | 0;
+      if (pl || pt || pr || pb){ const W2 = w + pl + pr, H2 = h + pt + pb;
+        out = shift(out, 4, w, h, pl, pt, W2, H2); cls = shift(cls, 1, w, h, pl, pt, W2, H2); if (sel) sel = shift(sel, 1, w, h, pl, pt, W2, H2);
+        w = W2; h = H2; pad = {l: (pad ? pad.l : 0) + pl, t: (pad ? pad.t : 0) + pt, r: (pad ? pad.r : 0) + pr, b: (pad ? pad.b : 0) + pb}; }
+    }
     return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, pinPx, flat};
   }
   // a's pixels (c values each, w × h) placed at l, t on a W × H sheet: bigger with l, t positive, cropped with them negative.
@@ -3733,7 +3781,7 @@ const blkOnNow = () => st.blkOn && !isDtg() && !st.shirtOff; // the DTF black-in
 const routeOf = f => f === 'cut' ? 'cut' : 'dots';
 function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[routeOf(finish || st.finish)][look] || LOOK_TEXT.dots[look] || LOOK_TEXT.cut[look]; return t ? t[0] : look; }
 const $ = id => document.getElementById(id);
-const st = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
+const st = {spT: 0, spR: 0, spB: 0, spL: 0, look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 30, thin: true,
             edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
@@ -3881,6 +3929,7 @@ function params(){
   }
   else if (isAsis() || (isDtg() && dtgClear())) Object.assign(P, {raw: true, tone: false, cut: 0, gamma: 1, contrast: 1, drop: 0, solid: 1, hlv: null, rich: false, clean: false, crisp: 0, speck: false, speckT: 0, flat: null, inkBlack: null, backing: null, edge: 0, contract: 0, hard: 0, fade: null});
   if (dtgBgCut()) P.contract = dtgTrimPx(); // the DTG trim, taken off the cut-out edge
+  if (spaceOn()){ const px = mm => Math.round(mm/25.4*DPI); P.space = {l: px(st.spL), t: px(st.spT), r: px(st.spR), b: px(st.spB)}; }
   return P;
 }
 function paramsBase(){
@@ -3973,7 +4022,7 @@ function outH(){ return Math.max(1, Math.round(outW()*art.h/art.w)); }
 function syncSizeText(){ // the print's size; an outward fade can add room round the design, and the file is that much bigger
   if (!art) return;
   const w = st.widthCm, h = w*art.h/art.w, room = hasRoom(), mm = room ? `${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm` : `${toMm(w)} × ${toMm(h)} mm`;
-  $('sizeNote').textContent = `${outW().toLocaleString()} × ${outH().toLocaleString()} px at 300 dpi.` + (room ? (roomWord() === 'fade' ? ` With the fade past the edge, it prints ${mm}.` : ` With room for the outline, it prints ${mm}.`) : '');
+  $('sizeNote').textContent = `${outW().toLocaleString()} × ${outH().toLocaleString()} px at 300 dpi.` + (room ? (roomWord() === 'space' ? ` With the space around it, the file is ${mm}.` : roomWord() === 'fade' ? ` With the fade past the edge, it prints ${mm}.` : ` With room for the outline, it prints ${mm}.`) : '');
   $('sizeRead').textContent = `${mm}${room ? ' with the ' + roomWord() : ''} · ${printPxW()} × ${printPxH()} px`;
   if ($('fileSize')) $('fileSize').textContent = mm + (room ? ' with the ' + roomWord() : '');
 }
@@ -5716,7 +5765,8 @@ const EDGE_KEYS = {hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: n
 const TEX_NAMES = {rough: 'Rough', brush: 'Brush', torn: 'Torn', speck: 'Speckle'};
 var fadeRoom = {l: 0, t: 0, r: 0, b: 0}; // the room the engine added round the design for an outward fade, in print pixels
 const hasRoom = () => !!(fadeRoom.l || fadeRoom.t || fadeRoom.r || fadeRoom.b);
-const roomWord = () => st.fade && st.fadeDir !== 'in' && st.finish !== 'cut' ? 'fade' : 'outline'; // what the room is for
+const spaceOn = () => !!(st.spT || st.spR || st.spB || st.spL);
+const roomWord = () => spaceOn() ? 'space' : st.fade && st.fadeDir !== 'in' && st.finish !== 'cut' ? 'fade' : 'outline'; // what the room is for
 const pxToMm = v => Math.round(v/DPI*25.4);
 const printPxW = () => outW() + fadeRoom.l + fadeRoom.r, printPxH = () => outH() + fadeRoom.t + fadeRoom.b; // the saved file, fade included
 const printMm = () => hasRoom() ? [pxToMm(printPxW()), pxToMm(printPxH())] : [toMm(st.widthCm), toMm(st.widthCm*art.h/art.w)]; // the print's size in mm, as the Workboard is told
@@ -6801,6 +6851,7 @@ function updateChecks(){
   if (trimIsOn()) rows.push(['info', '◱', 'Trimmed to the art', 'The empty space around the art is cut off, so the print size measures the art itself. “Trimmed to art”, above the art, puts the space back.']);
   if (art.sizeFrom === 'guess') rows.push(['warn', '!', 'Print size not chosen', `No size is saved in this file, so it opened at ${toMm(st.widthCm)} mm wide. Type the print width in Print size, at the top of the tools, or choose Keep this size.`]);
   if (st.shirtOff) rows.push(knockLook(st.look) && !st.knock && !isAsis() ? ['warn', '!', 'Shirt colour not chosen', `“${lookName()}” needs the shirt colour. Until you pick it (Shirt, above Print size), nothing is knocked out or faded into the shirt.`] : ['info', '◧', 'Shirt colour not chosen', 'The print is shown on clear film. Pick the shirt colour when you know it: Shirt, above Print size.']);
+  if (spaceOver()) rows.push(['warn', '!', 'Bigger than the largest print, with the space', `${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm with the space around it. Fine for a sheet. For a garment print, use less space in Fine-tune › Space around, or a smaller print size.`]);
   if (overPrint()) rows.push(['warn', '!', 'Bigger than the largest print', `${toMm(st.widthCm).toLocaleString()} × ${toMm(st.widthCm*art.h/art.w).toLocaleString()} mm. Fine for editing or a sheet. For a garment print, use “Fit inside 400 × 500 mm” in Print size.`]);
   const s = srcStats;
   const softPct = s && s.vis ? Math.round(s.soft/s.vis*100) : null;
@@ -7002,6 +7053,29 @@ function syncQuality(){
   $('smoothBtn').checked = !!art.smooth;
   syncRes();
 }
+const SP_SIDES = ['spT', 'spR', 'spB', 'spL'];
+function syncSpace(){
+  if (!$('spAll')) return;
+  const v = SP_SIDES.map(k => +st[k] || 0), same = v.every(x => x === v[0]), on = v.some(Boolean);
+  if (document.activeElement !== $('spAll')) $('spAll').value = same ? v[0] : '';
+  $('spAll').placeholder = same ? '' : 'mixed';
+  for (const i of $('spEach').querySelectorAll('input')) if (document.activeElement !== i) i.value = +st[i.dataset.side] || 0;
+  for (const c of $('spChips').children) c.setAttribute('aria-pressed', String(same && +c.dataset.sp === v[0]));
+  if (!same && $('spEach').hidden){ $('spEach').hidden = false; $('spEachBtn').setAttribute('aria-expanded', 'true'); }
+  $('spOut').textContent = !on ? 'Off' : same ? `${v[0]} mm` : 'Each side set';
+  $('spNote').classList.toggle('warn-note', on && spaceOver());
+  $('spNote').textContent = on && art && spaceOver() ? `With the space the file is ${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm: bigger than the largest print, 400 × 500 mm. Fine for a sheet. For a garment, use less space or a smaller print size.` : on && art ? `The file is ${pxToMm(printPxW())} × ${pxToMm(printPxH())} mm with the space` + (hasRoom() && (st.back || st.fade) ? ', and any outline or fade.' : '.') : '';
+}
+const spaceOver = () => { if (!art || !spaceOn() || overPrint()) return false; const a = printPxW()/DPI*2.54, b = printPxH()/DPI*2.54, lo = Math.min(a, b), hi = Math.max(a, b); return lo > MAX_SHORT + 0.05 || hi > MAX_LONG + 0.05; };
+function setSpace(vals, what){ // vals: {spT, ...} in mm
+  let ch = false; for (const k of SP_SIDES) if (k in vals){ const v = Math.max(0, Math.min(100, Math.round(+vals[k] || 0))); if (st[k] !== v){ st[k] = v; ch = true; } }
+  if (!ch){ syncSpace(); return; }
+  noteChange(what || 'Space around'); syncSpace(); syncSums(); syncResets(); schedule();
+}
+$('spAll').addEventListener('change', e => { const v = +e.target.value || 0; setSpace({spT: v, spR: v, spB: v, spL: v}, v ? `Space around ${Math.round(v)} mm` : 'Space around off'); });
+$('spChips').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; const v = +b.dataset.sp; setSpace({spT: v, spR: v, spB: v, spL: v}, v ? `Space around ${v} mm` : 'Space around off'); });
+$('spEach').addEventListener('change', e => { const k = e.target.dataset.side; if (k) setSpace({[k]: e.target.value}, 'Space around, one side'); });
+$('spEachBtn').addEventListener('click', () => { const open = $('spEach').hidden; $('spEach').hidden = !open; $('spEachBtn').setAttribute('aria-expanded', String(open)); });
 function syncRes(){
   if (!art || !$('resRows')) return;
   const W = outW(), H = outH(), k = W/art.crop.w, real = Math.round(art.crop.w/(st.widthCm/2.54)), n = v => v.toLocaleString('en-AU'), up = art.up || '';
@@ -7167,6 +7241,7 @@ function loadDoc(d){ // puts a tab's design on screen: its art, settings, histor
   restoring = true;
   const snap = d.snap;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
+  for (const k of ['spT', 'spR', 'spB', 'spL']) st[k] = +snap.s[k] || 0;
   if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('one' in snap.s)) Object.assign(st, ONE_KEYS); if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
@@ -7321,7 +7396,7 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('shutDlg'
 function syncTabsAll(){
   const real = docs.filter(d => { const a = d === cur ? art : d.art; return a && !a.isSample; }), show = docs.length >= TABS_ALL_FROM;
   $('tabsAll').hidden = !show; if (!show){ $('tabsAllPop').hidden = true; $('tabsAllBtn').setAttribute('aria-expanded', 'false'); return; }
-  $('tabsAllTxt').textContent = `All tabs (${docs.length})`;
+  $('tabsAllTxt').innerHTML = `All tabs <b class="tabs-n">${docs.length}</b>`;
   const saved = real.filter(d => d !== cur && !d.unsaved);
   for (const id of [...tabsPick]) if (!docs.some(d => d.id === id && tabsPickable(d))) tabsPick.delete(id);
   const canPick = docs.filter(tabsPickable), pickN = tabsPick.size;
@@ -8505,7 +8580,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   tex: v => v ? `Textured edge ${v} mm` : 'Textured edge off', texKind: v => `Textured edge: ${TEX_NAMES[v] || 'Rough'}`, texSeed: () => 'Textured edge shuffled', fade: v => v ? `Fade the edge ${v} mm` : 'Fade the edge off', fadeDir: v => v === 'spread' ? 'Fade the edge outward, dots spread' : v === 'out' ? 'Fade the edge outward, dots shrink' : 'Fade the edge inward',
   hard: v => v ? `Hard edge ${v}%` : 'Hard edge off', edge: v => v ? `Trim the edge ${pxMm(v)}` : 'Trim the edge off', etol: v => `Trim colour tolerance ${v}%`, emode: v => v === 'near' ? 'Trim the knock-out colour only' : 'Trim any colour'};
 function snapshot(){
-  const s = {}; for (const k of PRESET_KEYS) s[k] = st[k];
+  const s = {}; for (const k of PRESET_KEYS) s[k] = st[k]; for (const k of ['spT', 'spR', 'spB', 'spL']) s[k] = st[k] || 0;
   s.knock = st.knock; s.knockFrom = knockFrom;
   return {s, lv: {...lv}, rules: rules.map(R => ({...R, samples: [...R.samples]})), w: st.widthCm, crop: art ? {...art.crop} : null, n: art ? art.strokesN : 0};
 }
@@ -8547,6 +8622,7 @@ function resetSteps(label){ clearTimeout(stepTimer); stepLabel = null; steps = [
 function applySnap(snap){
   restoring = true;
   for (const k of PRESET_KEYS) if (k in snap.s) st[k] = snap.s[k]; // designs kept from an older version lack the newer settings
+  for (const k of ['spT', 'spR', 'spB', 'spL']) st[k] = +snap.s[k] || 0;
   if (!('thin' in snap.s)) st.thin = true; if (!('asis' in snap.s)) st.asis = false; if (!('dtg' in snap.s)){ st.dtg = false; st.dtgHex = 'shirt'; } if (!('shirtOff' in snap.s)) st.shirtOff = false; if (!('noise' in snap.s)) st.noise = 0; if (!('pale' in snap.s)) st.pale = 0; if (!('one' in snap.s)) Object.assign(st, ONE_KEYS); if (!('skin' in snap.s)) st.skin = 0; if (!('dtgTrim' in snap.s)) st.dtgTrim = dtgOldPx(snap.s.dtgEdge);
   st.knock = snap.s.knock; knockFrom = snap.s.knockFrom;
   Object.assign(lv, LV0, snap.lv);
@@ -8707,6 +8783,7 @@ const SUMS = { // short, so a title stays on one line
   finishGroup: () => isFlat() ? (lastFlat ? (n => `${n} colour${n === 1 ? '' : 's'}`)(lastFlat.pal.filter(c => !c[4] && !c[8]).length) : 'Flat colours') : st.finish === 'cut' ? `Solid from ${st.cut}%` : `${st.lpi} lpi · ${st.angle}° · ${st.shape}`,
   bgGroup: () => { if (!st.bgOn) return st.thruOn ? 'See-through made solid' : 'Off'; const h = st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : ''); return (h ? `Removing ${h.toUpperCase()}` : 'On') + (st.thruOn ? ' · solid' : ''); },
   sharpGroup: () => st.sharp ? ({50: 'Light', 100: 'Medium', 160: 'Strong'}[st.sharp] || `${st.sharp}%`) : 'Off',
+  spaceGroup: () => { const v = SP_SIDES.map(k => +st[k] || 0); return !v.some(Boolean) ? 'Off' : v.every(x => x === v[0]) ? `${v[0]} mm` : `${v[0]} · ${v[1]} · ${v[2]} · ${v[3]} mm`; },
   resGroup: () => { if (!art) return ''; const k = outW()/art.crop.w, real = Math.round(art.crop.w/(st.widthCm/2.54)); return `${real.toLocaleString('en-AU')} dpi file` + (k > 1.15 ? ` · ${art.up === 'sharp' ? 'sharper' : art.up === 'pix' ? 'hard pixels' : 'standard'}` : ''); },
   noiseGroup: () => st.noise ? ['', 'Light', 'Medium', 'Strong'][st.noise] : 'Off',
   levelsGroup: () => levelsOnlyIdentity() ? 'Unchanged' : `${lv.b} · ${lv.g.toFixed(2)} · ${lv.w}` + (lv.ob || lv.ow !== 255 ? ` · out ${lv.ob}–${lv.ow}` : ''),
@@ -8751,7 +8828,7 @@ function showStep(id){ // opens a top section and brings it into view (not goSte
 function syncSums(){
   if (!folds.length) return;
   for (const id in SUMS){ const el = $('sum-' + id); if (!el) continue; let t = ''; try { t = SUMS[id](); } catch(e){} if (el.textContent !== t){ el.textContent = t; el.title = t; } }
-  syncTrail(); syncVers();
+  syncTrail(); syncVers(); syncSpace();
   syncTune();
 }
 /* ---------- sections start folded; Expand all opens every one ---------- */
@@ -8763,6 +8840,7 @@ const SECTION_TIPS = {
   sizeGroup: 'How wide the print is. The art is resized to this at 300 dpi before anything else, so the dots are true to the print.',
   bgGroup: 'Clear a plain background (a JPG’s white, a screenshot’s colour) only where it joins the outside edge, so the same colour inside the design stays. Or give see-through art a backing colour, so it prints solid.',
   sharpGroup: 'Crisper edges and detail on the art at print size, before the dots. Light or Medium suits most soft files. In Photoshop: Unsharp Mask.',
+  spaceGroup: 'Clear space added round the finished print, in mm. The art stays its size. In Photoshop: Canvas Size.',
   resGroup: 'The file’s real pixels and dpi at this print size, and how a small file is enlarged to 300 dpi. In Photoshop: Image Size and Resample.',
   noiseGroup: 'Evens out speckle, blotches and patchy colour, and keeps the edges sharp. In Photoshop: Reduce Noise.',
   levelsGroup: 'The black point, midtones and white point of the art, with a histogram. Move the black point right so more of the art counts as shadow. In Photoshop: Levels.',
@@ -8782,7 +8860,7 @@ const SECTION_TIPS = {
 };
 try { localStorage.removeItem('tsw-dtf-folded'); } catch(e){}
 // a Reset link in the title of each step that has settings (Levels and Crop have their own)
-for (const id of ['finishGroup', 'resGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
+for (const id of ['finishGroup', 'resGroup', 'spaceGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'touchGroup', 'toneGroup', 'inkGroup']){
   const g = $(id), h = g.querySelector(':scope > h2'), head = document.createElement('div');
   head.className = 'g-head'; g.insertBefore(head, h); head.appendChild(h);
   head.insertAdjacentHTML('beforeend', `<div class="g-actions"><button class="link step-reset" type="button" data-reset="${id}" hidden>Reset</button></div>`);
@@ -8835,7 +8913,7 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
   if (!resetsReady || !art) return;
   let n = 0;
   const c = art.crop; if (!(c.x === 0 && c.y === 0 && c.w === art.fullW && c.h === art.fullH)) n++;
-  for (const id of ['resGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
+  for (const id of ['resGroup', 'spaceGroup', 'bgGroup', 'sharpGroup', 'noiseGroup', 'briGroup', 'hueGroup', 'fixGroup', 'knockGroup', 'rangeGroup', 'edgeGroup', 'fxGroup', 'outlineGroup', 'inkGroup', 'touchGroup']) if (!$(id).hidden && !stepIsReset(id)) n++;
   if (!levelsOnlyIdentity()) n++;
   if (!$('toneGroup').hidden && (st.mid !== lookVal('mid') || st.con !== lookVal('con') || Object.keys(HLV0).some(k => st[k] !== HLV0[k]))) n++;
   const t = n ? `${n} changed` : ''; if ($('tuneSum').textContent !== t) $('tuneSum').textContent = t;
@@ -8863,7 +8941,7 @@ function stepDone(g){
   else savePng();
   syncFoldAll();
 }
-const DEFAULTS = {look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
+const DEFAULTS = {spT: 0, spR: 0, spB: 0, spL: 0, look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
                   ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
@@ -8932,6 +9010,7 @@ const STEP_RESETS = {
   rangeGroup: {name: 'Parts', same: sameRules, reset: () => { rules = []; activeRule = 0; if (st.look === 'shadows') ensureShadowRule(); else syncRules(); }},
   edgeGroup: {name: 'Edge', vals: () => ({hard: EDGE_KEYS.hard, edge: EDGE_KEYS.edge, etol: EDGE_KEYS.etol, emode: EDGE_KEYS.emode})},
   fxGroup: {name: 'Edge effects', vals: () => ({fade: EDGE_KEYS.fade, fadeDir: EDGE_KEYS.fadeDir, tex: EDGE_KEYS.tex, texKind: EDGE_KEYS.texKind, texSeed: EDGE_KEYS.texSeed})},
+  spaceGroup: {name: 'Space around', vals: () => ({spT: 0, spR: 0, spB: 0, spL: 0})},
   resGroup: {name: 'Resolution', same: () => !art || !art.up, reset: () => { art.up = ''; syncRes(); buildSrcSoon(); }},
   noiseGroup: {name: 'Reduce noise', vals: () => ({noise: SHARP_KEYS.noise})},
   briGroup: {name: 'Brightness / Contrast', same: () => !lv.bri && !lv.bc && !lv.lum, reset: () => { Object.assign(lv, {bri: 0, bc: 0, lum: false}); syncLevels(); }},
@@ -8983,7 +9062,7 @@ const PS_NAMES = [ // [selector, Photoshop name for the hover info, extra words 
   ['label[for="cwarm"]', 'Photo Filter: Warming or Cooling', 'temperature photo filter'],
   ['#sharpGroup .sec-toggle', '', 'unsharp mask'], ['#noiseGroup .sec-toggle', '', 'smooth out noise denoise'], ['#speckGroup .sec-toggle', '', 'despeckle dust scratches speck clean-up'],
   ['#levelsGroup .sec-toggle', '', 'colour & brightness black point white point midtones histogram output levels'], ['#briGroup .sec-toggle', '', 'colour & brightness'], ['#hueGroup .sec-toggle', '', 'colour & brightness recolour'],
-  ['#fxGroup .sec-toggle', '', 'fade texture torn rough'], ['#resGroup .sec-toggle', '', 'dpi upscale enlarge resample image size pixels bicubic nearest neighbor ppi']];
+  ['#fxGroup .sec-toggle', '', 'fade texture torn rough'], ['#spaceGroup .sec-toggle', 'Canvas Size', 'canvas size add space padding border margin room around extend bigger'], ['#resGroup .sec-toggle', '', 'dpi upscale enlarge resample image size pixels bicubic nearest neighbor ppi']];
 const findWords = new Map();
 function psTips(first){ for (const [sel, ps, words] of PS_NAMES) for (const el of document.querySelectorAll(sel)){
   const row = el.matches('input') ? el.closest('label') || el : el;
@@ -9298,6 +9377,11 @@ function needOfArt(){ // for the design on screen: sent straight to a tab, or op
   return 0;
 }
 function batchAutoStart(g){ // every file already on a clear background: the set starts on Clean up only, nothing knocked out
+  if (!g.snap && !g.locked && g.items.length && !(g.scale > 0) && g.items.every(it => /_twedit_\d+w/i.test(it.name || ''))){
+    const wide = g.items.reduce((a, b) => b.w > a.w ? b : a), mm = +(/_twedit_(\d+)w/i.exec(wide.name)[1]);
+    if (mm >= 5 && mm <= 600 && wide.w > 0){ const p = cleanOnly(); p.s.asis = true; g.snap = presetSnap(p, 'l'); g.preset = null; g.quick = ''; g.desc = 'Finished file · as it is';
+      g.trim = false; g.fit = 's'; g.scale = mm/10/wide.w; g.scaleFrom = 'file'; return true; }
+  }
   if (g.snap || g.locked || !g.items.length || !g.items.every(it => it.cb === true)) return false;
   g.snap = presetSnap(cleanOnly(), 'l'); g.preset = null; g.quick = 'b:Clean up only';
   g.desc = 'Clean up only · nothing knocked out';
@@ -9488,7 +9572,7 @@ function batchUsePreset(g, key){
   g.desc = `${p.name} · ${lookName(g.snap.s.look, g.snap.s.finish)}` + (g.snap.s.finish === 'cut' ? ' · clean cut' : ` · ${g.snap.s.lpi} lpi`);
   for (const it of g.items) it.saved = false;
 }
-const batchOrderList = () => [...new Set(batchGroups.map(g => g.order))];
+const batchOrderList = () => batchGroups.length ? ['', ...new Set(batchGroups.map(g => g.order).filter(Boolean))] : []; // Loose designs first, always there
 const batchFolded = gs => gs.length > 0 && gs.every(g => g.fold); // an order is hidden when every set in it is; a new set shows it again
 const batchReady = g => g.items.some(it => it.on && batchItReady(g, it));
 /* The Speed buttons on a group: the built-in ones and Ours, as in the editor. One with "trim" turns the set's trim on. */
@@ -9627,11 +9711,19 @@ function batchShow(){ hideWelcome(); $('batch').hidden = false; renderBatch(); c
 /* v130: Tiles or List. In Tiles every set with files is a small card until Details opens it out (g.full). One set
    alone is always opened out: there is nothing to see side by side. The choice is remembered on this computer. */
 let batchView = 'tiles'; try { if (localStorage.getItem('tsw-ge-batch-view') === 'list') batchView = 'list'; } catch(e){}
-const batchAsTile = g => batchView === 'tiles' && !g.full && g.items.length > 0 && batchGroups.length > 1;
-function batchSetView(v){ batchView = v; try { localStorage.setItem('tsw-ge-batch-view', v); } catch(e){} if (v === 'tiles') for (const g of batchGroups) g.full = false; renderBatch(); }
+const batchAsTile = g => batchView === 'tiles' && !g.full && g.items.length > 0;
+function batchSetView(v){ batchView = v; $('batchBody').dataset.view = v; $('batchTile').hidden = v !== 'tiles'; try { localStorage.setItem('tsw-ge-batch-view', v); } catch(e){} if (v === 'tiles') for (const g of batchGroups) g.full = false; renderBatch(); }
 $('batchViewTiles').addEventListener('click', () => batchSetView('tiles'));
 $('batchViewList').addEventListener('click', () => batchSetView('list'));
 $('batchAllTiles').addEventListener('click', () => batchSetView('tiles'));
+function batchTileSize(v, keep){ if (!/^[sml]$/.test(v)) v = 'm'; $('batchBody').dataset.tile = v; for (const c of $('batchTile').querySelectorAll('[data-tile]')) c.setAttribute('aria-pressed', String(c.dataset.tile === v)); if (keep) try { localStorage.setItem('tsw-ge-batch-tile', v); } catch(e){} }
+$('batchTile').addEventListener('click', e => { const b = e.target.closest('[data-tile]'); if (b) batchTileSize(b.dataset.tile, true); });
+try { batchTileSize(localStorage.getItem('tsw-ge-batch-tile') || 'm'); } catch(e){ batchTileSize('m'); }
+window.addEventListener('keydown', e => { // Esc closes the opened Details, back to tiles (not while typing in a box)
+  if (e.key !== 'Escape' || $('batch').hidden || batchBusy || batchView !== 'tiles' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+  const g = batchGroups.find(g => g.full && g.items.length); if (!g || document.querySelector('.tdrop-pop:not([hidden]), .menu:not([hidden]), #batchOpts:not([hidden]), dialog[open]')) return; // an open menu takes the Esc first
+  g.full = false; renderBatch(); const el = $('batchBody').querySelector(`.bgroup[data-g="${g.id}"] [data-act="full"]`); if (el) el.focus();
+}, true);
 /* v196: the order things are shown in, and "show only". Display only: the sets and files stay where they are. */
 let batchSort = 'added', batchOnly = ''; try { const v = localStorage.getItem('tsw-ge-batch-sort'); if (v === 'name' || v === 'area') batchSort = v; } catch(e){}
 const batchCmp = (a, b) => String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
@@ -9663,13 +9755,13 @@ $('batchBody').addEventListener('click', e => {
 });
 function renderBatch(){
   $('batchViewTiles').setAttribute('aria-pressed', String(batchView === 'tiles')); $('batchViewList').setAttribute('aria-pressed', String(batchView === 'list'));
-  $('batchAllTiles').hidden = !(batchView === 'tiles' && batchGroups.length > 1 && batchGroups.some(g => g.full && g.items.length));
+  $('batchAllTiles').hidden = true; $('batchBody').dataset.view = batchView; $('batchTile').hidden = batchView !== 'tiles'; // Details opens one set at a time now, with its own Close button
   syncBatchTools();
   const run = batchGroups.filter(g => g.on && batchReady(g)).length;
   $('batchCheckLast').hidden = !chkItems.length; $('batchCheck').disabled = !run; $('batchToGang').disabled = !run; $('batchRun').disabled = !run; { const el = $('batchToBoard'), n = pfOn ? batchBoardN(batchGroups.filter(g => g.on)) : 0; el.hidden = !pfOn || !batchGroups.some(g => g.items.some(it => batchBoardIds(it).length)); el.disabled = !n; el.textContent = n ? `Send ${n} ticked to the Workboard` : 'Send ticked to the Workboard'; } $('batchRun').textContent = run ? `Process ${run} ticked set${run === 1 ? '' : 's'}` : 'Process ticked sets';
   if ($('batch').hidden) return;
   if (!batchGroups.length){
-    $('batchBody').innerHTML = (batchNewJob ? `<div class="bo-new"><b>New job</b><input class="bg-name" id="boNewName" type="text" maxlength="40" value="${esc(batchNewName)}" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name"><button class="btn primary" type="button" data-act="onewadd" data-tip="Choose the files for this job. Each file becomes its own tile under it.">Add files</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">Or drop the files here. Each file becomes its own tile under this job.</span></div>` : '') + '<div class="batch-empty"><b>Nothing in Batch yet</b><p>Start a job with its order number or customer name, then add its files: each file becomes its own tile under the job. An order sent from the Workboard arrives here already under its job. Or just drop files or a zip here.</p><button class="btn primary" type="button" data-act="first">Start a job</button></div>';
+    $('batchBody').innerHTML = (batchNewJob ? `<div class="bo-new"><b>New job</b><input class="bg-name" id="boNewName" type="text" maxlength="40" value="${esc(batchNewName)}" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name">${batchNewFrom ? '<button class="btn primary" type="button" data-act="onewmove" data-tip="Moves the ticked loose tiles under this job.">Make the job</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">The ticked loose tiles move under this job.</span>' : '<button class="btn primary" type="button" data-act="onewadd" data-tip="Choose the files for this job. Each file becomes its own tile under it.">Add files</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">Or drop the files here. Each file becomes its own tile under this job.</span>'}</div>` : '') + '<div class="batch-empty"><b>Nothing in Batch yet</b><p>Add files, or drop them here: each one becomes a tile under Loose designs. Tick the ones that belong together and make them a job, or send them to a sheet as they are. An order sent from the Workboard arrives already under its job.</p><button class="btn primary" type="button" data-act="firstadd">Add files</button><button class="btn" type="button" data-act="first">Start a job</button></div>';
     return;
   }
   const quicks = batchQuicks(), picked = batchPicked(), dup = batchDupes();
@@ -9702,7 +9794,7 @@ function renderBatch(){
         ${(E => !E.length ? '' : `<label class="bt-edit" data-tip="Marks ${E.length === 1 ? 'this file' : 'these ' + E.length + ' files'} as edited and done by hand. It changes nothing in the file. Untick to take the mark off."><input type="checkbox" data-edit${E.every(x => x.chk) ? ' checked' : ''}${L ? ' disabled' : ''}> Edited by hand</label>`)(g.items.filter(x => x.own || x.chk))}
         <div class="bt-acts">${L ? '' : `<button class="btn small" type="button" data-act="setup"${g.items.length ? '' : ' disabled'} data-tip="Opens a file from this set in the editor. Set it up there, then choose Use for the set.">Open in editor</button>`}<button class="btn small" type="button" data-act="full" data-tip="Opens this set out: preset, Speed buttons, print size and every file.">Details</button></div></section>`;
     }
-    const fold = batchView === 'tiles' && batchGroups.length > 1 && g.items.length ? '<button class="link" type="button" data-act="tile" data-tip="Folds this set back to a small card.">Show as a tile</button>' : '';
+    const fold = batchView === 'tiles' && g.items.length ? '<button class="btn small bg-close" type="button" data-act="tile" data-tip="Closes the details and shows this set as a tile again. Esc does the same.">Close details</button>' : '';
     const count = `<span class="bg-count">${g.items.length} file${g.items.length === 1 ? '' : 's'} · ${on.length} ticked${g.note ? ' · ' + esc(g.note) : ''}</span>`;
     if (L) return `<section class="bgroup locked${g.on ? '' : ' off'}" data-g="${g.id}">
       <div class="bg-head">${tick}<input class="bg-name" type="text" value="${esc(g.name)}" size="${Math.max(4, Math.min(30, g.name.length + 1))}" disabled aria-label="Set name">
@@ -9737,15 +9829,16 @@ function renderBatch(){
   };
   const orders = batchOrderList(), shownN = batchOnly ? batchSetsShown(batchGroups).length : batchGroups.length, hidTicked = batchOnly ? (S => batchGroups.filter(g => g.on && g.items.length && !S.has(g)).length)(new Set(batchSetsShown(batchGroups))) : 0;
   const findNote = !batchOnly ? '' : `<div class="bfind-note"><span><b>Showing ${shownN} of ${batchGroups.length} set${batchGroups.length === 1 ? '' : 's'}</b> for “${esc(batchOnly)}”.${hidTicked ? ` ${hidTicked} hidden set${hidTicked === 1 ? ' is' : 's are'} still ticked and would run with Process.` : shownN ? ' Only what is ticked runs with Process.' : ' Nothing matches. Try another word.'}</span>${shownN ? '<button class="btn small" type="button" data-find="only" data-tip="Ticks the sets in view and unticks every other set, so Process, Send to a sheet and Send to the Workboard do just these.">Tick only these</button>' : ''}<button class="btn small" type="button" data-find="clear">Show all</button></div>`;
-  $('batchBody').innerHTML = findNote + (batchNewJob ? `<div class="bo-new"><b>New job</b><input class="bg-name" id="boNewName" type="text" maxlength="40" value="${esc(batchNewName)}" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name"><button class="btn primary" type="button" data-act="onewadd" data-tip="Choose the files for this job. Each file becomes its own tile under it.">Add files</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">Or drop the files here. Each file becomes its own tile under this job.</span></div>` : '') + batchAllStrip(dup) + orders.map((o, i) => {
+  $('batchBody').innerHTML = findNote + (batchNewJob ? `<div class="bo-new"><b>New job</b><input class="bg-name" id="boNewName" type="text" maxlength="40" value="${esc(batchNewName)}" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name">${batchNewFrom ? '<button class="btn primary" type="button" data-act="onewmove" data-tip="Moves the ticked loose tiles under this job.">Make the job</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">The ticked loose tiles move under this job.</span>' : '<button class="btn primary" type="button" data-act="onewadd" data-tip="Choose the files for this job. Each file becomes its own tile under it.">Add files</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">Or drop the files here. Each file becomes its own tile under this job.</span>'}</div>` : '') + batchAllStrip(dup) + orders.map((o, i) => {
     const all = batchGroups.filter(g => g.order === o), gs = batchSetsShown(all); if (batchOnly && !gs.length) return '';
     const files = gs.reduce((n, g) => n + g.items.length, 0), note = (gs.find(g => g.orderNote) || {}).orderNote;
-    const hasHead = !!(o || orders.length > 1), F = hasHead && batchFolded(gs), tk = gs.filter(g => g.on && g.items.length).length, withFiles = gs.filter(g => g.items.length).length; // a hidden order stays in the batch as it is
-    const head = hasHead ? `<div class="bo-head${F ? ' folded' : ''}" data-o="${i}"><input class="bg-tick bo-tick" type="checkbox"${tk && tk === withFiles ? ' checked' : ''}${tk && tk < withFiles ? ' data-some' : ''} aria-label="Include ${o ? 'the job ' + esc(o) : 'the sets with no job'} in Process ticked sets" data-tip="${tk && tk === withFiles ? 'Every set in this job is ticked: it runs with Process ticked sets. Untick to leave the whole job out.' : tk ? `${tk} of ${withFiles} sets in this job are ticked. Click to tick them all.` : 'No set in this job is ticked: Process leaves it out. Tick to put the whole job in.'}"><h3><button class="bo-fold" type="button" data-act="ofold" aria-expanded="${!F}" data-tip="${F ? 'Show this job’s sets again.' : 'Hide this job’s sets to save room. Nothing changes: ticked sets still run with Process and Save.'}"><i aria-hidden="true"></i>${o ? esc(o) : 'No job yet'}</button></h3>
+    const hasHead = true, F = hasHead && batchFolded(gs), tk = gs.filter(g => g.on && g.items.length).length, withFiles = gs.filter(g => g.items.length).length; // a hidden order stays in the batch as it is
+    const head = hasHead ? `<div class="bo-head${F ? ' folded' : ''}" data-o="${i}"><input class="bg-tick bo-tick" type="checkbox"${tk && tk === withFiles ? ' checked' : ''}${tk && tk < withFiles ? ' data-some' : ''} aria-label="Include ${o ? 'the job ' + esc(o) : 'Loose designs'} in Process ticked sets" data-tip="${tk && tk === withFiles ? 'Every set in this job is ticked: it runs with Process ticked sets. Untick to leave the whole job out.' : tk ? `${tk} of ${withFiles} sets in this job are ticked. Click to tick them all.` : 'No set in this job is ticked: Process leaves it out. Tick to put the whole job in.'}"><h3><button class="bo-fold" type="button" data-act="ofold" aria-expanded="${!F}" data-tip="${F ? 'Show this job’s sets again.' : 'Hide this job’s sets to save room. Nothing changes: ticked sets still run with Process and Save.'}"><i aria-hidden="true"></i>${o ? esc(o) : 'Loose designs'}</button></h3>
       <span class="bg-count">${gs.length} set${gs.length === 1 ? '' : 's'} · ${files} file${files === 1 ? '' : 's'}${note ? ' · ' + esc(note) : ''}${F ? ` · hidden, ${tk ? (tk === withFiles ? 'all' : tk) + ' ticked: still runs with Process' : 'none ticked: left out'}` : ''}</span><span class="bg-grow"></span>
       <button class="link" type="button" data-act="oadd" data-tip="Choose files to add ${o ? 'to this job' : 'here'}. Each file becomes its own tile.">Add files</button>
-      <button class="link" type="button" data-act="odel">Remove ${o ? 'this job' : 'these sets'}</button></div>` : '';
-    return head + (F ? '' : `<div class="bo-grid" data-o="${i}">${gs.map(card).join('')}</div>`);
+      ${o || !gs.length ? '' : '<button class="link" type="button" data-act="ojob" data-tip="Tick the loose tiles that belong together, then click here and name the job. They move under it. Tiles left here can still go to a sheet as they are.">Make a job from ticked</button>'}
+      ${gs.length ? `<button class="link" type="button" data-act="odel">Remove ${o ? 'this job' : 'these'}</button>` : ''}</div>` : '';
+    return head + (F ? '' : `<div class="bo-grid" data-o="${i}">${gs.map(card).join('') || '<p class="bo-hint">Nothing loose. Add files, or drag a tile here to take it out of its job.</p>'}</div>`);
   }).join('');
   const mixed = $('batchBody').querySelector('[data-alltrim][data-mixed]'); if (mixed) mixed.indeterminate = true;
   for (const x of $('batchBody').querySelectorAll('.bo-tick[data-some]')) x.indeterminate = true;
@@ -9755,16 +9848,27 @@ $('batchBody').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || batchBusy) return;
   const act = b.dataset.act;
   if (act === 'first'){ batchJobRow(); return; }
+  if (act === 'firstadd'){ $('batchAdd').click(); return; }
   if (act === 'onewadd'){ batchAddTo = null; batchAddJob = batchNewName.trim(); $('batchIn').click(); return; }
-  if (act === 'onewx'){ batchNewJob = false; batchNewName = ''; renderBatch(); return; }
+  if (act === 'onewx'){ batchNewJob = false; batchNewFrom = false; batchNewName = ''; renderBatch(); return; }
+  if (act === 'ojob'){ if (!batchGroups.some(g => !g.order && g.on && g.items.length && !g.locked)){ toast('Tick the loose tiles that belong together first.'); return; } batchJobRow(true); return; }
+  if (act === 'onewmove'){
+    const name = batchNewName.trim().slice(0, 40), gs = batchGroups.filter(g => !g.order && g.on && g.items.length && !g.locked);
+    if (!name){ toast('Type the job’s order number or customer name first.'); const el = $('boNewName'); if (el) el.focus(); return; }
+    if (!gs.length){ toast('Tick the loose tiles that belong together first.'); return; }
+    batchMark(`made the job ${name} from ${gs.length} loose tile${gs.length === 1 ? '' : 's'}`);
+    const mate = batchGroups.find(x => x.order === name);
+    for (const g of gs){ g.order = name; g.orderNote = mate ? mate.orderNote : ''; g.fold = false; batchGroups.splice(batchGroups.indexOf(g), 1); let at = -1; batchGroups.forEach((x, i) => { if (x.order === name) at = i; }); batchGroups.splice(at < 0 ? batchGroups.length : at + 1, 0, g); }
+    batchNewJob = false; batchNewFrom = false; batchNewName = ''; batchKeepSoon(); renderBatch(); toast(`${gs.length} tile${gs.length === 1 ? '' : 's'} moved to ${name}.`); return;
+  }
   if (b.closest('.ball')){ batchAllClick(b); return; }
   const head = b.closest('.bo-head');
   if (head){
     const o = batchOrderList()[+head.dataset.o], gs = batchSetsShown(batchGroups.filter(g => g.order === o)); // v196: with "show only" on, a heading's buttons act on its sets in view
     if (act === 'oadd'){ batchAddTo = null; batchAddJob = o; $('batchIn').click(); return; }
     if (act === 'ofold'){ const f = !batchFolded(gs); for (const g of gs) g.fold = f; batchKeepSoon(); renderBatch(); const h = $('batchBody').querySelector(`.bo-head[data-o="${head.dataset.o}"] .bo-fold`); if (h) h.focus(); return; }
-    if (act === 'odel') batchBar(`Removed ${o ? 'the job ' + o : 'the sets with no job'}.`);
-    batchMark(act === 'odel' ? `removed ${o ? 'the job ' + o : 'the sets with no job'}` : `${act === 'oall' ? 'ticked' : 'unticked'} all sets` + (o ? ' in ' + o : ''));
+    if (act === 'odel') batchBar(`Removed ${o ? 'the job ' + o : 'Loose designs'}.`);
+    batchMark(act === 'odel' ? `removed ${o ? 'the job ' + o : 'Loose designs'}` : `${act === 'oall' ? 'ticked' : 'unticked'} all sets` + (o ? ' in ' + o : ''));
     if (act === 'oall' || act === 'onone') for (const g of gs) g.on = act === 'oall';
     else if (act === 'odel'){
       const gone = gs.filter(g => !g.locked);
@@ -9774,7 +9878,7 @@ $('batchBody').addEventListener('click', e => {
     batchKeepSoon(); renderBatch(); return;
   }
   const {g, it} = batchFind(b); if (!g) return;
-  if (act === 'full' || act === 'tile'){ g.full = act === 'full'; renderBatch(); const el = $('batchBody').querySelector(`.bgroup[data-g="${g.id}"]`); if (el) el.scrollIntoView({block: 'nearest'}); return; }
+  if (act === 'full' || act === 'tile'){ if (act === 'full') for (const x of batchGroups) x.full = false; g.full = act === 'full'; renderBatch(); const el = $('batchBody').querySelector(`.bgroup[data-g="${g.id}"]`); if (el) el.scrollIntoView({block: 'nearest'}); return; }
   if (g.locked && !['lock', 'files', 'save', 'board'].includes(act)) return;
   const what = {lock: `${g.locked ? 'unlocked' : 'locked'} “${g.name}”`, quick: `the Speed button on “${g.name}”`, split: `moved ticked files out of “${g.name}”`, merge: `merged files in “${g.name}”`, all: `ticked all files in “${g.name}”`,
     none: `unticked all files in “${g.name}”`, del: `removed the set “${g.name}”`, drop: it ? `removed ${it.name}` : '', unown: it ? `the own edit of ${it.name}` : ''}[act];
@@ -9854,7 +9958,7 @@ function toBatchMenu(){
   if (!art || art.isSample || !art.file){ pop.innerHTML = '<p>Open a design first. Then this puts it into a Batch set, as it is on screen.</p>'; return; }
   if (cur && cur.batch){ pop.innerHTML = '<p>This design is already in a Batch set. Use the bar above the picture to save it back.</p>'; return; }
   const jobs = [...new Set(batchGroups.map(g => g.order).filter(Boolean))].slice(-8).reverse();
-  pop.innerHTML = '<button class="btn" type="button" data-g="new" data-tip="Goes into Batch as a set of its own, under No job yet. Name its job or drag it onto one there.">New set<small>On its own. Group it in Batch.</small></button>'
+  pop.innerHTML = '<button class="btn" type="button" data-g="new" data-tip="Goes into Batch as a tile of its own, under Loose designs. There you can tick it with others to make a job, or send it to a sheet as it is.">Loose design<small>On its own. Group it in Batch later.</small></button>'
     + '<div class="menu-h">New job</div><span class="tb-job"><input type="text" id="toBatchJob" maxlength="40" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name" autocomplete="off"><button class="btn small" type="button" data-g="job" data-tip="Starts a job with this name in Batch and puts the design in it.">Add</button></span>'
     + (jobs.length ? '<div class="menu-h">Add to a job</div>' + jobs.map(o => { const n = batchGroups.filter(g => g.order === o).length; return `<button class="btn" type="button" data-job="${esc(o)}">${esc(o)}<small>${n} set${n === 1 ? '' : 's'}</small></button>`; }).join('') : '');
 }
@@ -9904,10 +10008,12 @@ $('batchJoin').addEventListener('click', () => {
   const el = $('batchBody').querySelector(`.bgroup[data-g="${r.ng.id}"] .bg-name`); if (el){ el.scrollIntoView({block: 'center'}); el.focus(); el.select(); }
   batchFlash(r.ng); batchBar(`${r.n} sets joined into one with ${r.ng.items.length} files.` + (r.set ? ` It keeps the set-up of “${r.set.name}”.` : ' Name it, then pick a preset or a Speed button.'));
 });
-function batchJobRow(){ batchNewJob = true; renderBatch(); $('batchBody').scrollTop = 0; const el = $('boNewName'); if (el){ el.scrollIntoView({block: 'nearest'}); el.focus(); } }
+let batchNewFrom = false;
+function batchJobRow(from){ batchNewFrom = !!from; batchNewJob = true; renderBatch(); $('batchBody').scrollTop = 0; const el = $('boNewName'); if (el){ el.scrollIntoView({block: 'nearest'}); el.focus(); } }
 $('batchNew').addEventListener('click', () => { if (!batchBusy) batchJobRow(); });
+$('batchAdd').addEventListener('click', () => { if (batchBusy) return; batchAddTo = null; batchAddJob = ''; $('batchIn').click(); });
 $('batchBody').addEventListener('input', e => { if (e.target.id === 'boNewName') batchNewName = e.target.value.slice(0, 40); });
-$('batchBody').addEventListener('keydown', e => { if (e.target.id === 'boNewName' && e.key === 'Enter'){ e.preventDefault(); const b = $('batchBody').querySelector('[data-act="onewadd"]'); if (b) b.click(); } });
+$('batchBody').addEventListener('keydown', e => { if (e.target.id === 'boNewName' && e.key === 'Enter'){ e.preventDefault(); const b = $('batchBody').querySelector('[data-act="onewadd"], [data-act="onewmove"]'); if (b) b.click(); } });
 $('batchClose').addEventListener('click', () => { if (!batchBusy){ $('batch').hidden = true; $('batchBar').hidden = true; } });
 $('batchBarUndo').addEventListener('click', batchUndoGo);
 $('batchBody').addEventListener('dragstart', e => {
@@ -9943,9 +10049,9 @@ $('batchBody').addEventListener('drop', e => {
   if (!batchDrag) return;
   if (batchDrag.set){ const z = batchJobZone(e), g = batchDrag.set; batchDrag = null; batchOverClear(null); $('batchBody').classList.remove('set-drag');
     if (z && batchGroups.includes(g) && !g.locked){ e.preventDefault(); e.stopPropagation(); const o = batchOrderList()[+z.dataset.o], mate = batchGroups.find(x => x.order === o && x !== g);
-      batchMark(`moved “${g.name}” to ${o || 'the sets with no job'}`); g.order = o; g.orderNote = mate ? mate.orderNote : ''; g.fold = false;
+      batchMark(`moved “${g.name}” to ${o || 'Loose designs'}`); g.order = o; g.orderNote = mate ? mate.orderNote : ''; g.fold = false;
       batchGroups.splice(batchGroups.indexOf(g), 1); { let at = -1; batchGroups.forEach((x, i) => { if (x.order === o) at = i; }); batchGroups.splice(at < 0 ? batchGroups.length : at + 1, 0, g); } // it lands at the end of its new job
-      batchKeepSoon(); renderBatch(); toast(`“${g.name}” moved to ${o || 'the sets with no job'}.`); }
+      batchKeepSoon(); renderBatch(); toast(`“${g.name}” moved to ${o || 'Loose designs'}.`); }
     return; }
   const card = e.target.closest ? e.target.closest('.bgroup:not(.locked)') : null, d = batchDrag; batchDrag = null; batchOverClear(null);
   const to = card && batchGroups.find(g => g.id === +card.dataset.g);
