@@ -592,6 +592,7 @@ input.bt-name{flex:1 1 0;width:auto;height:36px;padding:0 8px;letter-spacing:-.0
 .bt-l1{display:flex;gap:8px;align-items:baseline;overflow:visible}
 .bt-l1t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bt-dup{flex:none;font-size:13px}
+.tb-who{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .bt-set.todo{color:var(--warn,#e6a23c);font-weight:700}
 .bt-acts{display:flex;gap:8px;flex-wrap:wrap}
 .bt-acts .btn{flex:1;white-space:nowrap}
@@ -1425,7 +1426,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" id="redoBtn" type="button" disabled>Redo</button>
       <button class="btn" id="revertBtn" type="button">Reset design</button>
       <button class="btn" type="button" id="batchBtn" data-tip="Many files at once: one lot of settings for each set of files, every file at the same scale, saved together as full-size PNGs.">Batch</button>
-      <div class="tdrop" id="toBatchDrop"><button class="btn tdrop-btn" id="toBatchBtn" type="button" aria-haspopup="true" aria-expanded="false" data-tip="Puts the design on screen into a Batch set, as it is now: settings, Parts, touch-ups, crop and print size.">Add to Batch<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" id="toBatchPop" hidden></div></div>
+      <div class="tdrop" id="toBatchDrop"><button class="btn tdrop-btn" id="toBatchBtn" type="button" aria-haspopup="true" aria-expanded="false" data-tip="Puts the design on screen into Batch, as it is now, and stays here in the editor. With several designs open it can take the ticked tabs or all of them. What goes with it: settings, Parts, touch-ups, crop and print size.">Add to Batch<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" id="toBatchPop" hidden></div></div>
       <button class="btn" type="button" id="gangBtn" data-tip="Gang sheet: finished prints packed onto one sheet of film, with a quantity for each.">Sheet</button>
       <div class="tdrop right" id="moreDrop"><button class="btn tdrop-btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">More<i class="car" aria-hidden="true"></i></button><div class="tdrop-pop menu" hidden>
       <a class="btn" id="helpBtn" href="https://24davo.github.io/tsw-dn-assets/halftone/guide/" target="_blank" rel="noopener" style="text-decoration:none">Guide</a>
@@ -9738,8 +9739,12 @@ function batchUseQuick(g, q){
 function batchDup(g){ // a copy of the set, right after it, in the same job: same files, set-up and size, to edit another way
   const clone = v => { try { return structuredClone(v); } catch(e){ return v; } };
   const base = g.name.replace(/ · copy( \d+)?$/, '').slice(0, 50); let name = `${base} · copy`;
-  for (let n = 2; batchGroups.some(x => x.order === g.order && x.name === name); n++) name = `${base} · copy ${n}`;
-  const items = g.items.map(it => ({...it, key: newKey(), kept: false, keepFailed: false, saved: false, sheet: '', twin: true, own: it.own ? clone(it.own) : null}));
+  let tag = 'copy'; for (let n = 2; batchGroups.some(x => x.order === g.order && x.name === name); n++){ tag = `copy ${n}`; name = `${base} · ${tag}`; }
+  const twinName = it => { // the copy's own file name: by its reference words when it is named by them, else by its file's name
+    const note = String(it.note || '').replace(/, copy( \d+)?$/, ''), m = /^(.*?)(?: copy(?: \d+)?)?(\.[a-z0-9]+)?$/i.exec(String(it.name || 'artwork.png'));
+    return note && (refShape(note) || nameByWords) ? {note: `${note}, ${tag}`} : {note, name: `${m[1]} ${tag}${m[2] || ''}`};
+  };
+  const items = g.items.map(it => ({...it, ...twinName(it), key: newKey(), kept: false, keepFailed: false, saved: false, sheet: '', twin: true, own: it.own ? clone(it.own) : null}));
   const ng = {...g, id: ++batchSeq, name, items, snap: g.snap ? clone(g.snap) : null, on: true, full: false, open: false, locked: false, fold: false};
   batchGroups.splice(batchGroups.indexOf(g) + 1, 0, ng); return ng;
 }
@@ -9970,7 +9975,7 @@ function renderBatch(){
       return `<section class="bgroup tile${g.on ? ' on' : ' off'}${L ? ' locked' : ''}${g.full ? ' sel' : ''}" data-g="${g.id}">
         <div class="bt-head">${tick}${L ? `<span class="bt-name" title="${esc(g.name)}">${esc(g.name)}</span>` : `<input class="bg-name bt-name" type="text" value="${esc(g.name)}" maxlength="60" aria-label="Set name" title="${esc(g.name)}" data-tip="The set’s name. Click and type to change it.">`}${L ? '<span class="bg-lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg> Locked</span>' : ''}</div>
         <div class="bt-pics ${cls}"${g.items.length > 1 ? ` data-n="${g.items.length}"` : ''}${L ? '' : ' draggable="true"'}>${pics.map(it => `<div class="bt-pic${it.own ? ' own' : ''}${it.chk ? ' chk' : ''}" data-k="${esc(it.key)}"${L ? '' : batchView === 'list' ? ' data-act="open"' : ` data-act="open" data-tip="${it.own ? 'Open this file with its own edit, to check or change it.' : 'Open this file in the editor with the set’s settings, to check it or change them.'}"`}${batchView === 'list' ? '' : ` title="${esc(it.name)}"`}>${batchPic(it, g) ? `<img src="${batchPic(it, g)}" alt="${esc(it.name)}" draggable="false">` : ''}${it.own ? '<i class="bt-own">Own edit</i>' : ''}${it.chk ? '<i class="bt-chk" title="Marked as edited and done by hand.">Edited</i>' : ''}${it.saved ? '<i class="bt-done" title="Processed with the settings it has now. The label goes when the settings change.">Processed</i>' : ''}${it.lost ? `<i class="bt-lost" title="${esc(it.lost)}">Dots lost</i>` : ''}${it.sheet ? `<i class="bt-sheet" title="${sheetTip}">${esc(sheetTxt(it))}</i>` : ''}${it.prints ? `<b class="bt-n" title="${it.prints} print${it.prints === 1 ? '' : 's'} needed">×${it.prints}</b>` : ''}</div>`).join('')}${g.items.length > 4 ? `<div class="bt-more">+${g.items.length - 3}</div>` : ''}</div>
-        <div class="bt-line bt-l1"><span class="bt-l1t">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} edited` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</span>${L || !g.items.length ? '' : '<button class="link bt-dup" type="button" data-act="dup" data-tip="Makes a copy of this design beside it, in the same job, with the same set-up and size. Edit the copy another way and keep both.">Duplicate</button>'}</div>
+        <div class="bt-line bt-l1"><span class="bt-l1t">${g.items.length} file${g.items.length === 1 ? '' : 's'}${on.length < g.items.length ? ` · ${on.length} ticked` : ''} · ${big ? '<span class="bi-warn">over 400 × 500 mm</span>' : sizeShort}${ownN ? ` · ${ownN} own edit${ownN === 1 ? '' : 's'}` : ''}${g.items.some(x => x.chk) ? ` · ${g.items.filter(x => x.chk).length} of ${g.items.length} edited` : ''}${allSaved ? ' · <span class="bt-ok">✓ all processed</span>' : ''}</span>${L || !g.items.length ? '' : '<button class="link bt-dup" type="button" data-act="dup" data-tip="Makes a copy of this design beside it, in the same job, with the same set-up and size. Edit the copy another way and keep both: its files are named “copy”, so both can be saved or sent.">Duplicate</button>'}</div>
         ${g.items.some(it => needTxt(it)) ? `<div class="bt-line bt-needline" title="From the Workboard: how many prints are needed.">${g.items.length === 1 ? needTxt(g.items[0]) : (n => n ? `${n} prints needed in all` : 'Used on several items')(g.items.reduce((n, it) => n + (it.prints || 0), 0))}</div>` : ''}
         ${L ? '' : `<label class="bg-w bt-w" data-tip="${g.fit === 's' ? (g.items.length > 1 ? 'The widest file prints this wide and the others follow at the same scale.' : 'How wide this design prints.') : g.fit === 'w' ? 'Every file in the set is made this wide.' : 'Every file in the set is made this tall.'} Details has the other ways to size a set."><span>Print size</span><input type="number" inputmode="decimal" min="5" max="500" step="1" data-w value="${!sized ? '' : g.fit === 's' ? toMm(batchCm(g, W)) : round1(g.fitMm)}" placeholder="mm" aria-label="Print size of the set ${esc(g.name)} in mm"> mm ${g.fit === 'h' ? 'tall' : 'wide'}</label>`}
         <div class="bt-set${g.snap ? '' : ' todo'}" title="${esc(g.snap ? g.desc || 'Set up' : 'Not set up yet')}">${g.snap ? esc(g.desc || 'Set up') : 'Not set up yet'}</div>
@@ -10153,13 +10158,32 @@ function toBatchMenu(){
   if (!art || art.isSample || !art.file){ pop.innerHTML = '<p>Open a design first. Then this puts it into a Batch set, as it is on screen.</p>'; return; }
   if (cur && cur.batch){ pop.innerHTML = '<p>This design is already in a Batch set. Use the bar above the picture to save it back.</p>'; return; }
   const jobs = [...new Set(batchGroups.map(g => g.order).filter(Boolean))].slice(-8).reverse();
-  pop.innerHTML = '<button class="btn" type="button" data-g="new" data-tip="Goes into Batch as a tile of its own, under Loose designs. There you can tick it with others to make a job, or send it to a sheet as it is.">Loose design<small>On its own. Group it in Batch later.</small></button>'
+  const can = toBatchCan(), ticked = can.filter(d => tabsPick.has(d.id)); if (toBatchWho === 'ticked' && !ticked.length) toBatchWho = 'one'; if (can.length < 2) toBatchWho = 'one';
+  const who = can.length < 2 ? '' : `<div class="chips tb-who" role="group" aria-label="Which designs go into Batch"><button class="chip" type="button" data-who="one" aria-pressed="${toBatchWho === 'one'}" data-tip="Only the design on screen.">This design</button>${ticked.length ? `<button class="chip" type="button" data-who="ticked" aria-pressed="${toBatchWho === 'ticked'}" data-tip="The designs ticked in All tabs, each as it is on its tab.">${ticked.length} ticked</button>` : ''}<button class="chip" type="button" data-who="all" aria-pressed="${toBatchWho === 'all'}" data-tip="Every open design, each as it is on its tab. To send only some, tick them in All tabs first.">All ${can.length} open</button></div>`;
+  pop.innerHTML = who + '<button class="btn" type="button" data-g="new" data-tip="Goes into Batch as a tile of its own, under Loose designs. There you can tick it with others to make a job, or send it to a sheet as it is.">Loose design<small>On its own. Group it in Batch later.</small></button>'
     + '<div class="menu-h">New job</div><span class="tb-job"><input type="text" id="toBatchJob" maxlength="40" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name" autocomplete="off"><button class="btn small" type="button" data-g="job" data-tip="Starts a job with this name in Batch and puts the design in it.">Add</button></span>'
     + (jobs.length ? '<div class="menu-h">Add to a job</div>' + jobs.map(o => { const n = batchGroups.filter(g => g.order === o).length; return `<button class="btn" type="button" data-job="${esc(o)}">${esc(o)}<small>${n} set${n === 1 ? '' : 's'}</small></button>`; }).join('') : '');
 }
 $('toBatchBtn').addEventListener('click', toBatchMenu);
-let toBatchBusy = false;
-async function toBatch(gid, job){
+let toBatchBusy = false, toBatchWho = 'one', toBatchManyBusy = false;
+const toBatchCan = () => docs.filter(d => tabsPickable(d) && !d.batch);
+function toBatchGo(gid, job){
+  const can = toBatchCan(), list = toBatchWho === 'all' ? can : toBatchWho === 'ticked' ? can.filter(d => tabsPick.has(d.id)) : null;
+  return list && list.length ? toBatchMany(list, gid, job) : toBatch(gid, job);
+}
+async function toBatchMany(list, gid, job){ // each design in turn, as it is on its tab; each lands as its own tile
+  if (toBatchBusy || toBatchManyBusy || batchBusy || batchOwnBusy || saving || tabsSaving) return;
+  toBatchManyBusy = true; let n = 0, why = '';
+  try {
+    for (let i = 0; i < list.length; i++){ const d = list[i]; if (!docs.includes(d) || d.batch) continue;
+      toast(`Adding ${i + 1} of ${list.length} to Batch…`); switchTo(d); await tabsSettle();
+      if (cur !== d){ why = 'The design on screen changed, so the rest stayed in the editor.'; break; }
+      if (await toBatch(gid, job, true)) n++; }
+  } catch(err){ why = 'A design did not finish working out, so the rest stayed in the editor.'; }
+  toBatchManyBusy = false; toBatchWho = 'one';
+  toast(n ? `${n} design${n === 1 ? ' is' : 's are'} in Batch, under ${job || 'Loose designs'}, each as its own tile.${why ? ' ' + why : ''}` : why || 'Nothing went into Batch.');
+}
+async function toBatch(gid, job, quiet){
   if (toBatchBusy || batchBusy || batchOwnBusy || saving || !art || !cur || cur.batch) return;
   const d = cur, a = art, file = a.file;
   if (a.isSample || !file){ toast('Open a design first.'); return; }
@@ -10168,23 +10192,24 @@ async function toBatch(gid, job){
   toBatchBusy = true;
   try {
     commitStep();
-    const made = !g; batchMark(made ? 'a new set' : `adding ${a.name} to “${g.name}”`); if (made) g = batchGroup(undefined, undefined, job || '');
+    const made = !g; batchMark(made ? 'a new set' : `adding ${a.name} to “${g.name}”`); if (made) g = batchGroup(String(a.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/_twedit(_.*)?$/i, '').slice(0, 60) || undefined, undefined, job || '');
     const r = await batchAdd(g, [{file, name: file.name || a.name, label: $('labelFull').value, labelShort: $('labelShort').value, orders: a.orders || []}]);
     const it = r.count ? g.items[g.items.length - 1] : null;
     if (!it){ if (made){ batchGroups.splice(batchGroups.indexOf(g), 1); batchUndos.pop(); syncBatchTools(); batchKeepSoon(); } toast('That design couldn’t go into Batch. Save it as a PNG, then add the PNG in Batch.'); return; }
     const sfx = $('nameSuffix').value.trim(); if (sfx) it.note = sfx.slice(0, 80);
     if (cur !== d || art !== a){ toast(`${it.name} is in “${g.name}” as the plain file. Its edit stayed in the editor.`); return; } // the tab changed while the file was read
     d.batch = {g: g.id, key: it.key, w0: 0, crop0: ''}; // w0 and crop0 unknown: the editor's size and crop are kept with the edit
-    await batchOwnSave();
-    if (it.own) toast(`${it.name} is in “${g.name}”, as it was on screen. Open in editor there to change it.`);
+    await batchOwnSave(true);
+    if (it.own){ if (!quiet){ const say = `${it.name} is in Batch, under ${g.order || 'Loose designs'}, as it was on screen. Its tab has closed: open it from Batch to change it.`; toast(say); setTimeout(() => toast(say), 1200); } if (!$('batch').hidden) renderBatch(); return true; }
     else { if (d.batch) d.batch = null; syncBatchNote(); toast(`${it.name} is in “${g.name}” as the plain file. Its edit stayed in the editor.`); }
   } finally { toBatchBusy = false; }
 }
 $('toBatchPop').addEventListener('click', e => {
+  { const w = e.target.closest ? e.target.closest('[data-who]') : null; if (w){ e.stopPropagation(); const typed = ($('toBatchJob') || {}).value || ''; toBatchWho = w.dataset.who; toBatchMenu(); if ($('toBatchJob')) $('toBatchJob').value = typed; return; } }
   const b = e.target.closest ? e.target.closest('[data-g], [data-job]') : null; if (!b){ if (e.target.id === 'toBatchJob') e.stopPropagation(); return; }
-  if (b.dataset.job) return toBatch('new', b.dataset.job);
-  if (b.dataset.g === 'job'){ const v = $('toBatchJob').value.trim().slice(0, 40); if (!v){ e.stopPropagation(); toast('Type the job’s order number or customer name first.'); $('toBatchJob').focus(); return; } return toBatch('new', v); }
-  toBatch(b.dataset.g);
+  if (b.dataset.job) return toBatchGo('new', b.dataset.job);
+  if (b.dataset.g === 'job'){ const v = $('toBatchJob').value.trim().slice(0, 40); if (!v){ e.stopPropagation(); toast('Type the job’s order number or customer name first.'); $('toBatchJob').focus(); return; } return toBatchGo('new', v); }
+  toBatchGo(b.dataset.g);
 });
 $('toBatchPop').addEventListener('keydown', e => { if (e.target.id === 'toBatchJob' && e.key === 'Enter'){ e.preventDefault(); const b = $('toBatchPop').querySelector('[data-g="job"]'); if (b) b.click(); } });
 function setBatchHow(open, keep){ $('batchHow').classList.toggle('shut', !open); $('batchHowBtn').textContent = open ? 'Hide' : 'How Batch is organised'; $('batchHowBtn').setAttribute('aria-expanded', String(open)); if (keep) try { localStorage.setItem('tsw-ge-batch-how', open ? 'open' : 'shut'); } catch(e){} }
@@ -10315,17 +10340,18 @@ function syncBatchNote(){
   else if (g) $('batchNoteTxt').dataset.tip = `Setting up the set “${g.name}” (${g.items.length} file${g.items.length === 1 ? '' : 's'}). Choose the preset or settings and the print size on this file. Every ticked file gets the same settings, sized the way the set is set.`;
   if (g){ const it = g.items.find(x => x.key === b.key); $('batchNoteTxt').textContent = g.items.length === 1 ? g.name : `${it ? it.name : 'This file'} · in “${g.name}” (${g.items.length} files)`; }
 }
-function batchLeaveTab(){ // closes the set-up tab without questions and goes back to the Batch screen
+function batchLeaveTab(stay){ // closes the set-up tab without questions and goes back to the Batch screen (stay: the editor stays in front)
   const d = cur; if (!d || !d.batch) return;
   const toChk = !!d.batch.fromChk; clearTimeout(stepTimer); unsaved = false; d.unsaved = false; d.batch = null;
   const i = docs.indexOf(d);
   if (docs.length > 1){ docs.splice(i, 1); cur = null; loadDoc(docs[Math.min(i, docs.length - 1)]); }
   else { docs = []; cur = null; art = null; renderTabs(); sampleArt().then(c => { if (!art){ setArt(c, c.width, c.height, 'Sample art', true, DPI); art.quiet = true; art.thruTold = true; } }); }
   forgetDoc(d); d.art = null; d.steps = null;
+  if (stay === true) return;
   batchShow();
   if (toChk && chkItems.length) chkOpen();
 }
-$('batchNoteBack').addEventListener('click', batchLeaveTab);
+$('batchNoteBack').addEventListener('click', () => batchLeaveTab());
 $('batchNoteUse').addEventListener('click', () => batchNoteApply(false));
 $('batchNoteOne').addEventListener('click', () => batchOwnSave());
 const batchTickedWith = (g, key) => g.items.filter(it => it.on || it.key === key); // the ticked files, and the one open
@@ -10352,7 +10378,7 @@ $('batchNoteReset').addEventListener('click', () => {
   batchKeepSoon(); batchLeaveTab(); toast(`${it.name} is back on the set’s settings.`);
 });
 let batchOwnBusy = false;
-async function batchOwnSave(){ // v139: the design on screen becomes this file's own edit; the file stays in its set
+async function batchOwnSave(stay){ // v139: the design on screen becomes this file's own edit; the file stays in its set
   const b = cur && cur.batch, d = cur, g = b && batchGroups.find(g => g.id === b.g), it = g && g.items.find(x => x.key === b.key);
   if (!g || !it || !art || g.locked || batchOwnBusy || batchBusy) return;
   batchOwnBusy = true; let thumb = '';
@@ -10369,8 +10395,8 @@ async function batchOwnSave(){ // v139: the design on screen becomes this file's
   it.own = {snap: src, strokes: art.strokes.slice(0, art.strokesN).map(k => ({...k})), strokesN: art.strokesN, rot: art.rot || 0, srcW: art.srcW || 0, srcH: art.srcH || 0, sized, thumb,
     desc: (opt && $('presetSel').value ? opt.textContent.trim() + ' · ' : '') + (isDtg() ? 'DTG' : isAsis() ? 'As it is' : lookName() + (st.finish === 'cut' ? ' · clean cut' : ` · ${st.lpi} lpi`))};
   it.saved = false; it.chk = true; // v216: edited by hand in the editor
-  batchKeepSoon(); batchLeaveTab();
-  toast(`${it.name} has its own edit. It stays in “${g.name}” and saves with it.`);
+  batchKeepSoon(); batchLeaveTab(stay === true);
+  if (stay !== true) toast(`${it.name} has its own edit. It stays in “${g.name}” and saves with it.`);
 }
 function batchNoteApply(one){
   const b = cur && cur.batch; let g = b && batchGroups.find(g => g.id === b.g); if (!g || !art) return;
