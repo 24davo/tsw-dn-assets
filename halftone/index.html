@@ -1319,10 +1319,37 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bfind-x:hover,.bfind-x:focus-visible{background:var(--ink);color:var(--on-ink);outline:none}
 /* v225: the sets on the left, the opened Details in a panel on the right that stays in view */
 .b-main{display:grid;gap:16px;align-content:start;min-width:0}
-.batch-body.has-side{grid-template-columns:minmax(0,1fr) 460px;align-items:start}
-.b-side{position:sticky;top:0;min-width:0;overflow:auto;border-radius:var(--r)}
+.batch-body.has-side{grid-template-columns:minmax(0,1fr) 364px;align-items:start}
+@media (min-width:1280px){.batch-body.has-side{grid-template-columns:minmax(0,1fr) 424px}}
+.b-rail{position:sticky;top:-16px;margin:-16px -16px 0 0;min-width:0;overflow:auto;background:var(--panel);border-left:1px solid var(--line)}
+.b-rail.b-side > .bgroup{border:0;border-radius:0;background:none}
+.bs-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;min-height:42px;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.bs-sec{display:grid;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.bs-sec:last-child{border-bottom:0}
+.bs-h{margin:0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.bs-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bs-stats span{display:grid;gap:2px;padding:10px 8px;border:1px solid var(--line);border-radius:var(--r);font-size:12px;color:var(--muted);text-align:center}
+.bs-stats b{font-size:22px;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.bs-todo{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--soft)}
+.bs-todo-h{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:700;color:var(--ink)}
+.bs-todo-h b{min-width:22px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.bs-todo.warn .bs-todo-h b{color:var(--warn,#e6a23c)}
+.bs-names{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.bs-names .link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-more{color:var(--muted)}
+.bs-jobs{display:grid;gap:6px}
+.bs-job{display:flex;align-items:baseline;gap:8px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.bs-job:hover{border-color:var(--ink)}
+.bs-job b{flex:none;font-weight:800}
+.bs-job span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-job i{flex:none;margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.bs-how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}
+.bs-how dt{font-weight:700;color:var(--ink)}
+.bs-how dd{margin:0;color:var(--muted)}
+.bs-tip{margin:0;font-size:13px;color:var(--muted)}
+@media (min-width:1101px){.batch.rail-on .batch-how{display:none}}
 .bgroup.tile.sel{border-color:var(--accent)}
-.b-side > .bgroup{gap:12px;padding:14px;border-color:var(--accent)}
+.b-side > .bgroup{gap:12px;padding:14px 20px;border-color:var(--accent)}
 .b-side .bg-head{gap:8px 10px}
 .b-side .bg-head::before{content:"Details";order:0;flex:none;padding:3px 8px;border-radius:var(--r);background:var(--ink);color:var(--on-ink);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .b-side .bg-head > *{order:3}
@@ -1344,7 +1371,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .b-side .bg-grid::before{content:"Files";grid-column:1/-1}
 .b-side .bi-pic{height:88px}
 .b-side .bi-pic img{max-height:88px}
-@media (max-width:1100px){.batch-body.has-side{grid-template-columns:minmax(0,1fr)}.b-side{position:static;order:-1;max-height:none!important}}
+@media (max-width:1100px){.batch-body.has-side{grid-template-columns:minmax(0,1fr)}.b-rail{position:static;order:-1;height:auto!important;margin:0;border:1px solid var(--line);border-radius:var(--r)}.b-rail.b-info{display:none}}
 /* v225: List = each set as one short row, no wider than it needs */
 .batch-body[data-view="list"] .bo-grid{grid-template-columns:minmax(0,1fr);gap:6px;max-width:1100px}
 .batch-body[data-view="list"] .bgroup.tile{grid-template-columns:22px 64px minmax(110px,1fr) minmax(120px,1.3fr) auto auto;align-items:center;gap:0 12px;padding:6px 10px}
@@ -9904,7 +9931,23 @@ function batchFindClear(){ batchOnly = ''; $('batchFind').value = ''; renderBatc
 $('batchFindX').addEventListener('click', () => { batchFindClear(); $('batchFind').focus(); });
 $('batchFind').addEventListener('keydown', e => { if (e.key === 'Escape' && $('batchFind').value){ e.preventDefault(); e.stopPropagation(); batchFindClear(); } });
 /* v225: the Details panel sits beside the sets and stays in view while they scroll; it never grows taller than the screen */
-function batchSideFit(top){ const el = $('batchBody').querySelector('.b-side'); if (!el) return; el.style.maxHeight = Math.max(260, $('batchBody').clientHeight - 32) + 'px'; if (top != null) el.scrollTop = top; }
+function batchSideFit(top){ const el = $('batchBody').querySelector('.b-rail'); if (!el) return; el.style.height = Math.max(260, $('batchBody').clientHeight) + 'px'; if (top != null) el.scrollTop = top; }
+function batchOverview(){ // the side bar with no tile open: the batch at a glance
+  const sets = batchGroups.filter(g => g.items.length), files = sets.reduce((n, g) => n + g.items.length, 0), jobs = batchOrderList().filter(Boolean);
+  const isSet = g => !!g.snap || g.items.every(it => it.own), big = g => g.items.some(it => batchBigIt(g, it)), done = g => g.items.every(it => it.saved);
+  const todo = [['Not set up yet', sets.filter(g => !isSet(g)), 'warn', 'Open one, pick a Speed button or preset, or set it up in the editor.'],
+    ['Need a print size', sets.filter(g => isSet(g) && !batchSized(g) && !g.items.every(it => batchOwnFixed(it))), 'warn', 'Type how wide each one prints.'],
+    ['Over 400 × 500 mm', sets.filter(big), 'warn', 'Too big for one print: make it smaller.'],
+    ['Ready to process', sets.filter(g => !done(g) && batchReady(g) && !big(g)), 'ok', 'Tick the ones you want, then Process or Send to sheet.'],
+    ['Processed', sets.filter(done), '', 'Already saved from this batch.']].filter(r => r[1].length);
+  const names = gs => gs.slice(0, 6).map(g => `<button class="link" type="button" data-open-g="${g.id}" data-tip="Opens this design’s details here.">${esc(g.name)}</button>`).join('') + (gs.length > 6 ? `<span class="bs-more">+${gs.length - 6} more</span>` : '');
+  const order = batchOrderList();
+  return `<div class="bs-bar"><h2 class="panel-h">Batch info</h2></div>
+    <div class="bs-sec"><div class="bs-stats"><span><b>${jobs.length}</b>job${jobs.length === 1 ? '' : 's'}</span><span><b>${sets.length}</b>tile${sets.length === 1 ? '' : 's'}</span><span><b>${files}</b>file${files === 1 ? '' : 's'}</span><span><b>${sets.filter(g => g.on).length}</b>ticked</span></div></div>
+    ${todo.length ? `<div class="bs-sec"><h3 class="bs-h">Where things are</h3>${todo.map(([t, gs, k, tip]) => `<div class="bs-todo${k ? ' ' + k : ''}"><div class="bs-todo-h" data-tip="${tip}"><b>${gs.length}</b>${t}</div><div class="bs-names">${names(gs)}</div></div>`).join('')}</div>` : ''}
+    ${jobs.length ? `<div class="bs-sec"><h3 class="bs-h">Jobs</h3><div class="bs-jobs">${order.map((o, i) => { if (!o) return ''; const gs = batchGroups.filter(g => g.order === o), who = (gs.find(g => g.cust) || {}).cust; return `<button class="bs-job" type="button" data-jump-o="${i}" data-tip="Goes to this job in the list."><b>${esc(o)}</b>${who ? `<span>${esc(who)}</span>` : ''}<i>${gs.length} tile${gs.length === 1 ? '' : 's'}</i></button>`; }).join('')}</div></div>` : ''}
+    <div class="bs-sec"><h3 class="bs-h">How Batch is organised</h3><dl class="bs-how"><dt>Loose designs</dt><dd>files on their own</dd><dt>Job</dt><dd>one order or customer</dd><dt>Set</dt><dd>files that share one set-up</dd><dt>File</dt><dd>one print</dd></dl><p class="bs-tip">Click <b>Details</b> on a tile to see its set-up, print size and files here.</p></div>`;
+}
 window.addEventListener('resize', () => { if (!$('batch').hidden) batchSideFit(); });
 /* v225: rollover pictures. A List row's small picture shows the set's files bigger; a file in Details shows itself bigger. */
 function batchPeekHide(){ const el = document.getElementById('batchPeek'); if (el) el.hidden = true; }
@@ -9948,7 +9991,7 @@ function renderBatch(){
   $('batchCheckLast').hidden = !chkItems.length; $('batchCheck').disabled = !run; $('batchToGang').disabled = !run; $('batchRun').disabled = !run; { const el = $('batchToBoard'), n = pfOn ? batchBoardN(batchGroups.filter(g => g.on)) : 0; el.hidden = !pfOn || !batchGroups.some(g => g.items.some(it => batchBoardIds(it).length)); el.disabled = !n; el.textContent = n ? `Send ${n} to Workboard` : 'Send to Workboard'; } $('batchRun').textContent = run ? `Process ${run} set${run === 1 ? '' : 's'}` : 'Process';
   if ($('batch').hidden) return;
   if (!batchGroups.length){
-    $('batchBody').classList.remove('has-side');
+    $('batchBody').classList.remove('has-side', 'has-open'); $('batch').classList.remove('rail-on');
     $('batchBody').innerHTML = (batchNewJob ? `<div class="bo-new"><b>New job</b><input class="bg-name" id="boNewName" type="text" maxlength="40" value="${esc(batchNewName)}" placeholder="Order number or customer name" aria-label="The new job’s order number or customer name">${batchNewFrom ? '<button class="btn primary" type="button" data-act="onewmove" data-tip="Moves the ticked loose tiles under this job.">Make the job</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">The ticked loose tiles move under this job.</span>' : '<button class="btn primary" type="button" data-act="onewadd" data-tip="Choose the files for this job. Each file becomes its own tile under it.">Add files</button><button class="link" type="button" data-act="onewx">Cancel</button><span class="bo-new-note">Or drop the files here. Each file becomes its own tile under this job.</span>'}</div>` : '') + '<div class="batch-empty"><b>Nothing in Batch yet</b><p>Add files, or drop them here: each one becomes a tile under Loose designs. Tick the ones that belong together and make them a job, or send them to a sheet as they are. An order sent from the Workboard arrives already under its job.</p><button class="btn primary" type="button" data-act="firstadd">Add files</button><button class="btn" type="button" data-act="first">Start a job</button></div>';
     return;
   }
@@ -10029,8 +10072,8 @@ function renderBatch(){
       ${o || !gs.length ? '' : '<button class="link" type="button" data-act="ojob" data-tip="Tick the loose tiles that belong together, then click here and name the job. They move under it. Tiles left here can still go to a sheet as they are.">Make a job from ticked</button>'}
       ${gs.length ? `<button class="link" type="button" data-act="odel">Remove ${o ? 'this job' : 'these'}</button>` : ''}</div>` : '';
     return head + (F ? '' : `<div class="bo-grid" data-o="${i}">${gs.map(g => card(g)).join('') || '<p class="bo-hint">Nothing loose. Add files, or drag a tile here to take it out of its job.</p>'}</div>`);
-  }).join('') + '</div>' + (sideG ? `<aside class="b-side" data-g="${sideG.id}" aria-label="Details of the set ${esc(sideG.name)}">${card(sideG, true)}</aside>` : '');
-  $('batchBody').classList.toggle('has-side', !!sideG); batchSideFit(sideTop);
+  }).join('') + '</div>' + (sideG ? `<aside class="b-rail b-side" data-g="${sideG.id}" aria-label="Details of the set ${esc(sideG.name)}">${card(sideG, true)}</aside>` : `<aside class="b-rail b-info" aria-label="About this batch">${batchOverview()}</aside>`);
+  $('batchBody').classList.add('has-side'); $('batchBody').classList.toggle('has-open', !!sideG); $('batch').classList.add('rail-on'); batchSideFit(sideTop);
   const mixed = $('batchBody').querySelector('[data-alltrim][data-mixed]'); if (mixed) mixed.indeterminate = true;
   for (const x of $('batchBody').querySelectorAll('.bo-tick[data-some]')) x.indeterminate = true;
 }
@@ -10232,6 +10275,11 @@ let batchNewFrom = false;
 function batchJobRow(from){ batchNewFrom = !!from; batchNewJob = true; renderBatch(); $('batchBody').scrollTop = 0; const el = $('boNewName'); if (el){ el.scrollIntoView({block: 'nearest'}); el.focus(); } }
 $('batchNew').addEventListener('click', () => { if (!batchBusy) batchJobRow(); });
 $('batchAdd').addEventListener('click', () => { if (batchBusy) return; batchAddTo = null; batchAddJob = ''; $('batchIn').click(); });
+$('batchBody').addEventListener('click', e => {
+  const b = e.target.closest ? e.target.closest('.b-info [data-open-g], .b-info [data-jump-o]') : null; if (!b || batchBusy) return;
+  if (b.dataset.openG){ const g = batchGroups.find(g => g.id === +b.dataset.openG); if (!g) return; for (const x of batchGroups) x.full = false; g.full = true; for (const x of batchGroups) if (x.order === g.order) x.fold = false; renderBatch(); const el = $('batchBody').querySelector(`.b-main .bgroup[data-g="${g.id}"]`); if (el) el.scrollIntoView({block: 'center'}); return; }
+  const h = $('batchBody').querySelector(`.b-main .bo-head[data-o="${b.dataset.jumpO}"]`); if (h) h.scrollIntoView({block: 'start', behavior: 'smooth'});
+});
 $('batchBody').addEventListener('input', e => { if (e.target.id === 'boNewName') batchNewName = e.target.value.slice(0, 40); });
 $('batchBody').addEventListener('keydown', e => { if (e.target.id !== 'boRenIn') return; if (e.key === 'Enter'){ e.preventDefault(); batchRenSave(batchRenO, e.target.value); } else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); batchRenO = null; renderBatch(); } });
 $('batchBody').addEventListener('keydown', e => { if (e.target.id === 'boNewName' && e.key === 'Enter'){ e.preventDefault(); const b = $('batchBody').querySelector('[data-act="onewadd"], [data-act="onewmove"]'); if (b) b.click(); } });
