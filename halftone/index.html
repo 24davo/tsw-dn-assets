@@ -1347,7 +1347,17 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bs-how dt{font-weight:700;color:var(--ink)}
 .bs-how dd{margin:0;color:var(--muted)}
 .bs-tip{margin:0;font-size:13px;color:var(--muted)}
-@media (min-width:1101px){.batch.rail-on .batch-how{display:none}}
+@media (min-width:1101px){.batch.rail-on .batch-how{display:none}.batch-body.has-side .b-main > .ball{display:none}}
+.ball.ball-rail{gap:10px;padding:16px 20px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.ball-rail .bg-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.ball-rail .bg-head .bg-count{flex:1 1 100%}
+.ball-rail .ball-note{font-size:13px}
+.ball-rail .bg-quick{gap:8px;padding:10px;background:var(--soft);border:1px solid var(--line);border-radius:var(--r)}
+.ball-rail .bg-quick > span:first-child{flex:1 1 100%;min-width:0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ball-rail .bg-quick select{flex:1 1 150px;min-width:0}
+.ball-rail .bg-quick select[data-allfit]{flex:1 1 100%}
+.ball-rail .bg-trim{flex:1 1 100%}
+.ball-rail .ball-say{flex:1 1 100%}
 .bgroup.tile.sel{border-color:var(--accent)}
 .b-side > .bgroup{gap:12px;padding:14px 20px;border-color:var(--accent)}
 .b-side .bg-head{gap:8px 10px}
@@ -9830,17 +9840,18 @@ function batchDupes(){ // copy -> the first file in the batch with the same fing
   return copy;
 }
 const batchAllTargets = () => batchGroups.filter(g => g.on && !g.locked);
-function batchAllStrip(dup){
+function batchAllStrip(dup, rail){ // rail: the side bar's copy, always open, with a plain heading
   const many = batchGroups.length > 1, copies = dup.size; if (!many && !copies) return '';
   const T = batchAllTargets(), ticked = batchGroups.filter(g => g.on).length, locked = ticked - T.length;
   const same = f => T.length && T.every(g => f(g) === f(T[0])) ? f(T[0]) : null;
-  let html = `<section class="ball${batchAllOpen && many ? ' open' : ''}">`;
+  const open = rail || batchAllOpen;
+  let html = `<section class="ball${open && many ? ' open' : ''}${rail ? ' ball-rail' : ''}">`;
   if (many){
     const fit = same(g => g.fit), mm = same(g => !batchSized(g) ? '' : g.fit === 's' ? String(toMm(batchCm(g, batchWidestIt(g)))) : String(round1(g.fitMm))), trimAll = T.length > 0 && T.every(g => g.trim), trimSome = T.some(g => g.trim), quick = same(g => g.quick || ''), pre = same(g => g.preset ? g.preset.where + '|' + g.preset.name : '');
     const off = T.length ? '' : ' disabled';
-    html += `<div class="bg-head"><h3 class="ball-title"><button class="bo-fold" type="button" data-act="allfold" aria-expanded="${batchAllOpen}" data-tip="${batchAllOpen ? 'Fold this away.' : 'Opens the Speed buttons, preset and print size for every ticked set at once.'}"><i aria-hidden="true"></i>All ticked sets</button></h3><span class="bg-count">${ticked} of ${batchGroups.length} sets ticked${locked ? ` · ${locked} locked, left as ${locked === 1 ? 'it is' : 'they are'}` : ''}</span><span class="bg-grow"></span>
+    html += rail ? `<div class="bg-head"><h3 class="bs-h">All ticked sets</h3><span class="bg-grow"></span><button class="link" type="button" data-act="alltick">Tick all</button><button class="link" type="button" data-act="allnone">Untick all</button><span class="bg-count">${ticked} of ${batchGroups.length} ticked${locked ? ` · ${locked} locked, left as ${locked === 1 ? 'it is' : 'they are'}` : ''}</span></div>` : `<div class="bg-head"><h3 class="ball-title"><button class="bo-fold" type="button" data-act="allfold" aria-expanded="${batchAllOpen}" data-tip="${batchAllOpen ? 'Fold this away.' : 'Opens the Speed buttons, preset and print size for every ticked set at once.'}"><i aria-hidden="true"></i>All ticked sets</button></h3><span class="bg-count">${ticked} of ${batchGroups.length} sets ticked${locked ? ` · ${locked} locked, left as ${locked === 1 ? 'it is' : 'they are'}` : ''}</span><span class="bg-grow"></span>
       <button class="link" type="button" data-act="alltick">Tick all sets</button><button class="link" type="button" data-act="allnone">Untick all sets</button></div>`;
-    if (batchAllOpen) html += `<p class="ball-note">${T.length ? `A change here goes to ${T.length === 1 ? 'the one ticked set' : `all ${T.length} ticked sets`} at once. Undo takes it back in one step.` : 'Tick the sets to change, then set them all here in one go.'}</p>
+    if (open) html += `<p class="ball-note">${T.length ? `A change here goes to ${T.length === 1 ? 'the one ticked set' : `all ${T.length} ticked sets`} at once. Undo takes it back in one step.` : 'Tick the sets to change, then set them all here in one go.'}</p>
     <div class="bg-quick"><span>Set-up</span>${batchQuickSel('data-allquick', T.length > 1 && quick === null ? null : quick || '', 'Speed button for all ticked sets', off)}<select data-allpreset aria-label="Preset for all ticked sets"${off}>${batchPresetOpts({preset: pre && T[0].preset ? T[0].preset : null})}</select></div>
     <div class="bg-quick"><span>Print size</span>
       <select data-allfit aria-label="How all ticked sets are sized"${off}><option value=""${fit ? '' : ' selected'}>${T.length > 1 && !fit ? 'Mixed' : 'Choose…'}</option><option value="s"${fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
@@ -9944,6 +9955,7 @@ function batchOverview(){ // the side bar with no tile open: the batch at a glan
   const order = batchOrderList();
   return `<div class="bs-bar"><h2 class="panel-h">Batch info</h2></div>
     <div class="bs-sec"><div class="bs-stats"><span><b>${jobs.length}</b>job${jobs.length === 1 ? '' : 's'}</span><span><b>${sets.length}</b>tile${sets.length === 1 ? '' : 's'}</span><span><b>${files}</b>file${files === 1 ? '' : 's'}</span><span><b>${sets.filter(g => g.on).length}</b>ticked</span></div></div>
+    ${batchAllStrip(batchDupes(), true)}
     ${todo.length ? `<div class="bs-sec"><h3 class="bs-h">Where things are</h3>${todo.map(([t, gs, k, tip]) => `<div class="bs-todo${k ? ' ' + k : ''}"><div class="bs-todo-h" data-tip="${tip}"><b>${gs.length}</b>${t}</div><div class="bs-names">${names(gs)}</div></div>`).join('')}</div>` : ''}
     ${jobs.length ? `<div class="bs-sec"><h3 class="bs-h">Jobs</h3><div class="bs-jobs">${order.map((o, i) => { if (!o) return ''; const gs = batchGroups.filter(g => g.order === o), who = (gs.find(g => g.cust) || {}).cust; return `<button class="bs-job" type="button" data-jump-o="${i}" data-tip="Goes to this job in the list."><b>${esc(o)}</b>${who ? `<span>${esc(who)}</span>` : ''}<i>${gs.length} tile${gs.length === 1 ? '' : 's'}</i></button>`; }).join('')}</div></div>` : ''}
     <div class="bs-sec"><h3 class="bs-h">How Batch is organised</h3><dl class="bs-how"><dt>Loose designs</dt><dd>files on their own</dd><dt>Job</dt><dd>one order or customer</dd><dt>Set</dt><dd>files that share one set-up</dd><dt>File</dt><dd>one print</dd></dl><p class="bs-tip">Click <b>Details</b> on a tile to see its set-up, print size and files here.</p></div>`;
