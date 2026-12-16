@@ -547,6 +547,9 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 .gang-tag{display:none;position:absolute;left:-2px;bottom:100%;margin-bottom:4px;z-index:2;max-width:240px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--accent);color:var(--accent-ink);border-radius:2px;font-size:12px;font-weight:700;line-height:1.3;pointer-events:none}
 .gang-pl.here .gang-tag{display:block}
 .gang-item.hot{outline:2px solid var(--accent);outline-offset:-2px}
+.gang-item.gpin{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
+.gang-pl.gpin{border-color:var(--accent);background:rgba(255,255,255,.14)}
+.gang-item{cursor:pointer}
 .gang-sheet canvas{display:block;border:1px solid var(--line-strong);border-radius:2px}
 .gang-cap{font-size:13px;font-weight:700}
 @media (max-width:880px){.gang-body{grid-template-columns:1fr}.gang-list{border-right:0;border-bottom:1px solid var(--line);max-height:40vh}}
@@ -1538,7 +1541,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
           <button class="chip" type="button" id="selShadows" hidden data-tip="Remove shadows here: shadows drop out inside the selection only, and stay that way after you clear it. Adjust how far under Fine-tune, Parts.">Shadows here</button>
           <button class="chip" type="button" id="selKnock" hidden data-tip="Knock out a colour here: then click a colour inside the selection. It is removed there and nowhere else, and stays that way after you clear the selection.">Knock out here</button>
           <label class="chip sel-ink" id="selInk" hidden data-tip="Colour here: what prints inside the selection prints in the colour you pick, and stays that way after you clear the selection. Select another area to give it its own colour.">Colour here<span class="colorbox"><input type="color" id="selInkPick" value="#ffffff" aria-label="Colour for the selection"></span></label>
-          <button class="chip" type="button" id="selOnly" hidden aria-pressed="true" data-tip="Leave the rest untouched. On: everything you change happens inside the selection, and the rest prints as opened. Off: only skin tones, pale colours, smoothing and sharpen stay inside.">Rest untouched</button>
+          <button class="chip" type="button" id="selOnly" hidden aria-pressed="true" data-tip="Leave the rest untouched. On: everything you change happens inside the selection, and the rest prints as opened. Off: only skin tones, pale colours, smoothing and sharpen stay inside. The edge tools (trim, fade, texture, outline) stay inside too while it is on.">Rest untouched</button>
           <span class="sel-note" id="selNote" hidden></span>
         </div></div></div>
         <div class="tdrop" data-tdrop="cols" data-stay><button class="chip tdrop-btn" type="button" id="colsDropBtn" aria-haspopup="true" aria-expanded="false" data-tip="Pick any colour you can see and keep it. Kept colours stay as you change tabs, ready to use in any colour square."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3M3 13l1-3.5 6-6 2.5 2.5-6 6L3 13z"/></svg><span>Colours</span><b class="tdrop-val" id="colsDropVal"></b><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop cols-pop" hidden>
@@ -2441,6 +2444,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <label>Longest sheet <input type="number" id="gangMax" min="200" max="1500" step="10"> mm</label>
     <label><input type="checkbox" id="gangTurn"> Turn prints to save film</label>
     <label><input type="checkbox" id="gangByOrder"> Keep each order together</label>
+    <label data-tip="Each print’s production label, printed under it to cut off after. Untick for prints only: they pack closer and use less film."><input type="checkbox" id="gangLabels"> Labels</label>
     <label data-tip="Goes in the saved file’s name and is printed small under the prints, to cut off after printing. It starts at the number after the last sheet saved on this computer: type over it if another computer has used that one. Leave it empty for no number.">Sheet number <input type="text" id="gangNo" inputmode="numeric" maxlength="12" placeholder="none" autocomplete="off" aria-label="Sheet number"></label>
     <span class="gang-sum" id="gangSum" aria-live="polite"></span>
   </div>
@@ -2456,7 +2460,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
     <div class="bb-row">
       <span class="bb-main"><button class="btn back" type="button" id="batchClose" aria-label="Back to the editor" data-tip="Closes Batch and goes back to the design in the editor. Your sets stay as they are."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3 2 8l5 5M2.5 8H14"/></svg>Editor</button>
       <h2 id="batchTitle" data-tip="One lot of settings for each set of files. Tick the sets you want, then process them all at once.">Batch</h2>
-      <span class="bb-set"><button class="btn" type="button" id="batchAdd" data-tip="Choose finished or unfinished files. Each one lands as its own tile under Loose designs: no job needed. You can also drop files or a zip anywhere on Batch.">Add files</button><button class="btn" type="button" id="batchNew" data-tip="Start a job: type its order number or customer name, then add its files. Each file becomes its own tile under the job.">New job</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button></span>
+      <span class="bb-set"><button class="btn" type="button" id="batchAdd" data-tip="Choose finished or unfinished files. Each one lands as its own tile under Loose designs: no job needed. You can also drop files or a zip anywhere on Batch.">Add files</button><button class="btn" type="button" id="batchNew" data-tip="Start a job: type its order number or customer name, then add its files. Each file becomes its own tile under the job.">New job</button><button class="btn" type="button" id="batchUndo" disabled>Undo</button><button class="btn" type="button" id="batchGang" data-tip="Opens the gang sheet: the prints sent there so far, packed onto film. Batch stays as it is, and the sheet’s Batch button brings you back.">Sheet</button></span>
       <span class="bview btile" id="batchTile" role="group" aria-label="How the sets are shown"><button class="chip" type="button" id="batchViewList" aria-pressed="false" data-tip="Each set as one short row with a small picture. Hover the picture for a bigger look.">List</button><span class="btile-k">Tiles</span><button class="chip" type="button" data-tile="s" aria-pressed="false" data-tip="Small tiles: more on screen.">S</button><button class="chip" type="button" data-tile="m" aria-pressed="true" data-tip="Medium tiles.">M</button><button class="chip" type="button" data-tile="l" aria-pressed="false" data-tip="Large tiles: a better look at each design.">L</button></span>
       <span class="bb-find"><span class="bfind-wrap"><input class="batch-find" id="batchFind" type="text" maxlength="40" placeholder="Show only…" aria-label="Show only the sets that match these words" data-tip="Type a word or two, like front or back names. Only the sets that match stay in view: by set name, job, file name or print area. The × clears it."><button class="bfind-x" type="button" id="batchFindX" hidden aria-label="Clear the search and show every set" data-tip="Clear the search and show every set. Esc in the box does the same.">×</button></span>
       <button class="btn bb-more" type="button" id="batchOptsBtn" aria-expanded="false" aria-controls="batchOpts" data-tip="Sort, Join ticked sets, the production label and how files are zipped.">Options<i class="car" aria-hidden="true"></i></button></span></span>
@@ -2992,6 +2996,16 @@ function engine(){
     const GM = p.guard != null && masks.get(p.guard) || null; let gout = false; // the selection: outside it (gout) nothing whole-design is knocked out or changed
     const hasM = rules.map(R => R.mask != null), RM = rules.map(R => R.mask != null && masks.get(R.mask) || null);
     const W0 = w, H0 = h;
+    const gOutK = k => { // v234: is pixel k (of the picture as it is now, room added and all) outside the selection?
+      let x = k % w, y = (k - x)/w; if (pad){ x -= pad.l; y -= pad.t; } if (x < 0) x = 0; else if (x > W0 - 1) x = W0 - 1; if (y < 0) y = 0; else if (y > H0 - 1) y = H0 - 1;
+      let u = ((x + 0.5)*GM.w/W0) | 0, v = ((y + 0.5)*GM.h/H0) | 0; if (u > GM.w - 1) u = GM.w - 1; if (v > GM.h - 1) v = GM.h - 1; return GM.d[v*GM.w + u] < 128; };
+    if (GM && p.thru){ // v234: Make see-through areas solid stays inside the selection: outside it the art is as opened
+      if (!thruCache.g || thruCache.g.id !== p.guard){ const m = new Uint8ClampedArray(thruCache.d), o = S.d;
+        for (let y = 0, k = 0; y < h; y++){ let v = ((y + 0.5)*GM.h/H0) | 0; if (v > GM.h - 1) v = GM.h - 1; const row = v*GM.w;
+          for (let x = 0; x < w; x++, k++){ let u = ((x + 0.5)*GM.w/W0) | 0; if (u > GM.w - 1) u = GM.w - 1; if (GM.d[row + u] < 128){ const j = k*4; m[j] = o[j]; m[j+1] = o[j+1]; m[j+2] = o[j+2]; m[j+3] = o[j+3]; } } }
+        thruCache.g = {id: p.guard, d: m}; }
+      d = thruCache.g.d;
+    }
     const sw = (k, r, g, b, L, x, y) => {
       if (gout && !hasM[k]) return 0; // a whole-design part stays inside the selection
       let s = selectWeight(rules[k], r, g, b, L);
@@ -3014,7 +3028,7 @@ function engine(){
     // brightened only as far as its colour can go, so a fade to the shirt keeps its colour without looking flat.
     const richOk = !one && !p.cut && kl < 70, richAll = richOk && !!p.rich, richR = rules.map(R => richOk && R.action === 'ramp' && !!R.rich);
     const crisp = !p.cut && p.crisp > 0 ? Math.max(1, Math.round(p.crisp)) : 0; // crisp outlines: see the two passes below
-    const thin = cut && p.thin && !p.raw ? 1 : 0; // keep thin lines: clean cut only
+    const thin = cut && (p.thin || GM) && !p.raw ? 1 : 0; // keep thin lines: clean cut only (v234: outside a selection always on, at the standard 30%)
     let amt = crisp || thin ? new Uint8Array(w*h) : null, amn = null, amx = null, keepT = null;
     const nodr = rules.map((R, k) => R.action === 'nodots' ? k : -1).filter(k => k >= 0); // No dots ranges: these parts are a clean cut inside a halftone
     const inkr = rules.map((R, k) => R.action === 'ink' ? k : -1).filter(k => k >= 0), zn = inkr.length ? new Uint8Array(w*h) : null; // Solid colour parts: what prints here prints in the part's colour
@@ -3029,10 +3043,12 @@ function engine(){
     // so an outline is a clean line and not a row of fine dots. Real fades change far more slowly and are left alone.
     for (let pass = crisp || thin ? 0 : 1; pass < 2; pass++){
     if (pass === 1 && thin){ // the tops of thin strokes that sit under the cut-off, and their near neighbours
-      const n = w*h, T = cut*255, F = Math.max(26, T*0.5), DS = [1, w, w + 1, w - 1]; let any = 0; keepT = new Uint8Array(n);
+      const n = w*h, TU = cut*255, TG = 0.3*255, DS = [1, w, w + 1, w - 1]; let any = 0; keepT = new Uint8Array(n);
       for (let y = 3; y < h - 3; y++) for (let x = 3, k = y*w + 3; x < w - 3; x++, k++){
-        const v = amt[k]; if (v < 26 || v >= T) continue;
-        const lim = v*0.6;
+        const v = amt[k]; if (v < 26) continue;
+        let T = TU; if (GM){ if (gOutK(k)) T = TG; else if (!p.thin) continue; }
+        if (v >= T) continue;
+        const lim = v*0.6, F = Math.max(26, T*0.5);
         for (let q = 0; q < 4; q++){ const st = DS[q];
           if (amt[k - st] > v || amt[k + st] > v) continue; // not the top of the stroke this way
           if (v < F && v + amt[k - st] + amt[k + st] + amt[k - 2*st] + amt[k + 2*st] < 100) continue; // too faint, even counting the rows it shares the stroke with (under about 0.4 px of solid line)
@@ -3040,7 +3056,7 @@ function engine(){
         }
       }
       if (any) for (let y = 3; y < h - 3; y++) for (let x = 3, k = y*w + 3; x < w - 3; x++, k++){
-        if (keepT[k] !== 1) continue; const need = Math.max(F, amt[k]*0.85); // only neighbours nearly as strong: a soft stroke keeps some width, a hairline stays a hairline
+        if (keepT[k] !== 1) continue; const T = GM && gOutK(k) ? TG : TU, F = Math.max(26, T*0.5), need = Math.max(F, amt[k]*0.85); // only neighbours nearly as strong: a soft stroke keeps some width, a hairline stays a hairline
         for (let dy = -w; dy <= w; dy += w) for (let dx = -1; dx <= 1; dx++){ const j = k + dy + dx; if (!keepT[j] && amt[j] >= need && amt[j] < T) keepT[j] = 2; }
       }
       if (!any) keepT = null;
@@ -3072,7 +3088,7 @@ function engine(){
         let c = a/255;
         if (GM){ let u = ((x + 0.5)*GM.w/W0) | 0, v = ((y + 0.5)*GM.h/H0) | 0; if (u > GM.w - 1) u = GM.w - 1; if (v > GM.h - 1) v = GM.h - 1; gout = GM.d[v*GM.w + u] < 128; }
         if (bgm){ const v = bgm[i >> 2]; if (v === 255){ cls[i >> 2] = 1; continue; } if (v) c *= v/255; }
-        if (hard){ if (c < hard){ cls[i >> 2] = 1; continue; } c = 1; }
+        if (hard){ if (c < (gout ? 0.5 : hard)){ cls[i >> 2] = 1; continue; } c = 1; } // v234: outside a selection Hard edge stays at the standard 50%
         let r = d[i], g = d[i+1], b = d[i+2];
         if (lv && !gout){ tone3(r, g, b); r = px3[0]; g = px3[1]; b = px3[2]; } // outside a selection the colours stay as opened
         if (recol.length){
@@ -3162,7 +3178,7 @@ function engine(){
           else { out[i] = r; out[i+1] = g; out[i+2] = b; }
           out[i+3] = A8; on++; continue;
         }
-        if (blk && !kept){ // a part kept solid by hand stays as it is
+        if (blk && !kept && !gout){ // a part kept solid by hand stays as it is; v234: so does everything outside a selection
           const R8 = r < 0 ? 0 : r > 255 ? 255 : r | 0, G8 = g < 0 ? 0 : g > 255 ? 255 : g | 0, B8 = b < 0 ? 0 : b > 255 ? 255 : b | 0;
           const yt = 0.2126*L2[R8] + 0.7152*L2[G8] + 0.0722*L2[B8];
           const yp = 0.2126*L2[R8 > blk.rgb[0] ? R8 : blk.rgb[0]] + 0.7152*L2[G8 > blk.rgb[1] ? G8 : blk.rgb[1]] + 0.0722*L2[B8 > blk.rgb[2] ? B8 : blk.rgb[2]];
@@ -3201,12 +3217,14 @@ function engine(){
     // Speck clean-up: stray specks of ink too small to be a dot (they don't hold on the film) go, and pinholes too small
     // to be a gap are filled. The sizes come from Dot limits, so every real dot and gap is kept.
     let speck = 0, pin = 0, speckPx = 0, pinPx = 0;
-    if (p.speck){
-      const lim = Math.min(p.drop, 1 - p.solid), T = cut ? Math.max(3, p.speckT | 0) : lim > 0 ? Math.floor(0.4*lim*cell*cell) : 0;
-      if (T >= 1){
-        const n = w*h, seen = new Uint8Array(n), q = new Int32Array(T + 12);
+    if (p.speck || GM){
+      const lim = Math.min(p.drop, 1 - p.solid), TU = !p.speck ? 0 : cut ? Math.max(3, p.speckT | 0) : lim > 0 ? Math.floor(0.4*lim*cell*cell) : 0;
+      const TG = !GM ? 0 : cut ? Math.max(3, Math.round(Math.pow(0.3/25.4*p.dpi, 2))) : Math.floor(0.4*0.12*(p.dpi/30)*(p.dpi/30)), TM = Math.max(TU, TG); // v234: outside a selection the clean-up stays at the standard size
+      if (TM >= 1){
+        const n = w*h, seen = new Uint8Array(n), q = new Int32Array(TM + 12);
         for (let s0 = 0; s0 < n; s0++){
           if (cls[s0] < 3 || seen[s0]) continue;
+          const T = GM && gOutK(s0) ? TG : TU; if (T < 1){ seen[s0] = 1; continue; }
           let head = 0, tail = 0, big = false; q[tail++] = s0; seen[s0] = 2;
           while (head < tail && !big){
             const k = q[head++], x = k % w, xa = x > 0 ? -1 : 0, xb = x < w - 1 ? 1 : 0;
@@ -3226,6 +3244,7 @@ function engine(){
         seen.fill(0);
         for (let s0 = 0; s0 < n; s0++){
           if (cls[s0] >= 3 || seen[s0]) continue;
+          const T = GM && gOutK(s0) ? TG : TU; if (T < 1){ seen[s0] = 1; continue; }
           let head = 0, tail = 0, big = false; q[tail++] = s0; seen[s0] = 2;
           while (head < tail && !big){
             const k = q[head++], x = k % w;
@@ -3254,7 +3273,7 @@ function engine(){
     // that side (up to the largest print, when the page gives it). Sides with space stay as they are.
     if (fo){
       let x0 = w, x1 = -1, y0 = h, y1 = -1;
-      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) if (cls[k] >= 2){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) if (cls[k] >= 2 && !(GM && gOutK(k))){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 >= 0){
         const need = fade.px + 2, want = m => Math.max(0, need - m);
         let pl = want(x0), pr = want(w - 1 - x1), pt = want(y0), pb = want(h - 1 - y1);
@@ -3308,7 +3327,7 @@ function engine(){
         for (let y = 0; y < h; y++){ if (dist[y*w]) dist[y*w] = 3; if (dist[y*w + w - 1]) dist[y*w + w - 1] = 3; }
         chamfer(w, h, dist, null);
         for (let k = 0; k < n; k++){
-          if (cls[k] < 3 || dist[k] >= F3 || !cov[k]) continue;
+          if (cls[k] < 3 || dist[k] >= F3 || !cov[k] || (GM && gOutK(k))) continue;
           const c = cov[k]/255*dist[k]/F3;
           if (c >= p.solid) continue;
           let keep = false;
@@ -3326,7 +3345,7 @@ function engine(){
         // the soft pixels on the outline itself take the ink amount just inside them, or they'd show as a thin broken line
         // between the design and its fade
         for (let k = 0; k < n; k++){
-          if (cls[k] < 2 || cov[k] === 255) continue;
+          if (cls[k] < 2 || cov[k] === 255 || (GM && gOutK(k))) continue;
           const x = k % w, y = (k - x)/w; let near = false, m = cov[k];
           for (let dy = -3; dy <= 3; dy++){
             const yy = y + dy; if (yy < 0 || yy >= h) continue;
@@ -3348,7 +3367,7 @@ function engine(){
         }
         for (let j = 0; j < healed.length; j += 2) cov[healed[j]] = healed[j+1];
         for (let k = 0; k < n; k++){
-          if (outside[k] !== 1 || dist[k] > F3*1.1) continue;
+          if (outside[k] !== 1 || dist[k] > F3*1.1 || (GM && gOutK(k))) continue;
           const s = src[k], x = k % w, y = (k - x)/w, sx = s % w, sy = (s - sx)/w, de = Math.hypot(x - sx, y - sy);
           if (!de || de >= F) continue;
           let s2 = s; // the edge pixel itself is often a soft one: 3 px further in gives the edge's real colour and ink amount
@@ -3414,7 +3433,7 @@ function engine(){
         for (let k = 0; k < n; k++) if (gone[k]) outside[k] = 1;
       }
       if (p.contract > 0) grow(w, h, outside, null, p.contract, gone); // 2. contract: everything this close to the (cleaned) outside
-      for (let k = 0; k < n; k++) if (gone[k]){ if (cls[k] >= 3) on--; cls[k] = 1; const j = k*4; out[j] = out[j+1] = out[j+2] = out[j+3] = 0; }
+      for (let k = 0; k < n; k++) if (gone[k] && !(GM && gOutK(k))){ if (cls[k] >= 3) on--; cls[k] = 1; const j = k*4; out[j] = out[j+1] = out[j+2] = out[j+3] = 0; }
     }
     // Textured edge: by distance in from the outside of the design (clear pixels joined to the edge of the image, and that
     // edge itself), ink goes where a texture says so: nearly all of it at the very edge, none past p.tex.px. Hard on/off.
@@ -3436,7 +3455,7 @@ function engine(){
         const a = hash(x0, y0), b = hash(x0 + 1, y0), c = hash(x0, y0 + 1), e = hash(x0 + 1, y0 + 1); return a + (b - a)*u + (c - a)*v + (a - b - c + e)*u*v; };
       const c1 = 1.6*mm, c2 = 0.6*mm, c3 = 0.28*mm, cT = 5*mm, cB = 0.45*mm, cS = Math.max(3, Math.round(0.4*mm));
       for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++){
-        if (cls[k] < 2 || dist[k] >= T3) continue;
+        if (cls[k] < 2 || dist[k] >= T3 || (GM && gOutK(k))) continue;
         let v;
         if (kind === 'speck') v = hash((x/cS) | 0, (y/cS) | 0);
         else {
@@ -3641,7 +3660,7 @@ function engine(){
         return 0; };
       const want = new Uint8Array(n);
       for (let k = 0; k < n; k++){
-        if (ink[k] || b[k] <= half) continue;
+        if (ink[k] || b[k] <= half || (GM && gOutK(k))) continue;
         const x = k % w, y = (k - x)/w, l = run(x, y, -1, 0), r = run(x, y, 1, 0), u = run(x, y, 0, -1), d = run(x, y, 0, 1);
         if ((l && r && l + r - 1 <= L) || (u && d && u + d - 1 <= L)) continue; // in a narrow gap
         want[k] = 1;
@@ -3662,7 +3681,7 @@ function engine(){
     }
     if (p.backing && p.backing.px > 0){ // room for the edge: canvas added where the ink is closer to the side than the edge is wide
       let x0 = w, y0 = h, x1 = -1, y1 = -1;
-      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) if (cls[k] >= 3){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k++) if (cls[k] >= 3 && !(GM && gOutK(k))){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 >= 0){
         const need = p.backing.px + 1, want = m => Math.max(0, need - m);
         let pl = want(x0), pr = want(w - 1 - x1), pt = want(y0), pb = want(h - 1 - y1);
@@ -3710,7 +3729,7 @@ function engine(){
           }
         }
       }
-      for (let k = 0; k < n; k++) if (edge[k]){ cls[k] = 5; const j = k*4; if (own){ const i = near[k]*4; out[j] = out[i]; out[j+1] = out[i+1]; out[j+2] = out[i+2]; } else { out[j] = er; out[j+1] = eg; out[j+2] = eb; } out[j+3] = 255; on++; }
+      for (let k = 0; k < n; k++) if (edge[k] && !(GM && gOutK(k))){ cls[k] = 5; const j = k*4; if (own){ const i = near[k]*4; out[j] = out[i]; out[j+1] = out[i+1]; out[j+2] = out[i+2]; } else { out[j] = er; out[j+1] = eg; out[j+2] = eb; } out[j+3] = 255; on++; }
     }
     if (p.space){ // v221: clear space round the finished print
       const pl = p.space.l | 0, pt = p.space.t | 0, pr = p.space.r | 0, pb = p.space.b | 0;
@@ -10638,7 +10657,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
         else if (!it.own.thumb){ try { it.own.thumb = batchThumbOf(traceCanvas() || outCanvas); } catch(e){} } // v197: an own edit handed over from another file shows its result too
         if (look){ files.push({name: '', blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         if (toSheet === 'check'){ await new Promise(r => setTimeout(r, 90)); files.push({name: fileName(), blob: null, it, g, check: {...chkCapture(), stamp: chkStamp(g, it)}}); URL.revokeObjectURL(url); continue; }
-        if (toSheet && !toBoard){ if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: g.order || '', orders: it.orders || null, artKey: 'b:' + it.key, also: it.also || null, qty: it.prints})) throw new Error('empty'); files.push({name: fileName(), blob: null, it, g}); URL.revokeObjectURL(url); continue; }
+        if (toSheet && !toBoard){ if (!await gangAdd(traceCanvas() || outCanvas, {name: fileName().replace(/\.png$/i, ''), order: g.order || '', orders: it.orders || null, artKey: 'b:' + it.key, also: it.also || null, qty: it.prints})) throw new Error('empty'); files.push({name: fileName(), blob: null, it, g}); URL.revokeObjectURL(url); continue; }
         const raw = await new Promise((res, rej) => labelled(traceCanvas() || outCanvas).toBlob(b => b ? res(b) : rej(new Error('no png')), 'image/png'));
         const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine'], ['Comment', settingsText()], ['TSW-Recipe', recipeText()]]);
         const nk = toBoard ? 0 : g.id; // on the board a job's files share one place, so no two names match in the whole run
@@ -10738,16 +10757,25 @@ function gangStamp(x, sh, k, no, col, minPx){ // "Sheet 1234", bottom left, in t
   x.save(); x.fillStyle = col; x.font = `700 ${Math.max(minPx || 0, Math.round(gangPx(5)*k))}px Arial, Helvetica, sans-serif`; x.textBaseline = 'bottom'; x.textAlign = 'left';
   x.fillText('Sheet ' + no, Math.round(gangPx(1)*k), Math.round((sh.len + gangStrip())*k - gangPx(.5)*k)); x.restore();
 }
-async function gangAdd(src, info){ // src: a finished print's canvas. Trimmed to its ink, so no film is spent on empty edges
+async function gangCut(src){ // one finished canvas, trimmed to its ink, so no film is spent on empty edges
   const w = src.width, h = src.height, d = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0, o = 3; y < h; y++) for (let x = 0; x < w; x++, o += 4) if (d[o]){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return false;
+  if (x1 < 0) return null;
   const masks = gangMasks(d, w, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').drawImage(src, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
-  const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) return false;
+  const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) return null;
   const k = Math.min(1, 360/Math.max(c.width, c.height)), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(c.width*k)); t.height = Math.max(1, Math.round(c.height*k)); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  gangItems.push({id: ++gangSeq, doc: info.doc || 0, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, w: c.width, h: c.height, masks, blob, thumb: t, qty: Math.min(500, needN(info.qty) || 1)});
+  return {w: c.width, h: c.height, masks, blob, thumb: t};
+}
+const gangLabelsOn = () => gangSet.labels === undefined ? labelPref.mode !== 'off' : !!gangSet.labels; // v234: the sheet's own Labels tick box; until it is used it follows the Production label choice
+function gangUse(it){ const v = gangLabelsOn() && it.vL ? it.vL : it.vP; it.w = v.w; it.h = v.h; it.masks = v.masks; it.blob = v.blob; it.thumb = v.thumb; it.nest = null; }
+async function gangAdd(src, info){ // src: a finished print's canvas, without its label. Kept both ways: plain, and with its production label (v234)
+  let lc = src; { const was = labelOnce; labelOnce = 'with'; try { lc = labelled(src); } catch(e){ lc = src; } finally { labelOnce = was; } } // made now, while the label's words are this design's
+  const vP = await gangCut(src); if (!vP) return false;
+  const vL = lc !== src ? await gangCut(lc) : null;
+  const it = {id: ++gangSeq, doc: info.doc || 0, name: info.name || 'print', order: info.order || '', orders: info.orders || null, artKey: info.artKey || '', also: info.also || null, vP, vL, qty: Math.min(500, needN(info.qty) || 1)};
+  gangUse(it); gangItems.push(it);
   return true;
 }
 /* v190: pack by shape. GCELL: the grid the ink outlines are kept on (1 mm). */
@@ -10829,7 +10857,7 @@ function gangNestPack(){ // each print goes in the lowest free spot that keeps t
 }
 let gangLay = null;
 function gangPack(){ // the layout in use; worked out once for each change
-  const key = JSON.stringify(gangSet) + '|' + gangItems.map(it => it.id + ':' + it.qty).join();
+  const key = JSON.stringify(gangSet) + '|' + gangLabelsOn() + '|' + gangItems.map(it => it.id + ':' + it.qty).join();
   if (gangLay && gangLay.key === key) return gangLay.lay;
   let lay = gangBoxPack();
   if (gangSet.shape && lay.count){ const t0 = performance.now(), n = gangNestPack(); n.ms = Math.round(performance.now() - t0);
@@ -10873,9 +10901,9 @@ function gangDraw(ctx, q, k, img){ // one print at its place; k: sheet pixels to
 }
 function gangRender(){
   const list = $('gangList'), box = $('gangSheets'); list.textContent = ''; box.textContent = '';
-  $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder; $('gangNo').value = gangNo;
+  $('gangW').value = gangSet.w; $('gangGap').value = gangSet.gap; $('gangMax').value = gangSet.max; $('gangTurn').checked = !!gangSet.turn; $('gangByOrder').checked = !!gangSet.byOrder; $('gangLabels').checked = gangLabelsOn(); for (const it of gangItems) if (it.vP && it.blob !== (gangLabelsOn() && it.vL ? it.vL : it.vP).blob) gangUse(it); $('gangNo').value = gangNo;
   $('gangShape').checked = !!gangSet.shape; $('gangCut').value = gangSet.gap; $('gangCutV').textContent = gangSet.gap + ' mm'; $('gangCutL').hidden = !gangSet.shape; $('gangGapL').hidden = !!gangSet.shape;
-  $('gangBtn').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
+  $('gangBtn').textContent = $('batchGang').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
   if (!gangItems.length){
     list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add designs from the editor with “Add open designs”, or go to Batch, tick the sets and choose “Send to sheet”.</div>';
     $('gangSum').textContent = ''; $('gangSave').disabled = true; $('gangClear').disabled = true; return;
@@ -10906,6 +10934,7 @@ function gangRender(){
   const left = lay.over.size;
   $('gangSum').textContent = lay.count ? `${lay.count} print${lay.count === 1 ? '' : 's'} on ${n} sheet${n === 1 ? '' : 's'} · ${gangMm(lay.film + n*gangStrip())} mm of film · ${Math.round(lay.waste*100)}% unused` + (lay.shape ? ` · by shape: ${lay.fewer > 0 ? `${lay.fewer} sheet${lay.fewer === 1 ? '' : 's'} fewer` : `${gangMm(lay.saved)} mm less film`} than by box` : lay.noGain ? ' · by shape saves nothing here, so packed by box' : '') + (left ? ` · ${left} too big` : '') : 'Nothing fits this film width.';
   $('gangSave').disabled = !lay.count || gangBusy; $('gangSave').textContent = n > 1 ? `Save ${n} sheets` : 'Save sheet'; $('gangClear').disabled = false;
+  gangHot('');
 }
 function gangShow(){ hideWelcome(); $('gang').hidden = false; $('gangPick').hidden = true; gangRender(); }
 async function gangSave(){
@@ -10939,6 +10968,8 @@ async function gangSave(){
   gangBusy = false; $('gangBusy').hidden = true; $('gangBusyTxt').textContent = 'Working…'; gangRender();
 }
 $('gangBtn').addEventListener('click', gangShow);
+$('batchGang').addEventListener('click', () => { if (batchBusy) return; $('batch').hidden = true; $('batchBar').hidden = true; gangShow(); });
+$('gangLabels').addEventListener('change', e => { gangSet.labels = e.target.checked; try { localStorage.setItem('tsw-ge-gang', JSON.stringify(gangSet)); } catch(err){} for (const it of gangItems) if (it.vP) gangUse(it); gangRender(); if (e.target.checked && gangItems.length && !gangItems.some(it => it.vL)) toast('These prints have no label to show.'); });
 $('gangClose').addEventListener('click', () => { if (!gangBusy) $('gang').hidden = true; });
 $('gangToBatch').addEventListener('click', () => { if (gangBusy) return; $('gang').hidden = true; batchShow(); });
 $('gangSave').addEventListener('click', gangSave);
@@ -10951,7 +10982,7 @@ async function gangAddDocs(list){ // each design goes on as it would save now; t
     for (let i = 0; i < list.length; i++){ const d = list[i];
       $('gangBusyTxt').textContent = list.length > 1 ? `Adding design ${i + 1} of ${list.length}…` : 'Adding the design…';
       if (!docs.includes(d)) continue; switchTo(d); await new Promise(r => setTimeout(r, 60)); await idle();
-      if (!art || !outReady || !await gangAdd(labelled(traceCanvas() || outCanvas), {doc: d.id, name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) failed.push(art ? art.name : 'a design'); else added++;
+      if (!art || !outReady || !await gangAdd(traceCanvas() || outCanvas, {doc: d.id, name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) failed.push(art ? art.name : 'a design'); else added++;
     }
   } catch(err){ toast(err && err.message ? err.message : 'The designs couldn’t be added.'); }
   if (docs.includes(start) && cur !== start){ switchTo(start); await new Promise(r => setTimeout(r, 60)); await idle(); }
@@ -10966,8 +10997,11 @@ function gangPickShow(){
   $('gangPick').hidden = false; gangPickSync();
 }
 $('gangPickList').addEventListener('change', gangPickSync);
-function gangHot(id, from){ // v198: lights up one design's row and all its prints; no id clears it
-  for (const e of $('gang').querySelectorAll('.gang-pl.hot, .gang-pl.here, .gang-item.hot')) e.classList.remove('hot', 'here');
+let gangPin = 0; // v234: the design that was clicked: it stays lit while the mouse goes to its row
+function gangHot(id, from){ // v198: lights up one design's row and all its prints; no id clears it (back to the clicked one, if any)
+  for (const e of $('gang').querySelectorAll('.gang-pl.hot, .gang-pl.here, .gang-item.hot, .gang-pl.gpin, .gang-item.gpin')) e.classList.remove('hot', 'here', 'gpin');
+  if (gangPin && !gangItems.some(x => x.id === gangPin)) gangPin = 0;
+  if (gangPin){ const P = String(gangPin); for (const e of $('gang').querySelectorAll('.gang-pl, .gang-item')) if (e.dataset.id === P) e.classList.add('gpin'); }
   if (!id) return;
   const row = [...$('gangList').children].find(r => r.dataset.id === String(id));
   if (row){ row.classList.add('hot'); if (from && from.classList.contains('gang-pl')) row.scrollIntoView({block: 'nearest'}); }
@@ -10977,7 +11011,10 @@ function gangHot(id, from){ // v198: lights up one design's row and all its prin
 $('gangSheets').addEventListener('mouseover', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (d) gangHot(d.dataset.id, d); });
 $('gangSheets').addEventListener('mouseleave', () => gangHot(''));
 $('gangSheets').addEventListener('mouseout', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (d && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gang-pl'))) gangHot(''); });
-$('gangSheets').addEventListener('click', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (!d) return; gangHot(d.dataset.id, d); const row = [...$('gangList').children].find(r => r.dataset.id === d.dataset.id), box = row && row.querySelector('.gang-qty input'); if (box){ box.focus(); box.select(); } });
+$('gangSheets').addEventListener('click', e => { const d = e.target.closest ? e.target.closest('.gang-pl') : null; if (!d){ if (gangPin){ gangPin = 0; gangHot(''); } return; }
+  gangPin = gangPin === +d.dataset.id ? 0 : +d.dataset.id; gangHot(d.dataset.id, d); if (!gangPin) return;
+  const row = [...$('gangList').children].find(r => r.dataset.id === d.dataset.id), box = row && row.querySelector('.gang-qty input'); if (row) row.scrollIntoView({block: 'nearest'}); if (box){ box.focus({preventScroll: true}); box.select(); } });
+$('gangList').addEventListener('click', e => { const r = e.target.closest ? e.target.closest('.gang-item') : null; if (!r || e.target.closest('button, input')) return; gangPin = gangPin === +r.dataset.id ? 0 : +r.dataset.id; gangHot(r.dataset.id, r); });
 $('gangList').addEventListener('mouseover', e => { const r = e.target.closest ? e.target.closest('.gang-item') : null; if (r) gangHot(r.dataset.id, r); });
 $('gangList').addEventListener('mouseleave', () => gangHot(''));
 $('gangPickAll').addEventListener('click', () => { const boxes = [...$('gangPickList').querySelectorAll('input')], all = boxes.every(b => b.checked); for (const b of boxes) b.checked = !all; gangPickSync(); });
@@ -11330,7 +11367,7 @@ const ge = {
   async save(){ geNeedArt(); await geSettle(); const name = fileName(); labelHeld++; let okSave; try { okSave = await savePng(); } finally { labelHeld--; } if (!okSave) geFail($('toast').hidden ? 'Not saved.' : $('toast').textContent); return {saved: name}; },
   async toSheet(){
     geNeedArt(); await geSettle();
-    if (!await gangAdd(labelled(traceCanvas() || outCanvas), {name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) geFail('That design has nothing to print.');
+    if (!await gangAdd(traceCanvas() || outCanvas, {name: fileName().replace(/\.png$/i, ''), order: art.orders && art.orders[0] || '', orders: art.orders || null, artKey: art.artKey || '', qty: needOfArt()})) geFail('That design has nothing to print.');
     return ge.sheet();
   },
   sheet(){ return {prints: gangItems.length, names: gangItems.map(i => i.name || '')}; }
