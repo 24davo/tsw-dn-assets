@@ -1337,7 +1337,20 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
 .bs-names{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
 .bs-names .link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-more{color:var(--muted)}
-.bs-jobs{display:grid;gap:6px}
+.bs-jobs{display:grid;gap:8px}
+.bs-jobcard{display:grid;border:1px solid var(--line);border-radius:var(--r)}
+.bs-jobcard .bs-job{border:0}
+.bs-jobcard:hover{border-color:var(--line-strong)}
+.bs-wb{display:grid;gap:2px;padding:8px 10px 10px;border-top:1px solid var(--line);background:var(--soft);border-radius:0 0 var(--r) var(--r)}
+.bs-wbsum{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.bs-wbsum b{color:var(--ink);font-weight:700}
+.bs-wbsum b.ok,.bs-wbs.ok{color:var(--ok,#4caf7d)}
+.bs-wbrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:10px;min-height:32px;padding:4px 6px;margin:0 -6px;border:0;border-radius:var(--r);background:none;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.bs-wbrow:hover{background:var(--panel)}
+.bs-wbn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bs-wbq{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bs-wbs{min-width:96px;text-align:right;font-weight:600;color:var(--muted);white-space:nowrap}
+.bs-wbs.warn{color:var(--warn,#e6a23c)}
 .bs-job{display:flex;align-items:baseline;gap:8px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .bs-job:hover{border-color:var(--ink)}
 .bs-job b{flex:none;font-weight:800}
@@ -9781,7 +9794,7 @@ function batchDup(g){ // a copy of the set, right after it, in the same job: sam
     const note = String(it.note || '').replace(/, copy( \d+)?$/, ''), m = /^(.*?)(?: copy(?: \d+)?)?(\.[a-z0-9]+)?$/i.exec(String(it.name || 'artwork.png'));
     return note && (refShape(note) || nameByWords) ? {note: `${note}, ${tag}`} : {note, name: `${m[1]} ${tag}${m[2] || ''}`};
   };
-  const items = g.items.map(it => ({...it, ...twinName(it), key: newKey(), kept: false, keepFailed: false, saved: false, sheet: '', twin: true, own: it.own ? clone(it.own) : null}));
+  const items = g.items.map(it => ({...it, ...twinName(it), key: newKey(), kept: false, keepFailed: false, saved: false, wb: 0, sheet: '', twin: true, own: it.own ? clone(it.own) : null}));
   const ng = {...g, id: ++batchSeq, name, items, snap: g.snap ? clone(g.snap) : null, on: true, full: false, open: false, locked: false, fold: false};
   batchGroups.splice(batchGroups.indexOf(g) + 1, 0, ng); return ng;
 }
@@ -9943,6 +9956,15 @@ $('batchFindX').addEventListener('click', () => { batchFindClear(); $('batchFind
 $('batchFind').addEventListener('keydown', e => { if (e.key === 'Escape' && $('batchFind').value){ e.preventDefault(); e.stopPropagation(); batchFindClear(); } });
 /* v225: the Details panel sits beside the sets and stays in view while they scroll; it never grows taller than the screen */
 function batchSideFit(top){ const el = $('batchBody').querySelector('.b-rail'); if (!el) return; el.style.height = Math.max(260, $('batchBody').clientHeight) + 'px'; if (top != null) el.scrollTop = top; }
+function batchWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-AU', {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}); }
+function batchJobInfo(gs){ // what the Workboard sent with a job, and what has gone back: '' for a job made by hand
+  const rows = gs.flatMap(g => g.items.map(it => ({g, it}))).filter(r => batchBoardIds(r.it).length); if (!rows.length) return '';
+  const prints = rows.reduce((n, r) => n + (r.it.prints || 0), 0), sent = rows.filter(r => r.it.wb && r.it.saved).length;
+  const st = it => it.wb && it.saved ? ['ok', 'Sent ' + batchWhen(it.wb), 'This print file is on the Workboard job.'] : it.wb ? ['warn', 'Changed since sent', 'It went to the Workboard, then changed here. Send it again to replace it.'] : it.saved ? ['', 'Saved, not sent', 'Saved from here as a PNG or to a sheet, not sent to the Workboard.'] : ['', 'Not sent yet', 'No print file has gone to the Workboard from here.'];
+  const place = it => artPlace({labelShort: it.labShort}) || it.name.replace(/\.[a-z0-9]+$/i, '');
+  return `<div class="bs-wb"><p class="bs-wbsum"><b>From the Workboard</b> · ${rows.length} print file${rows.length === 1 ? '' : 's'}${prints ? ` · ${prints} print${prints === 1 ? '' : 's'} needed` : ''} · <b class="${sent === rows.length ? 'ok' : ''}">${sent} of ${rows.length} sent</b></p>
+    ${rows.slice(0, 8).map(({g, it}) => { const [k, t, tip] = st(it); return `<button class="bs-wbrow" type="button" data-open-g="${g.id}" data-tip="${tip} Click to open its details."><span class="bs-wbn">${esc(place(it))}</span><span class="bs-wbq">${it.prints ? `${it.prints} print${it.prints === 1 ? '' : 's'}` : ''}</span><span class="bs-wbs${k ? ' ' + k : ''}">${t}</span></button>`; }).join('')}${rows.length > 8 ? `<span class="bs-more">+${rows.length - 8} more</span>` : ''}</div>`;
+}
 function batchOverview(){ // the side bar with no tile open: the batch at a glance
   const sets = batchGroups.filter(g => g.items.length), files = sets.reduce((n, g) => n + g.items.length, 0), jobs = batchOrderList().filter(Boolean);
   const isSet = g => !!g.snap || g.items.every(it => it.own), big = g => g.items.some(it => batchBigIt(g, it)), done = g => g.items.every(it => it.saved);
@@ -9957,7 +9979,7 @@ function batchOverview(){ // the side bar with no tile open: the batch at a glan
     <div class="bs-sec"><div class="bs-stats"><span><b>${jobs.length}</b>job${jobs.length === 1 ? '' : 's'}</span><span><b>${sets.length}</b>tile${sets.length === 1 ? '' : 's'}</span><span><b>${files}</b>file${files === 1 ? '' : 's'}</span><span><b>${sets.filter(g => g.on).length}</b>ticked</span></div></div>
     ${batchAllStrip(batchDupes(), true)}
     ${todo.length ? `<div class="bs-sec"><h3 class="bs-h">Where things are</h3>${todo.map(([t, gs, k, tip]) => `<div class="bs-todo${k ? ' ' + k : ''}"><div class="bs-todo-h" data-tip="${tip}"><b>${gs.length}</b>${t}</div><div class="bs-names">${names(gs)}</div></div>`).join('')}</div>` : ''}
-    ${jobs.length ? `<div class="bs-sec"><h3 class="bs-h">Jobs</h3><div class="bs-jobs">${order.map((o, i) => { if (!o) return ''; const gs = batchGroups.filter(g => g.order === o), who = (gs.find(g => g.cust) || {}).cust; return `<button class="bs-job" type="button" data-jump-o="${i}" data-tip="Goes to this job in the list."><b>${esc(o)}</b>${who ? `<span>${esc(who)}</span>` : ''}<i>${gs.length} tile${gs.length === 1 ? '' : 's'}</i></button>`; }).join('')}</div></div>` : ''}
+    ${jobs.length ? `<div class="bs-sec"><h3 class="bs-h">Jobs</h3><div class="bs-jobs">${order.map((o, i) => { if (!o) return ''; const gs = batchGroups.filter(g => g.order === o), who = (gs.find(g => g.cust) || {}).cust; return `<div class="bs-jobcard"><button class="bs-job" type="button" data-jump-o="${i}" data-tip="Goes to this job in the list."><b>${esc(o)}</b>${who ? `<span>${esc(who)}</span>` : ''}<i>${gs.length} tile${gs.length === 1 ? '' : 's'}</i></button>${batchJobInfo(gs)}</div>`; }).join('')}</div></div>` : ''}
     <div class="bs-sec"><h3 class="bs-h">How Batch is organised</h3><dl class="bs-how"><dt>Loose designs</dt><dd>files on their own</dd><dt>Job</dt><dd>one order or customer</dd><dt>Set</dt><dd>files that share one set-up</dd><dt>File</dt><dd>one print</dd></dl><p class="bs-tip">Click <b>Details</b> on a tile to see its set-up, print size and files here.</p></div>`;
 }
 window.addEventListener('resize', () => { if (!$('batch').hidden) batchSideFit(); });
@@ -10625,7 +10647,7 @@ async function batchSaveNow(groups, whole, toSheet, only){ // toSheet: the finis
           else if (w === 'unknown_job'){ shut++; bClosed.add(id); boardJobs.set(id, 'closed'); }
         } catch(err){ bWhy = 'The Workboard couldn’t be reached. Send the rest again in a moment.'; break; }
       }
-      if (got){ bSent++; f.it.saved = true; if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
+      if (got){ bSent++; f.it.saved = true; f.it.wb = Date.now(); if (f.it.orders && f.it.orders.length) artSaved(f.it.orders, 'b:' + f.it.key); for (const a of f.it.also || []) artSaved(a.orders, 'b:' + a.key); }
       else if (!bWhy){ if (shut) bShut++; else bBad++; }
     }
   }
@@ -10933,7 +10955,7 @@ async function batchKeepNow(){
     catch(e){ it.keepFailed = true; if (!batchKeepFailed){ batchKeepFailed = true; toast('This batch is too big to keep for a refresh on this computer. Save it before closing.'); } }
   }
   const list = batchGroups.map(g => ({name: g.name, note: g.note, order: g.order, orderNote: g.orderNote, cust: g.cust || '', on: g.on, preset: g.preset, snap: g.snap, scale: g.scale, scaleFrom: g.scaleFrom, desc: g.desc, widthMm: g.widthMm, locked: g.locked, fold: !!g.fold, open: g.open, fit: g.fit, fitMm: g.fitMm, trim: g.trim, quick: g.quick, shirt: g.shirt || '',
-    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, chk: !!it.chk, twin: !!it.twin, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, orders: it.orders || [], own: it.own || null, look: it.look || null}))}));
+    items: g.items.filter(it => it.kept).map(it => ({key: it.key, name: it.name, note: it.note, lab: it.lab, labShort: it.labShort, w: it.w, h: it.h, tb: it.tb === undefined ? undefined : it.tb, cb: it.cb, thumb: it.thumb, on: it.on, mm: it.mm, saved: !!it.saved, chk: !!it.chk, twin: !!it.twin, sheet: it.sheet || '', prints: it.prints || 0, uses: it.uses || 0, wb: it.wb || 0, orders: it.orders || [], own: it.own || null, look: it.look || null}))}));
   try { const tx = db.transaction('meta', 'readwrite'); tx.objectStore('meta').put({groups: list}, 'batch'); await idbDone(tx); } catch(e){}
 }
 async function batchForget(items){
@@ -10950,7 +10972,7 @@ async function batchRestore(){
     for (const x of r.items){
       const file = await idbGet(db, 'files', 'b:' + x.key);
       if (!(file instanceof Blob) || !(x.w > 0) || !(x.h > 0)) continue;
-      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, chk: x.chk === true, twin: x.twin === true, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), orders: artIds(x.orders), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
+      g.items.push({key: String(x.key), name: String(x.name || 'artwork.png'), note: String(x.note || ''), lab: String(x.lab || '').slice(0, 160), labShort: String(x.labShort || '').slice(0, 60), w: x.w, h: x.h, tb: x.tb && x.tb.w > 0 && x.tb.h > 0 ? {x: +x.tb.x || 0, y: +x.tb.y || 0, w: +x.tb.w, h: +x.tb.h} : x.tb === null ? null : undefined, cb: x.cb === true ? true : x.cb === false ? false : undefined, thumb: /^data:image\/png;base64,/.test(x.thumb || '') ? x.thumb : '', file, on: x.on !== false, mm: +x.mm || 0, kept: true, saved: !!x.saved, chk: x.chk === true, twin: x.twin === true, sheet: /^[\w\-, *]{1,90}$/.test(x.sheet || '') ? x.sheet : '', prints: needN(x.prints), uses: needN(x.uses), wb: +x.wb > 0 ? +x.wb : 0, orders: artIds(x.orders), look: x.look && /^data:image\/png;base64,/.test(x.look.thumb || '') ? {thumb: x.look.thumb, key: String(x.look.key || '')} : null, own: x.own && x.own.snap && x.own.snap.s && x.own.snap.lv && Array.isArray(x.own.snap.rules) && x.own.snap.crop && x.own.snap.w > 0 ? {...x.own, strokes: Array.isArray(x.own.strokes) ? x.own.strokes : [], thumb: /^data:image\/png;base64,/.test(x.own.thumb || '') ? x.own.thumb : '', desc: String(x.own.desc || '').slice(0, 120), sized: x.own.sized === true} : null});
     }
   }
   renderBatch(); batchTrims(); batchSigs();
