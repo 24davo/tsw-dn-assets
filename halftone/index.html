@@ -1514,7 +1514,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <div class="tabs" id="tabs">
         <div class="tabs-list" id="tabsList" role="tablist" aria-label="Open designs"></div>
         <div class="tdrop right" data-tdrop="tabs" data-stay id="tabsAll" hidden><button class="link tdrop-btn" type="button" id="tabsAllBtn" aria-haspopup="true" aria-expanded="false" data-tip="Every open design in one list: go to one, or close the ones you’re done with."><span id="tabsAllTxt">All tabs</span><i class="car" aria-hidden="true"></i></button><div class="tdrop-pop tabs-pop" id="tabsAllPop" hidden></div></div>
-        <div class="batch-note" id="batchNote" hidden><span class="bn-k">Batch</span><span id="batchNoteTxt"></span><button class="btn" type="button" id="batchNoteBack" data-tip="Goes back to Batch. Nothing you changed here is kept.">Back to Batch</button><button class="btn" type="button" id="batchNoteReset" hidden data-tip="Drops this file’s own edit. It goes back to the set’s settings, like the other files.">Set’s settings</button><button class="btn" type="button" id="batchNoteOne" data-tip="Only this file takes these changes: settings, touch-ups, crop and straightening. It stays in its set, marked Own edit, and saves with the set. The set’s settings does not change.">This file only</button><button class="btn" type="button" id="batchNoteTicked" hidden data-tip="Only the files ticked in this set take these settings. The other files and the set’s own settings stay as they are. Touch-ups, hand-marked areas and the crop stay with this file.">Use for ticked files</button><button class="btn primary" type="button" id="batchNoteUse">Use for the set</button></div>
+        <div class="batch-note" id="batchNote" hidden><span class="bn-k">Batch</span><span id="batchNoteTxt"></span><button class="btn" type="button" id="batchNoteBack" data-tip="Goes back to Batch. Nothing you changed here is kept.">Back to Batch</button><button class="btn" type="button" id="batchNoteReset" hidden data-tip="Drops this file’s own edit. It goes back to the set’s settings, like the other files.">Set’s settings</button><button class="btn" type="button" id="batchNoteOne" data-tip="Only this file takes these changes: settings, touch-ups, crop and straightening. It stays in its set, marked Own edit, and saves with the set. The set’s settings does not change.">This file only</button><button class="btn" type="button" id="batchNoteTicked" hidden data-tip="Only the files ticked in this set take these settings. The other files and the set’s own settings stay as they are. Touch-ups, hand-marked areas and the crop stay with this file.">Use for ticked files</button><button class="btn" type="button" id="batchNoteAll" hidden data-tip="This set and every other ticked tile in Batch take these settings, the colours to remove and the trim. Their pictures update to show it. Print sizes stay as they are. Touch-ups, hand-marked areas and straightening stay with this file.">Use for all ticked tiles</button><button class="btn primary" type="button" id="batchNoteUse">Use for the set</button></div>
         <div class="tabs-actions" id="tabsActions" hidden><button class="link" type="button" id="allApplyBtn">Copy settings to all</button><button class="link" type="button" id="allSaveBtn">Save all</button></div>
       </div>
       <div class="stage-bar">
@@ -9739,7 +9739,7 @@ function batchPresetOpts(g){
 let batchLookT = 0;
 function batchLookSoon(){ // v197: a moment after a style lands on a set, its pictures are worked out again (several sets at once count as one go)
   clearTimeout(batchLookT);
-  batchLookT = setTimeout(() => { if (batchBusy || saving || $('batch').hidden) return; const gs = batchGroups.filter(g => g.snap && g.items.length); if (gs.length) batchSave(gs, true, 'look'); }, 250);
+  batchLookT = setTimeout(() => { if ($('batch').hidden) return; if (batchBusy || saving){ batchLookSoon(); return; } const gs = batchGroups.filter(g => g.snap && g.items.length); if (gs.length) batchSave(gs, true, 'look'); }, 250);
 }
 function batchUsePreset(g, key){
   const where = key[0], p = (batchLists()[where] || [])[+key.slice(1)]; if (!p) return;
@@ -9776,6 +9776,15 @@ function batchQuicks(){
     .concat(slots.map((p, i) => p ? {q: 'o' + i, label: p.name, tip: 'One of your own buttons' + (p.trim ? ', with trim to the art' : '') + '.'} : null).filter(Boolean));
 }
 const batchQuickSel = (attr, cur, label, off) => `<select ${attr} aria-label="${label}"${off || ''} data-tip="One click sets the whole job up: pick a Speed button from the list. The print size stays as it is here."><option value="">${cur === null ? 'Mixed' : 'Speed button…'}</option>${batchQuicks().map(Q => `<option value="${Q.q}"${cur === Q.q[0] + ':' + Q.label ? ' selected' : ''} title="${esc(Q.tip)}">${esc(Q.label)}</option>`).join('')}</select>`;
+const batchSameTargets = g => batchGroups.filter(x => x !== g && x.on && !x.locked && x.items.length); // the other ticked tiles a set-up can go to
+function batchSame(g, O, marked){ // g's set-up on every tile in O: settings, colours to remove and trim. Print sizes and own edits stay.
+  if (!g || !g.snap || !O.length) return;
+  if (!marked) batchMark(`the set-up of ${O.length} tile${O.length === 1 ? '' : 's'}`);
+  for (const t of O){ t.snap = JSON.parse(JSON.stringify(g.snap)); t.preset = g.preset ? {...g.preset} : null; t.quick = g.quick || ''; t.desc = g.desc || ''; t.trim = !!g.trim; for (const it of t.items) it.saved = false; }
+  const own = O.reduce((n, t) => n + t.items.filter(it => it.own).length, 0);
+  batchKeepSoon(); renderBatch(); batchLookSoon();
+  batchBar(`${O.length + 1} tiles now share the set-up of “${g.name}”. Print sizes stay as they were.` + (own ? ` ${own} file${own === 1 ? ' keeps its' : 's keep their'} own edit.` : ''));
+}
 function batchUseQuick(g, q){
   const i = +q.slice(1); let p = null, where = 'l', label = '';
   if (q[0] === 'b'){ const B = SPEED_BUILT[i]; if (!B) return; label = B.label; if (B.make) p = B.make(true); else { p = STARTERS.find(x => x.name === B.starter); where = 'b'; } }
@@ -9961,7 +9970,7 @@ function batchJobInfo(gs){ // what the Workboard sent with a job, and what has g
   const rows = gs.flatMap(g => g.items.map(it => ({g, it}))).filter(r => batchBoardIds(r.it).length); if (!rows.length) return '';
   const prints = rows.reduce((n, r) => n + (r.it.prints || 0), 0), sent = rows.filter(r => r.it.wb && r.it.saved).length;
   const st = it => it.wb && it.saved ? ['ok', 'Sent ' + batchWhen(it.wb), 'This print file is on the Workboard job.'] : it.wb ? ['warn', 'Changed since sent', 'It went to the Workboard, then changed here. Send it again to replace it.'] : it.saved ? ['', 'Saved, not sent', 'Saved from here as a PNG or to a sheet, not sent to the Workboard.'] : ['', 'Not sent yet', 'No print file has gone to the Workboard from here.'];
-  const place = it => artPlace({labelShort: it.labShort}) || it.name.replace(/\.[a-z0-9]+$/i, '');
+  const place = it => { const a = String(it.labShort || '').split(' · ').map(t => t.trim()), p = artPlace({labelShort: it.labShort}) || it.name.replace(/\.[a-z0-9]+$/i, ''); return a.length >= 3 && /^\d+(\+\d+)*$/.test(a[1]) ? `Item${a[1].includes('+') ? 's' : ''} ${a[1].replace(/\+/g, ' + ')} · ${p}` : p; };
   return `<div class="bs-wb"><p class="bs-wbsum"><b>From the Workboard</b> · ${rows.length} print file${rows.length === 1 ? '' : 's'}${prints ? ` · ${prints} print${prints === 1 ? '' : 's'} needed` : ''} · <b class="${sent === rows.length ? 'ok' : ''}">${sent} of ${rows.length} sent</b></p>
     ${rows.slice(0, 8).map(({g, it}) => { const [k, t, tip] = st(it); return `<button class="bs-wbrow" type="button" data-open-g="${g.id}" data-tip="${tip} Click to open its details."><span class="bs-wbn">${esc(place(it))}</span><span class="bs-wbq">${it.prints ? `${it.prints} print${it.prints === 1 ? '' : 's'}` : ''}</span><span class="bs-wbs${k ? ' ' + k : ''}">${t}</span></button>`; }).join('')}${rows.length > 8 ? `<span class="bs-more">+${rows.length - 8} more</span>` : ''}</div>`;
 }
@@ -10085,6 +10094,7 @@ function renderBatch(){
         <select data-preset aria-label="Preset for the set ${esc(g.name)}" data-tip="The set’s settings from a preset, without opening the editor. The print size stays as it is here.">${batchPresetOpts(g)}</select>
         <span class="bg-grow"></span>
         <button class="btn" type="button" data-act="setup"${on.length || g.items.length ? '' : ' disabled'}>${g.snap ? 'Check or change on a file' : 'Set up on a file'}</button>
+        ${g.snap ? (n => `<button class="btn" type="button" data-act="same"${n ? '' : ' disabled'} data-tip="${n ? 'Gives every other ticked tile this set-up: the settings, the colours to remove and the trim. Their pictures update to show it. Print sizes stay as they are, and a file with its own edit keeps it. Undo takes it back.' : 'Tick the other tiles that should look like this one, then click here.'}">${n ? `Use this set-up for ${n} other ticked tile${n === 1 ? '' : 's'}` : 'Use this set-up for ticked tiles'}</button>`)(batchSameTargets(g).length) : ''}
         ${save}${(n => n ? `<button class="btn" type="button" data-act="board" data-tip="Works out these files and sends each one to its own job on the Workboard, ready to download at the RIP station.">Send ${n} to the Workboard</button>` : '')(pfOn ? ready.filter(it => batchBoardIds(it).length).length : 0)}</div>
       <div class="bg-quick"><span>Print size</span>
         <select data-fit aria-label="How the set ${esc(g.name)} is sized" data-tip="One scale: the widest file prints at the size here and the others follow, so letters are the same height on every file. Same width or same height: every file is made that wide or that tall."><option value="s"${g.fit === 's' ? ' selected' : ''}>One scale, set by the widest file</option><option value="w"${g.fit === 'w' ? ' selected' : ''}>Every file the same width</option><option value="h"${g.fit === 'h' ? ' selected' : ''}>Every file the same height</option></select>
@@ -10183,6 +10193,7 @@ $('batchBody').addEventListener('click', e => {
   else if (act === 'unchk' && it){ it.chk = false; }
   else if (act === 'unown' && it){ it.own = null; it.saved = false; }
   else if (act === 'open' && it){ batchSetup(g, it); return; }
+  else if (act === 'same'){ batchSame(g, batchSameTargets(g)); return; }
   else if (act === 'setup'){ const first = g.items.find(x => x.on && !x.own) || g.items.find(x => !x.own) || g.items.find(x => x.on) || g.items[0]; if (first) batchSetup(g, first); return; }
   else if (act === 'board'){ batchSave([g], false, 'board'); return; }
   else if (act === 'save'){ batchSave([g], false); return; }
@@ -10413,6 +10424,7 @@ function syncBatchNote(){
   const b = cur && cur.batch, g = b && batchGroups.find(g => g.id === b.g);
   const own = g && (g.items.find(x => x.key === b.key) || {}).own;
   $('batchNote').hidden = !g; $('batchNoteOne').hidden = !g || g.locked; $('batchNoteReset').hidden = !own || g.locked;
+  { const O = g && !g.locked ? batchSameTargets(g) : [], el = $('batchNoteAll'); el.hidden = !O.length; if (!el.hidden) el.textContent = `Use for all ${O.length + 1} ticked tiles`; }
   { const T = g && !g.locked ? batchTickedWith(g, b.key) : [], el = $('batchNoteTicked'); el.hidden = T.length < 2 || T.length >= g.items.length; if (!el.hidden) el.textContent = `Use for ${T.length} ticked files`; } // v197: the same as the set when every file is ticked, so it only shows for some
   $('batchNoteBack').textContent = g && b.fromChk ? 'Back to Claude’s check' : 'Back to Batch';
   if (g){ const solo = g.items.length === 1 && !own; if (solo) $('batchNoteOne').hidden = true; $('batchNoteUse').textContent = solo ? 'Save to Batch' : 'Use for the set'; $('batchNoteUse').dataset.tip = solo ? 'Keeps these settings for this file and goes back to Batch.' : 'Every file in the set gets these settings.'; }
@@ -10454,6 +10466,7 @@ async function batchTickedSave(){ // v197: these settings go to the ticked files
   toast(`${others.length + 1} ticked files in “${g.name}” have these settings. The other files stay as they were.` + (lost ? ` Touch-ups, hand-marked areas and straightening stayed with ${it.name}.` : '') + (batchSized(g) ? '' : ' Give the set a print size to process them.'));
 }
 $('batchNoteTicked').addEventListener('click', batchTickedSave);
+$('batchNoteAll').addEventListener('click', () => { const b = cur && cur.batch, g = b && batchGroups.find(g => g.id === b.g); if (!g || !art) return; const O = batchSameTargets(g); batchNoteApply(false); if (batchGroups.includes(g)) batchSame(g, O, true); });
 $('batchNoteReset').addEventListener('click', () => {
   const b = cur && cur.batch, g = b && batchGroups.find(g => g.id === b.g), it = g && g.items.find(x => x.key === b.key); if (!g || !it || !it.own || g.locked) return;
   batchMark(`the own edit of ${it.name}`); it.own = null; it.saved = false;
