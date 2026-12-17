@@ -9624,8 +9624,9 @@ function boardRef(x){ // order digits, item, placement, customer: from the label
 }
 const refShape = v => /^\d{3,}, (items? \d|\d+ items)/i.test(String(v || '')); // a Workboard reference: always named by its words
 function boardShirt(m){ // the tee colour the Workboard sent: a proper hex, else its name matched to our own shirts; '' when neither
-  const h = String(m && m.shirt || '').trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(h)) return h;
+  const h = String(m && m.shirt || '').trim().toLowerCase(); if (/^#[0-9a-f]{6}$/.test(h)) return h === '#111111' ? '#000000' : h; // v236: a black tee from the Workboard opens on Rich black, truer to the garment
   const k = v => String(v || '').toLowerCase().replace(/[^a-z]/g, ''), n = k(m && m.shirtName); if (!n) return '';
+  if (n === 'black' || n === 'jetblack' || n === 'trueblack' || n === 'deepblack') return '#000000';
   const hit = SHIRTS_ALL.find(x => k(x[0]) === n) || (n === 'greymarl' || n === 'graymarle' || n === 'athleticheather' ? SHIRTS.find(x => x[0] === 'Grey marle') : null);
   return hit ? hit[1] : '';
 }
@@ -10017,11 +10018,13 @@ function filmLay1(list, W, gap, maxL, turn, mode){ // boxes in mm on film W wide
 }
 function batchFilm(){ // the side bar's film estimate for the ticked files: '' when nothing is ticked
   const rows = batchGroups.filter(g => g.on && g.items.length).flatMap(g => g.items.filter(it => it.on).map(it => ({g, it}))); if (!rows.length) return '';
-  const list = []; let noSize = 0, counted = 0, fromBoard = 0;
+  const list = []; let noSize = 0, counted = 0, fromBoard = 0, labN = 0;
+  const labOn = gangLabelsOn(), labMm = labelPref.mode === 'full' ? 19 : 11; // v237: the label under a print: 5 mm clear, then one line of 6 mm letters (Full info: about two lines)
   for (const {g, it} of rows){ let w, h;
     if (batchOwnFixed(it)){ const q = it.own.snap; w = q.w*10; h = w*q.crop.h/q.crop.w; }
     else if (batchSized(g)){ const b = batchBox(g, it); w = batchCm(g, it)*10; h = w*b.h/b.w; }
     else { noSize++; continue; }
+    if (labOn){ const q = (it.own && it.own.snap) || g.snap || null, s2 = q && (q.s || q); if (!(s2 && s2.finish === 'cut' && s2.dtg && !s2.flat)){ h += labMm; if (w < 40) w = 40; labN++; } } // DTG prints never get a label
     const n = Math.min(it.prints || 1, 2000); if (it.prints) fromBoard++; counted++;
     for (let i = 0; i < n && list.length < 4000; i++) list.push([w, h]); }
   const head = `<h3 class="bs-h" data-tip="A rough guide for the ticked files, before you send them to a sheet.">Film estimate</h3>`;
@@ -10033,7 +10036,7 @@ function batchFilm(){ // the side bar's film estimate for the ticked files: '' w
   if (r.over) notes.push(`${r.over} print${r.over === 1 ? ' is' : 's are'} too big for the film at ${gangSet.w} mm wide, so ${r.over === 1 ? 'it isn’t' : 'they aren’t'} counted.`);
   return `<div class="bs-sec bs-film">${head}
     <div class="bs-filmrow"><b>${placed ? 'About ' : ''}${placed ? (m >= 1 ? (Math.round(m*100)/100).toLocaleString() + ' m' : Math.max(1, Math.round(r.mm)) + ' mm') : '0 mm'}</b><span>of film for ${placed.toLocaleString()} print${placed === 1 ? '' : 's'}${r.sheets > 1 ? ` · ${r.sheets} sheets` : ''}</span></div>
-    <p class="bs-tip">${gangSet.w} mm film, ${gangSet.gap} mm between prints, sheets up to ${gangSet.max} mm long${gangSet.turn ? ', prints turned where it saves film' : ''}: the sheet’s own settings. ${notes.join(' ')} A guide only: the sheet lays them out for real, and its production labels add a little.</p></div>`;
+    <p class="bs-tip">${gangSet.w} mm film, ${gangSet.gap} mm between prints, sheets up to ${gangSet.max} mm long${gangSet.turn ? ', prints turned where it saves film' : ''}: the sheet’s own settings. ${notes.join(' ')} ${labN ? `Allows about ${labMm} mm under each print for its production label; untick Labels on the sheet to leave them off.` : labOn ? '' : 'No production labels counted: Labels is unticked on the sheet.'} A guide only: the sheet lays them out for real.</p></div>`;
 }
 function batchWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-AU', {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}); }
 function batchJobInfo(gs){ // what the Workboard sent with a job, and what has gone back: '' for a job made by hand
