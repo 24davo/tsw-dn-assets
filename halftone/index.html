@@ -9988,8 +9988,15 @@ $('batchFindX').addEventListener('click', () => { batchFindClear(); $('batchFind
 $('batchFind').addEventListener('keydown', e => { if (e.key === 'Escape' && $('batchFind').value){ e.preventDefault(); e.stopPropagation(); batchFindClear(); } });
 /* v225: the Details panel sits beside the sets and stays in view while they scroll; it never grows taller than the screen */
 function batchSideFit(top){ const el = $('batchBody').querySelector('.b-rail'); if (!el) return; el.style.height = Math.max(260, $('batchBody').clientHeight) + 'px'; if (top != null) el.scrollTop = top; }
-function filmLay(list, W, gap, maxL, turn){ // boxes in mm on film W wide: each goes where it ends lowest; a new sheet when the longest sheet is reached. The sheet's own packer, in mm.
+function filmLay(list, W, gap, maxL, turn){ // v235: with turning on, the same four ways as the sheet; the shortest is kept
+  let best = filmLay1(list, W, gap, maxL, turn, 0); if (!turn) return best;
+  for (let mode = 1; mode <= 3; mode++){ const l = filmLay1(list, W, gap, maxL, turn, mode);
+    if (l.over < best.over || (l.over === best.over && (l.sheets < best.sheets || (l.sheets === best.sheets && l.mm < best.mm - 0.1)))){ l.way = mode; best = l; } }
+  return best;
+}
+function filmLay1(list, W, gap, maxL, turn, mode){ // boxes in mm on film W wide; a new sheet when the longest sheet is reached. The sheet's own packer, in mm.
   const sheets = []; let over = 0; W += gap;
+  const ord = ([w, h], i) => mode === 1 ? h/Math.max(1, Math.floor((W + 1e-6)/(w + gap))) : mode === 2 ? i : -i;
   const find = (sky, w, h) => { let best = null;
     for (let i = 0; i < sky.length; i++){ const x = sky[i].x; if (x + w > W + 1e-6) break; let y = 0, rem = w; for (let j = i; j < sky.length && rem > 1e-6; j++){ if (sky[j].y > y) y = sky[j].y; rem -= sky[j].w; }
       if (!best || y + h < best.y + best.h) best = {x, y, w, h}; }
@@ -10000,7 +10007,8 @@ function filmLay(list, W, gap, maxL, turn){ // boxes in mm on film W wide: each 
   for (const [w0, h0] of list.slice().sort((a, b) => Math.max(b[0], b[1]) - Math.max(a[0], a[1]))){
     const opts = [[w0, h0]]; if (turn && w0 !== h0) opts.push([h0, w0]);
     const fits = opts.filter(([w, h]) => w + gap <= W + 1e-6 && h <= maxL); if (!fits.length){ over++; continue; }
-    const tryOn = sh => { let b = null; for (const [w, h] of fits){ const r = find(sh.sky, w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)) b = Object.assign(r, {ph: h}); } return b; };
+    if (mode && fits.length > 1){ const k = fits.map(f => ord(f, opts.indexOf(f))); if (k[1] < k[0]) fits.reverse(); }
+    const tryOn = sh => { let b = null; for (const [w, h] of fits){ const r = find(sh.sky, w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)){ b = Object.assign(r, {ph: h}); if (mode) break; } } return b; };
     let sh = sheets[sheets.length - 1], r = sh ? tryOn(sh) : null;
     if (!r){ sh = {sky: [{x: 0, y: 0, w: W}], len: 0}; sheets.push(sh); r = tryOn(sh); } if (!r){ over++; continue; }
     put(sh, r); if (r.y + r.ph > sh.len) sh.len = r.y + r.ph;
@@ -10865,8 +10873,15 @@ function gangPack(){ // the layout in use; worked out once for each change
     else lay.noGain = true; }
   gangLay = {key, lay}; return lay;
 }
-function gangBoxPack(){ // a skyline packer: each print goes where it ends lowest on the sheet; a new sheet starts when the longest sheet is reached
+function gangBoxPack(){ // v235: with turning on, four ways of laying out are tried and the shortest is kept (a tie keeps the first)
+  let best = gangBoxPack1(0); if (!gangSet.turn || !best.count) return best;
+  for (let mode = 1; mode <= 3; mode++){ const l = gangBoxPack1(mode);
+    if (l.over.size < best.over.size || (l.over.size === best.over.size && (l.sheets.length < best.sheets.length || (l.sheets.length === best.sheets.length && l.film < best.film - 1)))){ l.way = mode; best = l; } }
+  return best;
+}
+function gangBoxPack1(mode){ // a skyline packer; a new sheet starts when the longest sheet is reached. mode 0: each print goes where it ends lowest; 1: the way round that fills rows best; 2: upright first; 3: turned first
   const gap = gangPx(gangSet.gap), W = gangPx(gangSet.w) + gap, maxL = gangPx(gangSet.max), list = [], over = new Set(), sheets = [];
+  const ord = ([w, h, rot]) => mode === 1 ? h/Math.max(1, Math.floor(W/(w + gap))) : mode === 2 ? +rot : +!rot;
   for (const it of gangItems) for (let n = 0; n < it.qty; n++) list.push(it);
   const big = it => Math.max(it.w, it.h);
   list.sort((a, b) => (gangSet.byOrder ? String(a.order).localeCompare(String(b.order)) : 0) || big(b) - big(a) || a.id - b.id);
@@ -10883,7 +10898,8 @@ function gangBoxPack(){ // a skyline packer: each print goes where it ends lowes
   for (const it of list){
     const opts = [[it.w, it.h, false]]; if (gangSet.turn && it.w !== it.h) opts.push([it.h, it.w, true]);
     const fits = opts.filter(([w, h]) => w + gap <= W && h <= maxL); if (!fits.length){ over.add(it.id); continue; }
-    const tryAll = () => { let b = null; for (const [w, h, rot] of fits){ const r = find(w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)) b = Object.assign(r, {rot, pw: w, ph: h}); } return b; };
+    if (mode) fits.sort((a, b) => ord(a) - ord(b));
+    const tryAll = () => { let b = null; for (const [w, h, rot] of fits){ const r = find(w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)){ b = Object.assign(r, {rot, pw: w, ph: h}); if (mode) break; } } return b; };
     let r = null; for (let k = 0; k < sheets.length; k++){ cur = sheets[k]; sky = cur.sky; r = tryAll(); if (r && (k === sheets.length - 1 || r.y + r.ph <= cur.len)) break; r = null; } // an earlier sheet only where it gets no longer
     if (!r){ open(); r = tryAll(); } if (!r){ over.add(it.id); continue; }
     put(r); cur.places.push({it, x: r.x, y: r.y, w: r.pw, h: r.ph, rot: r.rot}); if (r.y + r.ph > cur.len) cur.len = r.y + r.ph;
