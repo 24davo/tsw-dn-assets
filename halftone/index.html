@@ -1502,6 +1502,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       <button class="btn" type="button" id="openBtn" hidden>Open art</button>
       <input type="file" id="fileIn" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg" hidden>
       <button class="btn" id="sendBoardBtn" type="button" hidden disabled data-tip="Sends the finished print file to this design’s job on the Workboard, ready to download at the RIP station. For one-off designs that don’t need a folder of their own.">Send to the Workboard</button>
+      <button class="btn" id="asNewBtn" type="button" data-tip="Opens the print as it is now as a new design in its own tab, with nothing saved to the computer. Handy after filling the background with a solid colour (DTG): the new design opens flat, ready for a clean Remove the background. This design stays open in its own tab.">Open as new</button>
       <button class="btn primary" id="saveBtn" type="button" disabled>Save PNG</button>
     </div>
   </header>
@@ -8304,6 +8305,30 @@ function savedMoment(name){ // the save buttons turn to a green Saved with a dra
   savedTimer = setTimeout(() => { for (const b of bs) b.classList.remove('saved'); $('saveBtn').textContent = 'Save PNG'; syncStepButtons(); }, 3200);
 }
 $('saveBtn').addEventListener('click', () => { savePng(); });
+async function openAsNew(){ // v239: the finished print (no label) becomes a new design in its own tab; no file is saved
+  if (saving || batchBusy) return false;
+  if (!art || !outReady){ toast('Open a design first.'); return false; }
+  if (docs.length >= MAX_DOCS + docSpare){ toast(`Up to ${MAX_DOCS} designs can be open at once. Close a tab first.`); return false; }
+  saving = true; let ok = false;
+  try {
+    await idle(); $('busyTxt').textContent = 'Opening as a new design…'; $('busy').hidden = false; await new Promise(r => setTimeout(r, 30));
+    const raw = await new Promise((res, rej) => (traceCanvas() || outCanvas).toBlob(b => b ? res(b) : rej(new Error('The browser could not make the picture.')), 'image/png'));
+    const png = await withDpi(raw, DPI, [['Software', 'Tshirt Workshop Graphic Engine']]);
+    const base = (art.isSample ? 'sample-art' : (art.name || 'art').replace(/\.[a-z0-9]+$/i, '').replace(/_twedit(_.*)?$/i, '').replace(/ \(new\)$/, '')) || 'art';
+    const keep = {suffix: $('nameSuffix').value, lab: $('labelFull').value, labS: $('labelShort').value, orders: art.orders || null, artKey: art.artKey || '', prints: art.prints || 0, shirt: st.shirtOff ? '' : st.shirt};
+    $('busy').hidden = true;
+    ok = !!(await openFile(new File([png], base + ' (new).png', {type: 'image/png'}), {fix: false}));
+    if (ok && art){ // the new design belongs to the same job
+      $('nameSuffix').value = keep.suffix; $('labelFull').value = keep.lab; $('labelShort').value = keep.labS;
+      if (keep.orders){ art.orders = keep.orders; art.artKey = keep.artKey; } if (keep.prints) art.prints = keep.prints;
+      if (keep.shirt) setShirt(keep.shirt);
+      syncFileName(); persistSoon(); toast('Opened as a new design. The first one is still open in its own tab.');
+    }
+  } catch(err){ $('busy').hidden = true; toast(err && err.message ? err.message : 'That didn’t open.'); }
+  finally { $('busyTxt').textContent = 'Updating…'; saving = false; $('saveBtn').disabled = !outReady; }
+  return ok;
+}
+$('asNewBtn').addEventListener('click', () => { openAsNew(); });
 new MutationObserver(syncSendBoard).observe($('saveBtn'), {attributes: true, attributeFilter: ['disabled']}); // Save PNG is ready exactly when sending is
 pfStatus();
 async function downloadsCap(){
