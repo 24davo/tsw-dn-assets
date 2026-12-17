@@ -7847,7 +7847,7 @@ async function openFile(f, opt){
 if (/^https?:$/.test(location.protocol) && location.pathname.startsWith('/engine/')) for (const a of document.querySelectorAll('a[href^="https://24davo.github.io/tsw-dn-assets/halftone/"]')) a.setAttribute('href', a.getAttribute('href').replace('https://24davo.github.io/tsw-dn-assets/halftone/', '/engine/'));
 const HANDOVER_FROM = [...new Set(['https://board.tshirtworkshop.com.au', location.origin])].filter(o => /^https?:/.test(o));
 let handoverUp = false;
-function handoverReady(to){ if (!to || to === window || !handoverUp) return; for (const o of HANDOVER_FROM){ try { to.postMessage({tsw: 'ge-ready', v: 4, batch: true, labels: true, orders: true, artReady: 'ask', artPlaces: true, counts: true, shirt: true, customer: true}, o); } catch(e){} } }
+function handoverReady(to){ if (!to || to === window || !handoverUp) return; for (const o of HANDOVER_FROM){ try { to.postMessage({tsw: 'ge-ready', v: 4, batch: true, labels: true, orders: true, artReady: 'ask', artPlaces: true, counts: true, shirt: true, customer: true, gang: true}, o); } catch(e){} } }
 /* ---------- Art ready: an offer to tick the job's step on the Workboard once its print files are saved ---------- */
 const ART_BOARD = 'https://board.tshirtworkshop.com.au', artOn = location.origin === ART_BOARD;
 const artJobs = new Map(); // job id -> {got: designs received for it in this tab, saved: those saved, places: each design's print area, sent: designs already told to the board, ticked, hidden}
@@ -7920,6 +7920,13 @@ window.addEventListener('message', async e => {
     let ans = {ok: false, count: 0, skipped: [], sets: [], why: 'unsupported'};
     try { ans = await handWhile('From the Workboard: opening the order…', () => batchTakeOrder(m), (Array.isArray(m.sets) ? m.sets : []).reduce((n, x) => n + handFiles(x && x.files), 0)); } catch(err){ ans = {ok: false, count: 0, skipped: [], sets: [], why: 'unreadable'}; }
     try { e.source.postMessage({tsw: 'ge-ordered', id: m.id, ...ans}, e.origin); } catch(err){}
+    try { window.focus(); } catch(err){}
+    return;
+  }
+  if (m.tsw === 'ge-gang'){ // v242: finished print files of the jobs ticked on the Workboard, for one gang sheet
+    let ans = {ok: false, count: 0, skipped: [], why: 'unsupported'};
+    try { ans = await handWhile('From the Workboard: building the gang sheet…', () => gangTake(m), handFiles(m.files)); } catch(err){ ans = {ok: false, count: 0, skipped: [], why: 'unreadable'}; }
+    try { e.source.postMessage({tsw: 'ge-ganged', id: m.id, ...ans}, e.origin); } catch(err){}
     try { window.focus(); } catch(err){}
     return;
   }
@@ -8199,8 +8206,8 @@ function labelRoomMm(text, wMm){ // v238, for the film estimate: what the label 
   const wide = Math.min(W, Math.max(...f.lines.map(l => m.measureText(l).width)));
   return {add: (Math.round(5*ppm) + (f.lines.length - 1)*f.lh + Math.round(f.fs*0.12) + drop)/ppm, w: Math.max(wMm, wide/ppm)};
 }
-function labelled(c){ // the canvas to save: the design, a gap, then the label. The design itself is untouched
-  const text = labelText(); if (!text) return c;
+function labelled(c, words){ // the canvas to save: the design, a gap, then the label. The design itself is untouched. words (v242): the label's words when the print isn't the open design
+  const text = words != null ? String(words).replace(/\s+/g, ' ').trim().slice(0, 160) : labelText(); if (!text) return c;
   const ppm = DPI/25.4, gap = Math.round(5*ppm), W = Math.max(c.width, Math.round(40*ppm));
   const font = labelFont, {lines, fs, lh} = labelFit(text, W);
   const H = lines.length*lh, top = c.height + gap;
@@ -10888,6 +10895,52 @@ async function gangAdd(src, info){ // src: a finished print's canvas, without it
   gangUse(it); gangItems.push(it);
   return true;
 }
+/* v242: a print file saved to the Workboard already has its production label under it (Send to the Workboard always adds one), with 5 mm clear between.
+   gangLabelRow finds where the print ends, so the sheet's Labels tick can leave the label off. -1: the file has no label. */
+function gangLabelRow(c, hMm){
+  const hp = gangPx(hMm), W = c.width, H = c.height, need = gangPx(3.5); if (!(hMm > 0) || H < hp + gangPx(6)) return -1;
+  const y0 = Math.max(0, hp - gangPx(1.2)), y1 = Math.min(H, hp + gangPx(1.2) + need), d = c.getContext('2d', {willReadFrequently: true}).getImageData(0, y0, W, y1 - y0).data;
+  let run = 0;
+  for (let y = 0; y < y1 - y0; y++){ let ink = false; for (let o = y*W*4 + 3, e = o + W*4; o < e; o += 4) if (d[o]){ ink = true; break; }
+    if (ink) run = 0; else if (++run >= need) return y0 + y - run + 1; }
+  return -1;
+}
+async function gangTake(m){
+  const files = (Array.isArray(m.files) ? m.files : []).filter(f => f && f.file instanceof Blob).slice(0, 300);
+  if (!files.length) return {ok: false, count: 0, skipped: [], why: 'empty'};
+  if (gangBusy || saving || batchBusy) return {ok: false, count: 0, skipped: [], why: 'busy'};
+  gangBusy = true; $('gangBusy').hidden = false; const skipped = [], bad = []; let count = 0, prints = 0;
+  try {
+    for (let i = 0; i < files.length; i++){ const f = files[i], name = String(f.name || f.file.name || 'print.png').slice(0, 160), fid = f.fileId != null ? String(f.fileId).slice(0, 40) : '';
+      $('gangBusyTxt').textContent = files.length > 1 ? `Adding print ${i + 1} of ${files.length}…` : 'Adding the print…';
+      if (handBusy && handOf){ handBar(`From the Workboard: adding print ${Math.min(handN + 1, handOf)} of ${handOf}…`, handN, handOf); handN++; }
+      await new Promise(r => setTimeout(r, 0));
+      if (fid && gangItems.some(it => it.fileId === fid)){ skipped.push(name); continue; }
+      let bmp = null; try { bmp = await createImageBitmap(f.file); } catch(err){}
+      if (!bmp || !bmp.width || !bmp.height || bmp.width*bmp.height > 60e6){ bad.push(name); if (bmp && bmp.close) bmp.close(); continue; }
+      const full = document.createElement('canvas'); full.width = bmp.width; full.height = bmp.height; full.getContext('2d', {willReadFrequently: true}).drawImage(bmp, 0, 0); if (bmp.close) bmp.close();
+      const cut = gangLabelRow(full, +f.heightMm); let vP = null, vL = null;
+      if (cut > 0){ // the file has its label: with labels it goes on as saved, without them just the print
+        const plain = document.createElement('canvas'); plain.width = full.width; plain.height = cut; plain.getContext('2d').drawImage(full, 0, 0);
+        vP = await gangCut(plain); vL = vP ? await gangCut(full) : null;
+      } else { // no label in the file: the board's words make one
+        vP = await gangCut(full);
+        const words = String((labelPref.mode === 'full' ? f.label : f.labelShort) || f.labelShort || f.label || '').trim();
+        if (vP && words){ let lc = full; try { lc = labelled(full, words); } catch(err){ lc = full; } if (lc !== full) vL = await gangCut(lc); }
+      }
+      if (!vP){ bad.push(name); continue; }
+      const orders = (Array.isArray(f.orders) ? f.orders : []).map(o => String(o).slice(0, 40)).filter(Boolean).slice(0, 20);
+      const it = {id: ++gangSeq, doc: 0, name: name.replace(/\.png$/i, ''), order: orders[0] || '', orders: orders.length ? orders : null, artKey: '', also: null, vP, vL, qty: Math.min(500, needN(f.prints) || 1), fileId: fid, board: true};
+      gangUse(it); gangItems.push(it); count++; prints += it.qty;
+    }
+  } finally { gangBusy = false; $('gangBusy').hidden = true; $('gangBusyTxt').textContent = 'Working…'; }
+  if (count || skipped.length){ if ($('gang').hidden) gangShow(); else gangRender(); }
+  const more = gangItems.filter(it => !it.board).length;
+  if (count) toast(`${count} print file${count === 1 ? '' : 's'} from the Workboard ${count === 1 ? 'is' : 'are'} on the sheet (${prints} print${prints === 1 ? '' : 's'}).` + (skipped.length ? ` ${skipped.length} already there.` : '') + (bad.length ? ` ${bad.length} couldn’t be read.` : '') + (more ? ` The sheet also has ${more} you added earlier.` : ''));
+  else if (skipped.length) toast(skipped.length === 1 ? 'That print file is already on the sheet.' : `Those ${skipped.length} print files are already on the sheet.`);
+  else toast('The print files from the Workboard couldn’t be read.');
+  return count || skipped.length ? {ok: true, count, skipped, unreadable: bad} : {ok: false, count: 0, skipped: [], why: 'unreadable'};
+}
 /* v190: pack by shape. GCELL: the grid the ink outlines are kept on (1 mm). */
 const GCELL = gangPx(1), GPAD = 32;
 function gangMasks(d, W, x0, y0, w, h){ // where the ink is, on the grid, for the print as it is and turned 90, 180 and 270; holes filled
@@ -11025,7 +11078,7 @@ function gangRender(){
   $('gangShape').checked = !!gangSet.shape; $('gangCut').value = gangSet.gap; $('gangCutV').textContent = gangSet.gap + ' mm'; $('gangCutL').hidden = !gangSet.shape; $('gangGapL').hidden = !!gangSet.shape;
   $('gangBtn').textContent = $('batchGang').textContent = gangItems.length ? `Sheet (${gangItems.reduce((t, it) => t + it.qty, 0)})` : 'Sheet';
   if (!gangItems.length){
-    list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add designs from the editor with “Add open designs”, or go to Batch, tick the sets and choose “Send to sheet”.</div>';
+    list.innerHTML = '<div class="gang-empty"><b>No prints yet.</b><br>Add designs from the editor with “Add open designs”, or go to Batch, tick the sets and choose “Send to sheet”. On the Workboard, tick Art ready jobs and choose “Gang sheet” to bring their saved print files here.</div>';
     $('gangSum').textContent = ''; $('gangSave').disabled = true; $('gangClear').disabled = true; return;
   }
   const lay = gangPack();
