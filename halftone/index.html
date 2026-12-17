@@ -8131,18 +8131,29 @@ $('labelMode').addEventListener('change', e => setLabelPref('mode', e.target.val
 $('batchLabelMode').addEventListener('change', e => setLabelPref('mode', e.target.value));
 $('labelCol').addEventListener('change', e => setLabelPref('col', e.target.value));
 for (const id of ['labelShort', 'labelFull']) $(id).addEventListener('input', () => { syncLabel(); persistSoon(); });
-function labelled(c){ // the canvas to save: the design, a gap, then the label. The design itself is untouched
-  const text = labelText(); if (!text) return c;
-  const ppm = DPI/25.4, gap = Math.round(5*ppm), W = Math.max(c.width, Math.round(40*ppm));
-  const font = n => `700 ${n}px Arial, Helvetica, sans-serif`;
-  const m = document.createElement('canvas').getContext('2d');
-  let fs = Math.round(6*ppm); m.font = font(fs);
+const labelFont = n => `700 ${n}px Arial, Helvetica, sans-serif`;
+let labelFitCtx = null;
+function labelFit(text, W){ // v238: how the label's words sit under a print W pixels wide: the lines, the letter size and the line pitch
+  const ppm = DPI/25.4, m = labelFitCtx || (labelFitCtx = document.createElement('canvas').getContext('2d'));
+  let fs = Math.round(6*ppm); m.font = labelFont(fs);
   let lines = [], line = '';
   for (const w of text.split(' ')){ const t = line ? line + ' ' + w : w; if (line && m.measureText(t).width > W){ lines.push(line); line = w; } else line = t; }
   lines.push(line); lines = lines.slice(0, 4);
   const widest = Math.max(...lines.map(l => m.measureText(l).width));
   if (widest > W) fs = Math.max(Math.round(3*ppm), Math.floor(fs*W/widest));
-  const lh = Math.round(fs*1.25), H = lines.length*lh, top = c.height + gap;
+  return {lines, fs, lh: Math.round(fs*1.25)};
+}
+function labelRoomMm(text, wMm){ // v238, for the film estimate: what the label adds under a print wMm wide, and how wide the two are together, trimmed to the ink as the sheet trims
+  const ppm = DPI/25.4, W = Math.max(Math.round(wMm*ppm), Math.round(40*ppm)), f = labelFit(text, W), m = labelFitCtx; m.font = labelFont(f.fs); m.textBaseline = 'top';
+  const last = m.measureText(f.lines[f.lines.length - 1]), drop = last.actualBoundingBoxDescent > 0 ? last.actualBoundingBoxDescent : f.fs*0.85;
+  const wide = Math.min(W, Math.max(...f.lines.map(l => m.measureText(l).width)));
+  return {add: (Math.round(5*ppm) + (f.lines.length - 1)*f.lh + Math.round(f.fs*0.12) + drop)/ppm, w: Math.max(wMm, wide/ppm)};
+}
+function labelled(c){ // the canvas to save: the design, a gap, then the label. The design itself is untouched
+  const text = labelText(); if (!text) return c;
+  const ppm = DPI/25.4, gap = Math.round(5*ppm), W = Math.max(c.width, Math.round(40*ppm));
+  const font = labelFont, {lines, fs, lh} = labelFit(text, W);
+  const H = lines.length*lh, top = c.height + gap;
   const o = document.createElement('canvas'); o.width = W; o.height = top + H;
   const x = o.getContext('2d', {willReadFrequently: true});
   x.drawImage(c, 0, 0);
@@ -9991,13 +10002,16 @@ $('batchFind').addEventListener('keydown', e => { if (e.key === 'Escape' && $('b
 function batchSideFit(top){ const el = $('batchBody').querySelector('.b-rail'); if (!el) return; el.style.height = Math.max(260, $('batchBody').clientHeight) + 'px'; if (top != null) el.scrollTop = top; }
 function filmLay(list, W, gap, maxL, turn){ // v235: with turning on, the same four ways as the sheet; the shortest is kept
   let best = filmLay1(list, W, gap, maxL, turn, 0); if (!turn) return best;
-  for (let mode = 1; mode <= 3; mode++){ const l = filmLay1(list, W, gap, maxL, turn, mode);
-    if (l.over < best.over || (l.over === best.over && (l.sheets < best.sheets || (l.sheets === best.sheets && l.mm < best.mm - 0.1)))){ l.way = mode; best = l; } }
+  const take = (l, way) => { if (l.over < best.over || (l.over === best.over && (l.sheets < best.sheets || (l.sheets === best.sheets && l.mm < best.mm - 0.1)))){ l.way = way; best = l; } };
+  for (let mode = 1; mode <= 3; mode++) take(filmLay1(list, W, gap, maxL, turn, mode), mode);
+  const keys = [...new Set(list.filter(([w, h]) => w !== h).map(([w, h]) => w + 'x' + h))];
+  if (keys.length >= 2 && keys.length <= 6 && list.length <= 600) for (let k = 0; k < 1 << keys.length; k++) take(filmLay1(list, W, gap, maxL, turn, {force: new Map(keys.map((key, i) => [key, !!(k >> i & 1)]))}), 4); // v238: every mix of upright and turned, as on the sheet
   return best;
 }
 function filmLay1(list, W, gap, maxL, turn, mode){ // boxes in mm on film W wide; a new sheet when the longest sheet is reached. The sheet's own packer, in mm.
   const sheets = []; let over = 0; W += gap;
-  const ord = ([w, h], i) => mode === 1 ? h/Math.max(1, Math.floor((W + 1e-6)/(w + gap))) : mode === 2 ? i : -i;
+  const ord = ([w, h], i) => mode.force ? +(!!mode.force.get(opts[0][0] + 'x' + opts[0][1]) !== (i === 1)) : mode === 1 ? h/Math.max(1, Math.floor((W + 1e-6)/(w + gap))) : mode === 2 ? i : -i;
+  let opts = null;
   const find = (sky, w, h) => { let best = null;
     for (let i = 0; i < sky.length; i++){ const x = sky[i].x; if (x + w > W + 1e-6) break; let y = 0, rem = w; for (let j = i; j < sky.length && rem > 1e-6; j++){ if (sky[j].y > y) y = sky[j].y; rem -= sky[j].w; }
       if (!best || y + h < best.y + best.h) best = {x, y, w, h}; }
@@ -10006,7 +10020,7 @@ function filmLay1(list, W, gap, maxL, turn, mode){ // boxes in mm on film W wide
     for (const k of sh.sky){ const e = k.x + k.w; if (e <= r.x || k.x >= nx){ out.push(k); continue; } if (k.x < r.x) out.push({x: k.x, y: k.y, w: r.x - k.x}); if (e > nx) out.push({x: nx, y: k.y, w: e - nx}); }
     out.push({x: r.x, y: r.y + r.h, w: r.w}); out.sort((a, b) => a.x - b.x); sh.sky = out; };
   for (const [w0, h0] of list.slice().sort((a, b) => Math.max(b[0], b[1]) - Math.max(a[0], a[1]))){
-    const opts = [[w0, h0]]; if (turn && w0 !== h0) opts.push([h0, w0]);
+    opts = [[w0, h0]]; if (turn && w0 !== h0) opts.push([h0, w0]);
     const fits = opts.filter(([w, h]) => w + gap <= W + 1e-6 && h <= maxL); if (!fits.length){ over++; continue; }
     if (mode && fits.length > 1){ const k = fits.map(f => ord(f, opts.indexOf(f))); if (k[1] < k[0]) fits.reverse(); }
     const tryOn = sh => { let b = null; for (const [w, h] of fits){ const r = find(sh.sky, w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)){ b = Object.assign(r, {ph: h}); if (mode) break; } } return b; };
@@ -10019,12 +10033,16 @@ function filmLay1(list, W, gap, maxL, turn, mode){ // boxes in mm on film W wide
 function batchFilm(){ // the side bar's film estimate for the ticked files: '' when nothing is ticked
   const rows = batchGroups.filter(g => g.on && g.items.length).flatMap(g => g.items.filter(it => it.on).map(it => ({g, it}))); if (!rows.length) return '';
   const list = []; let noSize = 0, counted = 0, fromBoard = 0, labN = 0;
-  const labOn = gangLabelsOn(), labMm = labelPref.mode === 'full' ? 19 : 11; // v237: the label under a print: 5 mm clear, then one line of 6 mm letters (Full info: about two lines)
+  const labOn = gangLabelsOn(), labFull = labelPref.mode === 'full'; // v237: with Labels on, each print is counted with its label. v238: sized from the label's own words, as the sheet makes it
+  const labWords = (it, w) => { const tidy = v => String(v || '').replace(/\s+/g, ' ').trim(), typed = tidy(labFull ? it.lab : it.labShort); if (typed) return typed;
+    const note = tidy(it.note).slice(0, 80), base = String(it.name || 'art').replace(/\.[a-z0-9]+$/i, '').replace(/_twedit(_.*)?$/i, '');
+    if (!labFull) return note ? note.split(',')[0].trim() || base : base;
+    return [note.split(',').map(t => t.trim()).filter(Boolean).slice(0, refShape(note) ? 3 : 2).join(', '), base, `${Math.round(w)} mm wide`].filter(Boolean).join(' · '); };
   for (const {g, it} of rows){ let w, h;
     if (batchOwnFixed(it)){ const q = it.own.snap; w = q.w*10; h = w*q.crop.h/q.crop.w; }
     else if (batchSized(g)){ const b = batchBox(g, it); w = batchCm(g, it)*10; h = w*b.h/b.w; }
     else { noSize++; continue; }
-    if (labOn){ const q = (it.own && it.own.snap) || g.snap || null, s2 = q && (q.s || q); if (!(s2 && s2.finish === 'cut' && s2.dtg && !s2.flat)){ h += labMm; if (w < 40) w = 40; labN++; } } // DTG prints never get a label
+    if (labOn){ const q = (it.own && it.own.snap) || g.snap || null, s2 = q && (q.s || q); if (!(s2 && s2.finish === 'cut' && s2.dtg && !s2.flat)){ const r = labelRoomMm(labWords(it, w), w); h += r.add; w = r.w; labN++; } } // DTG prints never get a label
     const n = Math.min(it.prints || 1, 2000); if (it.prints) fromBoard++; counted++;
     for (let i = 0; i < n && list.length < 4000; i++) list.push([w, h]); }
   const head = `<h3 class="bs-h" data-tip="A rough guide for the ticked files, before you send them to a sheet.">Film estimate</h3>`;
@@ -10036,7 +10054,7 @@ function batchFilm(){ // the side bar's film estimate for the ticked files: '' w
   if (r.over) notes.push(`${r.over} print${r.over === 1 ? ' is' : 's are'} too big for the film at ${gangSet.w} mm wide, so ${r.over === 1 ? 'it isn’t' : 'they aren’t'} counted.`);
   return `<div class="bs-sec bs-film">${head}
     <div class="bs-filmrow"><b>${placed ? 'About ' : ''}${placed ? (m >= 1 ? (Math.round(m*100)/100).toLocaleString() + ' m' : Math.max(1, Math.round(r.mm)) + ' mm') : '0 mm'}</b><span>of film for ${placed.toLocaleString()} print${placed === 1 ? '' : 's'}${r.sheets > 1 ? ` · ${r.sheets} sheets` : ''}</span></div>
-    <p class="bs-tip">${gangSet.w} mm film, ${gangSet.gap} mm between prints, sheets up to ${gangSet.max} mm long${gangSet.turn ? ', prints turned where it saves film' : ''}: the sheet’s own settings. ${notes.join(' ')} ${labN ? `Allows about ${labMm} mm under each print for its production label; untick Labels on the sheet to leave them off.` : labOn ? '' : 'No production labels counted: Labels is unticked on the sheet.'} A guide only: the sheet lays them out for real.</p></div>`;
+    <p class="bs-tip">${gangSet.w} mm film, ${gangSet.gap} mm between prints, sheets up to ${gangSet.max} mm long${gangSet.turn ? ', prints turned where it saves film' : ''}: the sheet’s own settings. ${notes.join(' ')} ${labN ? 'Counts each print with its production label under it; untick Labels on the sheet to leave them off.' : labOn ? '' : 'No production labels counted: Labels is unticked on the sheet.'} A guide only: the sheet lays them out for real.</p></div>`;
 }
 function batchWhen(t){ const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-AU', {hour: 'numeric', minute: '2-digit'}) : d.toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}); }
 function batchJobInfo(gs){ // what the Workboard sent with a job, and what has gone back: '' for a job made by hand
@@ -10878,13 +10896,15 @@ function gangPack(){ // the layout in use; worked out once for each change
 }
 function gangBoxPack(){ // v235: with turning on, four ways of laying out are tried and the shortest is kept (a tie keeps the first)
   let best = gangBoxPack1(0); if (!gangSet.turn || !best.count) return best;
-  for (let mode = 1; mode <= 3; mode++){ const l = gangBoxPack1(mode);
-    if (l.over.size < best.over.size || (l.over.size === best.over.size && (l.sheets.length < best.sheets.length || (l.sheets.length === best.sheets.length && l.film < best.film - 1)))){ l.way = mode; best = l; } }
+  const take = (l, way) => { if (l.over.size < best.over.size || (l.over.size === best.over.size && (l.sheets.length < best.sheets.length || (l.sheets.length === best.sheets.length && l.film < best.film - 1)))){ l.way = way; best = l; } };
+  for (let mode = 1; mode <= 3; mode++) take(gangBoxPack1(mode), mode);
+  const ids = gangItems.filter(it => it.qty > 0 && it.w !== it.h).map(it => it.id), total = gangItems.reduce((t, it) => t + it.qty, 0);
+  if (ids.length >= 2 && ids.length <= 6 && total <= 600) for (let k = 0; k < 1 << ids.length; k++) take(gangBoxPack1({force: new Map(ids.map((id, i) => [id, !!(k >> i & 1)]))}), 4); // v238: every mix of upright and turned
   return best;
 }
 function gangBoxPack1(mode){ // a skyline packer; a new sheet starts when the longest sheet is reached. mode 0: each print goes where it ends lowest; 1: the way round that fills rows best; 2: upright first; 3: turned first
   const gap = gangPx(gangSet.gap), W = gangPx(gangSet.w) + gap, maxL = gangPx(gangSet.max), list = [], over = new Set(), sheets = [];
-  const ord = ([w, h, rot]) => mode === 1 ? h/Math.max(1, Math.floor(W/(w + gap))) : mode === 2 ? +rot : +!rot;
+  const ord = ([w, h, rot], it) => mode.force ? +(!!mode.force.get(it.id) !== rot) : mode === 1 ? h/Math.max(1, Math.floor(W/(w + gap))) : mode === 2 ? +rot : +!rot;
   for (const it of gangItems) for (let n = 0; n < it.qty; n++) list.push(it);
   const big = it => Math.max(it.w, it.h);
   list.sort((a, b) => (gangSet.byOrder ? String(a.order).localeCompare(String(b.order)) : 0) || big(b) - big(a) || a.id - b.id);
@@ -10901,7 +10921,7 @@ function gangBoxPack1(mode){ // a skyline packer; a new sheet starts when the lo
   for (const it of list){
     const opts = [[it.w, it.h, false]]; if (gangSet.turn && it.w !== it.h) opts.push([it.h, it.w, true]);
     const fits = opts.filter(([w, h]) => w + gap <= W && h <= maxL); if (!fits.length){ over.add(it.id); continue; }
-    if (mode) fits.sort((a, b) => ord(a) - ord(b));
+    if (mode) fits.sort((a, b) => ord(a, it) - ord(b, it));
     const tryAll = () => { let b = null; for (const [w, h, rot] of fits){ const r = find(w + gap, h + gap); if (r && r.y + h <= maxL && (!b || r.y + r.h < b.y + b.h)){ b = Object.assign(r, {rot, pw: w, ph: h}); if (mode) break; } } return b; };
     let r = null; for (let k = 0; k < sheets.length; k++){ cur = sheets[k]; sky = cur.sky; r = tryAll(); if (r && (k === sheets.length - 1 || r.y + r.ph <= cur.len)) break; r = null; } // an earlier sheet only where it gets no longer
     if (!r){ open(); r = tryAll(); } if (!r){ over.add(it.id); continue; }
