@@ -10905,6 +10905,15 @@ function gangLabelRow(c, hMm){
     if (ink) run = 0; else if (++run >= need) return y0 + y - run + 1; }
   return -1;
 }
+function gangFileScale(w, h, wMm, hMm){ // v243: how much to resize a file from the Workboard so it prints at the size the board sent. 1 = it is 300 dpi already (every file GE saved)
+  if (!(wMm > 0)) return 1;
+  const W = gangPx(wMm), H = hMm > 0 ? gangPx(hMm) : 0, near = (a, b) => Math.abs(a - b) <= Math.max(3, b*0.015);
+  if (near(w, W) && (!H || h >= H - 3)) return 1;                    // the print alone, or with its label under it
+  if (wMm < 40 && near(w, gangPx(40)) && H && h >= H) return 1;       // a narrow print: its label makes the file 40 mm wide
+  if (H && near(w/h, W/H)) return W/w;                               // the print alone at another resolution
+  if (H && h/w > H/W && wMm >= 40) return W/w;                       // taller than the print: its label is under it, at another resolution
+  return near(w, W) ? 1 : W/w;
+}
 async function gangTake(m){
   const files = (Array.isArray(m.files) ? m.files : []).filter(f => f && f.file instanceof Blob).slice(0, 300);
   if (!files.length) return {ok: false, count: 0, skipped: [], why: 'empty'};
@@ -10918,7 +10927,11 @@ async function gangTake(m){
       if (fid && gangItems.some(it => it.fileId === fid)){ skipped.push(name); continue; }
       let bmp = null; try { bmp = await createImageBitmap(f.file); } catch(err){}
       if (!bmp || !bmp.width || !bmp.height || bmp.width*bmp.height > 60e6){ bad.push(name); if (bmp && bmp.close) bmp.close(); continue; }
-      const full = document.createElement('canvas'); full.width = bmp.width; full.height = bmp.height; full.getContext('2d', {willReadFrequently: true}).drawImage(bmp, 0, 0); if (bmp.close) bmp.close();
+      const k = gangFileScale(bmp.width, bmp.height, +f.widthMm, +f.heightMm), fw = Math.max(1, Math.round(bmp.width*k)), fh = Math.max(1, Math.round(bmp.height*k));
+      if (fw*fh > 60e6){ bad.push(name); if (bmp.close) bmp.close(); continue; }
+      const full = document.createElement('canvas'); full.width = fw; full.height = fh; { const fx = full.getContext('2d', {willReadFrequently: true}); fx.imageSmoothingQuality = 'high'; fx.drawImage(bmp, 0, 0, fw, fh);
+        if (k !== 1){ const id = fx.getImageData(0, 0, fw, fh), d = id.data; for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= 128 ? 255 : 0; fx.putImageData(id, 0, 0); } } // resized: fully solid or clear again, nothing half see-through on the film
+      if (bmp.close) bmp.close();
       const cut = gangLabelRow(full, +f.heightMm); let vP = null, vL = null;
       if (cut > 0){ // the file has its label: with labels it goes on as saved, without them just the print
         const plain = document.createElement('canvas'); plain.width = full.width; plain.height = cut; plain.getContext('2d').drawImage(full, 0, 0);
