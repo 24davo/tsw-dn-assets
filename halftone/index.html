@@ -1910,6 +1910,15 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
             <p class="f-note"><span>Faint haze around the design stays clear instead of turning solid.</span><span class="more-x" hidden> Raise it if a soft glow or smudge around the design has turned into a solid patch. Lower it if a pale part of the design has gone missing.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
           </div>
         </div>
+        <label class="check-row"><input type="checkbox" id="glowOn"> Remove the glow</label>
+        <p class="f-note"><span>For art with a soft see-through glow or shadow round the lettering, like many AI images. Clears the glow so it doesn’t print as a solid outline.</span></p>
+        <div class="trace-body" id="glowBody" hidden>
+          <div class="field">
+            <div class="f-head"><label for="glowTol">Glow removed up to</label><output id="glowTolOut" for="glowTol">25%</output></div>
+            <input type="range" id="glowTol" min="5" max="60" step="1" value="25">
+            <p class="f-note"><span id="glowTxt">Looking for the glow…</span><span class="more-x" hidden> Raise it if some of the glow is left behind. Lower it if a see-through part of the design itself has gone.</span> <button class="link more-btn" type="button" aria-expanded="false">More</button></p>
+          </div>
+        </div>
       </section>
 
       <section class="group tune" id="sharpGroup">
@@ -2585,6 +2594,21 @@ function engine(){
   let S = null;             // source pixels at output size {w,h,d}
   let bgCache = null;       // the background mask for S, kept while its colour and tolerance stay the same
   let thruCache = null;     // S with its see-through areas made solid, kept while the backing colour and floor stay the same
+  let glowCache = null;     // v240: S with its see-through glow cleared, kept while the tolerance stays the same
+  function glowCut(d, w, h, f){ // the glow's colour is the commonest colour among the partly see-through pixels; see-through pixels in that colour are cleared
+    const n = w*h, bins = new Uint32Array(4096), sr = new Float64Array(4096), sg = new Float64Array(4096), sb = new Float64Array(4096); let part = 0, vis = 0;
+    for (let i = 0, j = 0; i < n; i++, j += 4){ const a = d[j+3]; if (a) vis++; if (a < 24 || a > 235) continue; part++;
+      const b = (d[j] >> 4) << 8 | (d[j+1] >> 4) << 4 | d[j+2] >> 4; bins[b]++; sr[b] += d[j]; sg[b] += d[j+1]; sb[b] += d[j+2]; }
+    if (!vis || part < vis*0.01) return {d, rgb: null, cut: 0};
+    let top = 0; for (let b = 1; b < 4096; b++) if (bins[b] > bins[top]) top = b;
+    const gr = sr[top]/bins[top], gg = sg[top]/bins[top], gb = sb[top]/bins[top]; let near = 0;
+    const o = new Uint8ClampedArray(d), tol = f.tol; let cut = 0;
+    for (let i = 0, j = 0; i < n; i++, j += 4){ const a = d[j+3]; if (!a || a >= 253) continue;
+      let m = Math.abs(d[j] - gr); const m2 = Math.abs(d[j+1] - gg), m3 = Math.abs(d[j+2] - gb); if (m2 > m) m = m2; if (m3 > m) m = m3;
+      if (m <= tol){ if (a >= 24 && a <= 235) near++; o[j+3] = 0; cut++; } }
+    if (near < part*0.3 || cut < vis*0.025) return {d, rgb: null, cut: 0}; // no one colour stands out, or it is only the thin soft edge of the art: not a glow, so nothing is cleared
+    return {d: o, rgb: [Math.round(gr), Math.round(gg), Math.round(gb)], cut};
+  }
   // The smallest (mx false) or largest (mx true) value within r pixels, across then down: a square window, in one pass
   // each way whatever its size (van Herk). Beyond the image counts as nothing to find.
   function slide(src, w, h, r, mx){
@@ -2881,8 +2905,14 @@ function engine(){
   }
   function run(p){
     let {w, h, d} = S, out = new Uint8ClampedArray(w*h*4); // let: an outward fade may add room round the design
+    let glowRgb = null;
+    if (p.glow){ // v240: before anything else looks at the art
+      const key = 'g' + p.glow.tol;
+      if (!glowCache || glowCache.S !== S || glowCache.key !== key) glowCache = Object.assign({S, key}, glowCut(d, w, h, p.glow));
+      d = glowCache.d; glowRgb = glowCache.rgb;
+    }
     if (p.thru){
-      const key = p.thru.rgb.join() + '|' + p.thru.floor + '|' + p.thru.r;
+      const key = p.thru.rgb.join() + '|' + p.thru.floor + '|' + p.thru.r + (p.glow ? '|' + glowCache.key : '');
       if (!thruCache || thruCache.S !== S || thruCache.key !== key) thruCache = {S, key, d: thruFill(d, w, h, p.thru)};
       d = thruCache.d;
     }
@@ -2982,7 +3012,7 @@ function engine(){
     };
     let bgm = null;
     if (p.bg){
-      const key = (p.bg.rgb ? p.bg.rgb.join() : 'edge') + '|' + p.bg.tol + (p.thru ? '|' + thruCache.key : '');
+      const key = (p.bg.rgb ? p.bg.rgb.join() : 'edge') + '|' + p.bg.tol + (p.thru ? '|' + thruCache.key : '') + (p.glow ? '|' + glowCache.key : '');
       if (!bgCache || bgCache.S !== S || bgCache.key !== key) bgCache = {S, key, m: bgMask(d, w, h, p.bg)};
       bgm = bgCache.m;
     }
@@ -3000,6 +3030,13 @@ function engine(){
     const gOutK = k => { // v234: is pixel k (of the picture as it is now, room added and all) outside the selection?
       let x = k % w, y = (k - x)/w; if (pad){ x -= pad.l; y -= pad.t; } if (x < 0) x = 0; else if (x > W0 - 1) x = W0 - 1; if (y < 0) y = 0; else if (y > H0 - 1) y = H0 - 1;
       let u = ((x + 0.5)*GM.w/W0) | 0, v = ((y + 0.5)*GM.h/H0) | 0; if (u > GM.w - 1) u = GM.w - 1; if (v > GM.h - 1) v = GM.h - 1; return GM.d[v*GM.w + u] < 128; };
+    if (GM && p.glow && !p.thru){ // v240: Remove the glow stays inside the selection too
+      if (!glowCache.g || glowCache.g.id !== p.guard){ const m = new Uint8ClampedArray(glowCache.d), o = S.d;
+        for (let y = 0, k = 0; y < h; y++){ let v = ((y + 0.5)*GM.h/H0) | 0; if (v > GM.h - 1) v = GM.h - 1; const row = v*GM.w;
+          for (let x = 0; x < w; x++, k++){ let u = ((x + 0.5)*GM.w/W0) | 0; if (u > GM.w - 1) u = GM.w - 1; if (GM.d[row + u] < 128) m[k*4 + 3] = o[k*4 + 3]; } }
+        glowCache.g = {id: p.guard, d: m}; }
+      d = glowCache.g.d;
+    }
     if (GM && p.thru){ // v234: Make see-through areas solid stays inside the selection: outside it the art is as opened
       if (!thruCache.g || thruCache.g.id !== p.guard){ const m = new Uint8ClampedArray(thruCache.d), o = S.d;
         for (let y = 0, k = 0; y < h; y++){ let v = ((y + 0.5)*GM.h/H0) | 0; if (v > GM.h - 1) v = GM.h - 1; const row = v*GM.w;
@@ -3738,7 +3775,7 @@ function engine(){
         out = shift(out, 4, w, h, pl, pt, W2, H2); cls = shift(cls, 1, w, h, pl, pt, W2, H2); if (sel) sel = shift(sel, 1, w, h, pl, pt, W2, H2);
         w = W2; h = H2; pad = {l: (pad ? pad.l : 0) + pl, t: (pad ? pad.t : 0) + pt, r: (pad ? pad.r : 0) + pr, b: (pad ? pad.b : 0) + pb}; }
     }
-    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, pinPx, flat};
+    return {w, h, buf: out.buffer, cls: cls.buffer, sel: sel ? sel.buffer : null, on, bg: p.bg ? (bgm ? bgm.rgb : 'none') : null, glow: p.glow ? (glowRgb || 'none') : null, ch: ch.buffer, fadeClip, pad, speck, pin, speckPx, pinPx, flat};
   }
   // a's pixels (c values each, w × h) placed at l, t on a W × H sheet: bigger with l, t positive, cropped with them negative.
   // edge: the new room takes the nearest pixel of a, not clear.
@@ -3828,7 +3865,7 @@ function engine(){
       return {msg: {type: 'src', v: m.v, stats: setSrc(m.w, m.h, m.buf)}};
     }
     const r = run(m.p);
-    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, speckPx: r.speckPx, pinPx: r.pinPx, flat: r.flat},
+    return {msg: {type: 'run', id: m.id, v: m.v, w: r.w, h: r.h, on: r.on, buf: r.buf, cls: r.cls, sel: r.sel, bg: r.bg, glow: r.glow, ch: r.ch, fadeClip: r.fadeClip, pad: r.pad, speck: r.speck, pin: r.pin, speckPx: r.speckPx, pinPx: r.pinPx, flat: r.flat},
             transfer: r.sel ? [r.buf, r.cls, r.sel, r.ch] : [r.buf, r.cls, r.ch]};
   }
   return {handle};
@@ -3959,7 +3996,7 @@ function lookName(look, finish){ look = look || st.look; const t = LOOK_TEXT[rou
 const $ = id => document.getElementById(id);
 const st = {spT: 0, spR: 0, spB: 0, spL: 0, look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
             ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', knock: null, widthCm: 25, zoom: 'fit', cx: 0, cy: 0, view: 'shirt', paneA: 'orig', paneB: 'shirt', shirtOff: false, finish: 'cut', cut: 30, thin: true,
-            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
+            edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, hard: 0, brushV: 50, fillTol: 15, paintHex: '#ffffff', sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, glowOn: false, glowTol: 25, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullBoost: 0, fullDark: 0, dtg: false, dtgHex: 'shirt', dtgKo: 'off', dtgKoAmt: 'std', blkOn: false, blk: 20, clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, speckMm: 0.3, areaV: 60, flat: false, flatN: 0, flatSnap: true, flatTidy: 0.5, flatSmooth: 4, flatDrop: '', flatBg: 'auto', flatBgHex: '#000000'}; // the trim starts off on each visit (not in KEEP), so it's never left on by surprise
 // remembered on each computer; the Split sides aren't, so every visit starts Before · On shirt | After · On shirt
 const ST0 = JSON.parse(JSON.stringify(st)); // the settings a new visit starts with
 const KEEP = ['look','fullBoost','fullDark','thin','lpi','angle','shape','k0','k1','ktol','mid','con','drop','solid','ink','inkHex','shirt','finish','cut','hard','brushV','paintHex','blkOn','blk','clean','hb','hg','hw','hob','how','rich','crisp','speck','speckMm','areaV'];
@@ -4119,7 +4156,7 @@ function paramsBase(){
           hlv: st.finish === 'cut' || hlvIdentity() ? null : {b: st.hb/100, g: st.hg, w: st.hw/100, ob: st.hob/100, ow: st.how/100},
           rich: st.rich && st.finish !== 'cut', crisp: st.crisp && st.finish !== 'cut' ? 3 : 0, speck: !!st.speck, speckT: st.finish === 'cut' ? Math.max(3, Math.round((st.speckMm/25.4*DPI)**2)) : 0,
           flat: isFlat() ? {n: st.flatN, snap: !!st.flatSnap, tidy: Math.round(st.flatTidy/25.4*DPI), smooth: (st.flatSmooth == null ? 4 : +st.flatSmooth)*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: st.flatDrop ? st.flatDrop.split(',').map(hexRgb) : [], clear: flatClearList().map(hexRgb), map: inkMap()} : isMulti() ? {n: inkN(), snap: true, tidy: Math.round(0.5/25.4*DPI), smooth: 4*0.16, up: art ? toMm(st.widthCm)/25.4*DPI/art.w : 1, drop: [], map: inkMap()} : null,
-          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backOwn || st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt), own: !!st.backOwn, max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
+          clean: st.clean && st.finish !== 'cut', levels: lvIdentity() ? null : {...lv}, inkBlack: blkOnNow() && !isFlat() ? {rgb: hexRgb(blkHex()), yb: linY(hexRgb(blkHex())), ys: linY(hexRgb(st.shirt))} : null, backing: st.back && (st.backOwn || st.backHex || !st.shirtOff) ? {px: st.back, rgb: hexRgb(st.backHex || st.shirt), own: !!st.backOwn, max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null, bg: st.bgOn && (!isDtg() || dtgClear()) ? {rgb: st.bgHex ? hexRgb(st.bgHex) : null, tol: st.bgTol/100} : null, glow: st.glowOn ? {tol: Math.round((st.glowTol || 25)*2.55)} : null, thru: st.thruOn ? {rgb: hexRgb(thruHex()), floor: Math.max(1, Math.round((st.thruFloor || 4)*2.55)), r: Math.max(2, Math.min(6, Math.round(1.5*outW()/Math.max(1, art.w))))} : null, edge: st.emode === 'near' ? st.edge : 0, etol: st.etol/100, contract: st.emode === 'near' ? 0 : st.edge, hard: st.finish === 'cut' ? 0 : st.hard/100,
           fade: st.fade && st.finish !== 'cut' ? {px: Math.max(1, Math.round(st.fade/25.4*DPI)), out: st.fadeDir !== 'in', spread: st.fadeDir === 'spread', max: [Math.round(MAX_SHORT/2.54*DPI), Math.round(MAX_LONG/2.54*DPI)]} : null,
           smooth: st.finish === 'cut' ? [0, 2, 4, 7][st.smooth | 0] || 0 : 0,
           tex: st.tex ? {px: Math.max(1, Math.round(st.tex/25.4*DPI)), kind: TEX_NAMES[st.texKind] ? st.texKind : 'rough', seed: st.texSeed | 0} : null};
@@ -4566,6 +4603,7 @@ function buildSrc(){
 
 function paint(m){
   if (m.bg !== undefined){ bgFound = m.bg; syncBg(); } // the background the engine found on the edge
+  if (m.glow !== undefined && String(m.glow) !== String(glowFound)){ glowFound = m.glow; syncGlow(); updateChecks(); } // v240: the glow colour the engine found
   fadeClipped = m.fadeClip || null; syncFadeClip();
   { const r = m.pad || {l: 0, t: 0, r: 0, b: 0}, same = r.l === fadeRoom.l && r.t === fadeRoom.t && r.r === fadeRoom.r && r.b === fadeRoom.b;
     if (!same){ if (st.zoom !== 'fit'){ st.cx += r.l - fadeRoom.l; st.cy += r.t - fadeRoom.t; } fadeRoom = r; syncSizeText(); syncFileName(); } }
@@ -5989,10 +6027,17 @@ $('backPick').addEventListener('input', e => { st.backHex = e.target.value.toLow
 $('backOwnBtn').addEventListener('click', () => { st.backOwn = true; syncBack(); noteChange('Outline in the design’s own colours'); schedule(); });
 $('backFollow').addEventListener('click', () => { st.backHex = null; st.backOwn = false; syncBack(); noteChange('Outline colour follows the shirt'); schedule(); });
 const SHARP_KEYS = {sharp: 0, sradius: 1, noise: 0};
-const BG_KEYS = {bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4};
+const BG_KEYS = {bgOn: false, bgTol: 12, bgHex: null, glowOn: false, glowTol: 25, thruOn: false, thruHex: '#ffffff', thruFloor: 4};
 function thruHex(){ return st.thruHex === 'shirt' ? st.shirt : (st.thruHex || '#ffffff'); } // hoisted: the engine's settings ask early
 const thruPct = () => { const s = srcStats; return s && s.vis ? Math.round((s.mid || 0)/s.vis*100) : null; }; // how much of the design is clearly see-through
+let glowFound = null; // v240: [r, g, b] of the glow, 'none' when the design has none, null before a run
+function syncGlow(){
+  if (st.glowTol === undefined) st.glowTol = 25;
+  $('glowOn').checked = !!st.glowOn; $('glowBody').hidden = !st.glowOn; if (!st.glowOn) return;
+  $('glowTxt').textContent = Array.isArray(glowFound) ? `Glow colour found: ${rgbHex(glowFound[0], glowFound[1], glowFound[2]).toUpperCase()}. Cleared where it is see-through; solid art stays.` : glowFound === 'none' ? 'No glow found: the see-through parts of this design are not one colour.' : 'Looking for the glow…';
+}
 function syncThru(){
+  syncGlow();
   $('thruOn').checked = !!st.thruOn; $('thruBody').hidden = !st.thruOn;
   const pc = thruPct();
   $('thruNote').textContent = pc != null && pc >= 1 ? `${pc}% of this design is partly see-through.` + (pc >= 15 && !st.thruOn ? ' If those parts are meant to be solid colour, tick this.' : '') : 'For art whose colours are partly see-through, like many AI images.';
@@ -6001,6 +6046,7 @@ function syncThru(){
   const hex = thruHex(); $('thruPick').value = hex;
   $('thruTxt').textContent = st.thruHex === 'shirt' ? `Follows the shirt colour: ${hex.toUpperCase()}` : `Backing colour: ${hex.toUpperCase()}`;
 }
+$('glowOn').addEventListener('change', e => { st.glowOn = e.target.checked; glowFound = null; syncGlow(); noteChange(st.glowOn ? 'Glow removed' : 'Glow kept'); schedule(); });
 $('thruOn').addEventListener('change', e => { st.thruOn = e.target.checked; syncThru(); noteChange(st.thruOn ? 'See-through areas made solid' : 'See-through areas left as they are'); schedule(); });
 $('thruChips').addEventListener('click', e => { const b = e.target.closest('[data-thru]'); if (!b) return; st.thruHex = b.dataset.thru; syncThru(); remember(); schedule(); });
 $('thruPick').addEventListener('input', e => { st.thruHex = e.target.value.toLowerCase(); syncThru(); remember(); schedule(); });
@@ -6019,7 +6065,7 @@ $('bgOn').addEventListener('change', e => { st.bgOn = e.target.checked; syncBg()
 $('bgPick').addEventListener('click', () => picking ? endPick() : startPick('bg'));
 $('bgAuto').addEventListener('click', () => { st.bgHex = null; syncBg(); noteChange('Background colour found on the edge'); schedule(); });
 let hardWas = 50; // the hard edge threshold to go back to when it's ticked again
-const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['oneTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['fullDark', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
+const SLIDERS = [['fillTol', v => `${v}%`], ['fade', v => v ? `${v} mm` : 'Off'], ['tex', v => v ? `${v} mm` : 'Off'], ['back', pxMm], ['bgTol', v => `${v}%`], ['oneTol', v => `${v}%`], ['thruFloor', v => `${v}%`], ['glowTol', v => `${v}%`], ['fullDark', v => `${v}%`], ['sharp', v => v ? `${v}%` : 'Off'], ['sradius', v => `${(+v).toFixed(1)} px`], ['hard', v => `${v}%`], ['edge', pxMm], ['etol', v => `${v}%`], ['lpi', v => `${v} lpi`], ['k0', v => `${v}%`], ['k1', v => `${v}%`], ['ktol', v => `${v}%`], ['mid', v => (v > 0 ? `+${v}` : `${v}`)],
                  ['con', v => (v > 0 ? `+${v}` : `${v}`)], ['drop', v => `${v}%`], ['solid', v => `${v}%`], ['cut', v => `${v}%`], ['speckMm', v => `${(+v).toFixed(1)} mm`], ['flatTidy', v => +v ? `${(+v).toFixed(1)} mm` : 'Off'], ['flatSmooth', v => +v ? `${+v}` : 'Off']];
 /* Quick adjust: which sliders suit each print style. [slider id, name, left end, right end] */
 const QUICK = {
@@ -6055,7 +6101,7 @@ function syncQuick(){
   for (const [id] of rows){ const q = $('q-' + id), o = $(id + 'Out'); if (q.value !== $(id).value) q.value = $(id).value; $('q-' + id + '-out').textContent = o ? o.textContent : $(id).value; }
   for (const b of $('quickRows').querySelectorAll('[data-qedge]')) b.setAttribute('aria-pressed', String(+b.dataset.qedge === +st.edge));
 }
-function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.pale === undefined) st.pale = 0; for (const k in ONE_KEYS) if (st[k] === undefined) st[k] = ONE_KEYS[k]; syncOne(); if (st.skin === undefined) st.skin = 0; syncChips('paleChips', 'pale', st.pale); syncChips('skinChips', 'skin', st.skin); syncChips('noiseChips', 'noise', st.noise); for (const K of [BG_KEYS, FLAT_KEYS]) for (const k in K) if (st[k] === undefined) st[k] = K[k]; // designs kept from before a setting existed
+function syncSliders(){ if (st.noise === undefined) st.noise = 0; if (st.glowTol === undefined) st.glowTol = 25; if (st.pale === undefined) st.pale = 0; for (const k in ONE_KEYS) if (st[k] === undefined) st[k] = ONE_KEYS[k]; syncOne(); if (st.skin === undefined) st.skin = 0; syncChips('paleChips', 'pale', st.pale); syncChips('skinChips', 'skin', st.skin); syncChips('noiseChips', 'noise', st.noise); for (const K of [BG_KEYS, FLAT_KEYS]) for (const k in K) if (st[k] === undefined) st[k] = K[k]; // designs kept from before a setting existed
   for (const [id, fmt] of SLIDERS){ $(id).value = st[id]; $(id + 'Out').textContent = fmt(st[id]); } syncChips('lpiChips', 'lpi', st.lpi);
   syncBg(); syncThru();
   for (const b of $('sharpChips').querySelectorAll('[data-sharp]')) b.setAttribute('aria-pressed', String(+b.dataset.sharp === st.sharp && (!st.sharp || Math.abs(+b.dataset.sr - st.sradius) < 1e-6)));
@@ -7051,6 +7097,7 @@ function updateChecks(){
   const s = srcStats;
   const softPct = s && s.vis ? Math.round(s.soft/s.vis*100) : null;
   const thruPc = thruPct();
+  if (st.glowOn && Array.isArray(glowFound)) rows.push(['info', '◌', `Glow removed (${rgbHex(glowFound[0], glowFound[1], glowFound[2]).toUpperCase()})`, `The soft see-through glow round the design is cleared, within ${st.glowTol}% of its colour, so it does not print as a solid outline. Solid art is untouched.`]);
   if (st.thruOn) rows.push(['info', '◧', `See-through areas made solid (on ${thruHex().toUpperCase()})`, (thruPc ? `${thruPc}% of the design was partly see-through. ` : '') + `It now prints the way it looked on ${thruHex().toUpperCase()}, on any tee. Anything fainter than ${st.thruFloor}% stays clear.`]);
   else if (thruPc != null && thruPc >= 15) rows.push(['warn', '!', `${thruPc}% of the design is partly see-through`, 'Fine for glows, shadows and fades. If those parts are meant to be solid colour (common with AI art), tick “Make see-through areas solid” in Background, or they print dark on a dark tee and faint on a light one.']);
   rows.push(['good', '✓', 'No see-through pixels',
@@ -8401,7 +8448,7 @@ const SYNC_ADDRESS = 'https://script.google.com/macros/s/AKfycbw4YA5ar3izM4tCLJP
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 const SYNC_URL = IN_CLAUDE ? '' : SYNC_ADDRESS; // pages inside claude.ai can't reach other sites, so presets stay in the browser there
 const ONE_KEYS = {one: 0, oneHex: null, oneTol: 10}; // Deepen one colour: what a preset from before v184 means
-const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'smooth', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'backOwn', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
+const PRESET_KEYS = ['look', 'finish', 'cut', 'lpi', 'angle', 'shape', 'k0', 'k1', 'ktol', 'clean', 'rich', 'crisp', 'speck', 'smooth', 'speckMm', 'hb', 'hg', 'hw', 'hob', 'how', 'mid', 'con', 'drop', 'solid', 'ink', 'inkHex', 'inks', 'shirt', 'hard', 'edge', 'etol', 'emode', 'back', 'backHex', 'backOwn', 'fade', 'fadeDir', 'tex', 'texKind', 'texSeed', 'sharp', 'sradius', 'noise', 'pale', 'skin', 'one', 'oneHex', 'oneTol', 'bgOn', 'bgTol', 'bgHex', 'thruOn', 'thruHex', 'thruFloor', 'glowOn', 'glowTol', 'dtg', 'dtgHex', 'asis', 'flat', 'flatN', 'flatSnap', 'flatTidy', 'flatSmooth', 'flatDrop', 'flatClear', 'flatBg', 'flatBgHex', 'shirtOff', 'dtgTrim', 'dtgKo', 'dtgKoAmt', 'fullBoost', 'fullDark', 'thin'];
 const readJSON = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fallback : v; } catch(e){ return fallback; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const isPreset = x => { if (!(x && typeof x.name === 'string' && x.s && typeof x.s === 'object')) return false; cleanDeep(x.s); x.rules = cleanDeep(x.rules); x.levels = cleanDeep(x.levels); return true; };
@@ -8805,6 +8852,7 @@ const STEP_NAMES = {finish: v => v === 'cut' ? 'Print style: Clean cut' : 'Print
   fullDark: v => `Dark areas ${v}%`, mid: v => `Ink amount ${sign(v)}`, con: v => `Ink contrast ${sign(v)}`, drop: v => `Drop dots under ${v}%`, solid: v => `Solid above ${v}%`,
   ink: v => INK_NAMES[v] || 'Original colours', inks: () => 'A colour prints as another', inkHex: v => `Solid colour ${v.toUpperCase()}`, shirt: () => 'Shirt colour',
   knock: v => v ? `Knock-out ${v.toUpperCase()}` : 'Knock-out follows the shirt',
+  glowOn: v => v ? 'Glow removed' : 'Glow kept', glowTol: v => `Glow removed up to ${v}%`,
   thruOn: v => v ? 'See-through areas made solid' : 'See-through areas left as they are', thruHex: v => v === 'shirt' ? 'Backing follows the shirt colour' : `Backing colour ${String(v).toUpperCase()}`, thruFloor: v => `Leave out fainter than ${v}%`,
   flatBg: v => ({auto: 'Tracing background: Auto', black: 'Tracing background: Black', white: 'Tracing background: White', own: 'Tracing background: own colour', off: 'Tracing background off'}[v] || 'Tracing background'), flatBgHex: v => `Tracing background ${String(v).toUpperCase()}`,
   bgOn: v => v ? 'Background removed' : 'Background kept', bgTol: v => `Background tolerance ${v}%`, bgHex: v => v ? `Background colour ${v.toUpperCase()}` : 'Background colour found on the edge',
@@ -9014,7 +9062,7 @@ const SUMS = { // short, so a title stays on one line
   cropGroup: () => !art || (art.w === art.fullW && art.h === art.fullH) ? 'Whole file' : `${art.w} × ${art.h} px`,
   sizeGroup: () => art ? `${toMm(st.widthCm)} × ${toMm(st.widthCm*art.h/art.w)} mm` : '',
   finishGroup: () => isFlat() ? (lastFlat ? (n => `${n} colour${n === 1 ? '' : 's'}`)(lastFlat.pal.filter(c => !c[4] && !c[8]).length) : 'Flat colours') : st.finish === 'cut' ? `Solid from ${st.cut}%` : `${st.lpi} lpi · ${st.angle}° · ${st.shape}`,
-  bgGroup: () => { if (!st.bgOn) return st.thruOn ? 'See-through made solid' : 'Off'; const h = st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : ''); return (h ? `Removing ${h.toUpperCase()}` : 'On') + (st.thruOn ? ' · solid' : ''); },
+  bgGroup: () => { if (!st.bgOn) return st.thruOn ? 'See-through made solid' : st.glowOn ? 'Glow removed' : 'Off'; const h = st.bgHex || (Array.isArray(bgFound) ? rgbHex(bgFound[0], bgFound[1], bgFound[2]) : ''); return (h ? `Removing ${h.toUpperCase()}` : 'On') + (st.thruOn ? ' · solid' : ''); },
   sharpGroup: () => st.sharp ? ({50: 'Light', 100: 'Medium', 160: 'Strong'}[st.sharp] || `${st.sharp}%`) : 'Off',
   spaceGroup: () => { const v = SP_SIDES.map(k => +st[k] || 0); return !v.some(Boolean) ? 'Off' : v.every(x => x === v[0]) ? `${v[0]} mm` : `${v[0]} · ${v[1]} · ${v[2]} · ${v[3]} mm`; },
   resGroup: () => { if (!art) return ''; const k = outW()/art.crop.w, real = Math.round(art.crop.w/(st.widthCm/2.54)); return `${real.toLocaleString('en-AU')} dpi file` + (k > 1.15 ? ` · ${art.up === 'sharp' ? 'sharper' : art.up === 'pix' ? 'hard pixels' : 'standard'}` : ''); },
@@ -9175,7 +9223,7 @@ function stepDone(g){
   syncFoldAll();
 }
 const DEFAULTS = {spT: 0, spR: 0, spB: 0, spL: 0, look: 'knock', lpi: 30, angle: 22.5, shape: 'round', k0: 10, k1: 70, ktol: 8, mid: 0, con: 0, drop: 14, solid: 88,
-                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
+                  ink: 'art', inkHex: '#ffffff', inks: '', shirt: '#111111', finish: 'cut', cut: 30, thin: true, hard: 0, edge: 0, etol: 30, emode: 'any', back: 0, backHex: null, backOwn: false, fade: 0, fadeDir: 'in', tex: 0, texKind: 'rough', texSeed: 1, sharp: 0, sradius: 1, noise: 0, pale: 0, skin: 0, one: 0, oneHex: null, oneTol: 10, bgOn: false, bgTol: 12, bgHex: null, glowOn: false, glowTol: 25, thruOn: false, thruHex: '#ffffff', thruFloor: 4, fullDark: 0, dtg: false, dtgHex: 'shirt', clean: false, hb: 0, hg: 1, hw: 100, hob: 0, how: 100, rich: false, crisp: true, speck: true, smooth: 0};
 function resetToDefaults(){ // every setting back to the start, the crop and size as opened; one History step, so Undo brings it all back
   if (cropping) endCrop(false); if (turning) endTurn(false);
   if (picking) endPick();
@@ -9390,6 +9438,7 @@ const TIPS = [
   ['#allSaveBtn', 'Save a PNG of every open tab, one after another. The browser may ask once to allow several downloads.'],
   ['#bgOn', 'Clear the plain background around the design, only where it joins the outside edge.'], ['#bgPick', 'Click the background colour in the art, if the one found on the edge isn’t right.'],
   ['#bgTol', 'Raise it for noisy JPGs; lower it if parts of the design go too.'],
+  ['#glowOn', 'Clears a soft see-through glow or shadow round the design, common in AI-made art, so it does not print as a solid outline. In Photoshop: select the glow by colour range and delete.'],
   ['#thruOn', 'Give partly see-through art a backing colour and make it fully solid, so it prints the same on any tee.'], ['#thruShow', 'Side by side: the art’s transparency (white is solid, grey is see-through) and the print.'],
   ['[data-thru="#ffffff"]', 'The colours as they look on white: paler.'], ['[data-thru="#000000"]', 'The colours as they look on black: darker.'], ['[data-thru="shirt"]', 'The colours as they look on the shirt colour chosen in the view.'],
   ['[data-flatbg="auto"]', 'A bright colour far from every colour in the logo.'], ['[data-flatbg="off"]', 'No background: the saved PNG stays transparent, as before.'],

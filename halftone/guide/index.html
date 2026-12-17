@@ -475,6 +475,11 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
       <li>If a faint smudge around the design turns into a solid patch, raise <b>Leave out anything fainter than</b>.</li>
     </ul>
     <p class="muted">Leave it off for real glows, shadows and fades. Those are meant to be soft, and Halftone turns them into dots.</p>
+    <p><b>Remove the glow</b>, just under it, is for AI art with a soft see-through glow or shadow round the lettering. Left alone, Clean cut turns that glow into a solid outline round every letter. Tick the box and the tool finds the glow’s colour and clears it. Solid art is never touched, so small text keeps its shape.</p>
+    <ul>
+      <li>If some glow is left behind, raise <b>Glow removed up to</b>. If a see-through part of the design itself has gone, lower it.</li>
+      <li>“No glow found” means the design has no see-through glow in one colour, and nothing is changed. A glow that sits on a solid background is part of the picture: use <b>Remove the background</b> for that.</li>
+    </ul>
 
     <h3>Resolution</h3>
     <p>The print is always made at 300 dpi, at the print size. This section shows the file’s real pixels and dpi at that size, how far it is being enlarged, and the size the touch-up brushes work at. <b>Enlarge the art</b> chooses how a small file is enlarged: <b>Standard</b> is the usual smooth resize, <b>Sharper</b> gives crisper edges and small detail (up to about 340 × 340 mm), and <b>Hard pixels</b> keeps every file pixel a square, for pixel art. It can’t add detail the file never had, so a bigger file from the customer still wins. In Photoshop this is Image Size and Resample.</p>
@@ -744,7 +749,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
         <tr><th>JPG logo on a white box</th><td>Clean cut, then <b>Remove the background</b></td><td>White inside the logo stays. Background left behind? Raise <b>Tolerance</b> in Fine-tune, Background.</td></tr>
         <tr><th>Art with dark shading, going on a dark tee</th><td>Clean cut, then <b>Remove shadows</b></td><td><b>Shadows removed up to</b> sets how dark counts as shadow. Loose dots left in a texture? Raise <b>Specks cleared up to</b>.</td></tr>
         <tr><th>Photo on a black tee</th><td>Speed button <b>Black tee</b></td><td>Dark backgrounds melt into the shirt with no box. Dim phone photo? Use <b>Dark photo on black</b>.</td></tr>
-        <tr><th>AI art</th><td>Open it and read the check list first</td><td>If it warns the design is partly see-through and it should be solid, tick <b>Make see-through areas solid</b> in Background. <b>Smooth out noise</b> helps washy fills.</td></tr>
+        <tr><th>AI art</th><td>Open it and read the check list first</td><td>If it warns the design is partly see-through and it should be solid, tick <b>Make see-through areas solid</b> in Background. A soft glow that turns into a solid outline: tick <b>Remove the glow</b>. <b>Smooth out noise</b> helps washy fills.</td></tr>
         <tr><th>Flames, smoke or glows</th><td>Halftone, then <b>Fix soft edges</b></td><td>The Halftone presets have longer fades for flames and smoke. Something in it must stay solid? Add a part and choose Keep solid.</td></tr>
         <tr><th>White tee</th><td>Speed button <b>White tee</b></td><td>White in the design becomes the shirt. Art made for dark tees can break up on white.</td></tr>
         <tr><th>Coloured tee</th><td>Set the Shirt colour, then speed button <b>Coloured tee</b></td><td>The safe choice for photos and faces.</td></tr>
@@ -798,7 +803,7 @@ footer { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line)
   </div>
 </section>
 
-<footer>Written for Graphic Engine version 239, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
+<footer>Written for Graphic Engine version 240, December 2026. Pictures show the tool’s own sample art and made-up test pictures. If a button here doesn’t match what you see, the tool has been updated: trust the tool, and let the owner know so the guide gets fixed.</footer>
 
 </div>
 
