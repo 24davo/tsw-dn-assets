@@ -414,7 +414,9 @@ details ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* v56: three steps, then Fine-tune */
-.tune-head{border-bottom:1px solid var(--line);background:var(--soft)}
+.tune-head{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--soft)}
+.tune-head .tune-toggle{flex:1;width:auto;min-width:0}
+.tune-fold{flex:none;margin-right:max(20px,env(safe-area-inset-right,0px));padding:8px 0 8px 12px;font-size:13px;white-space:nowrap}
 .tune-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:13px max(20px,env(safe-area-inset-right,0px)) 13px max(20px,env(safe-area-inset-left,0px));border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .tune-toggle::before{content:"";flex:none;width:6px;height:6px;margin:0 2px 3px 1px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
 .panel.tune-closed .tune-toggle::before{transform:rotate(-45deg);margin-bottom:0}
@@ -1783,7 +1785,7 @@ label.chip.sel-ink .colorbox{width:22px;height:22px}
       </section>
 
 
-      <div class="tune-head" id="tuneHead"><button class="tune-toggle" type="button" id="tuneToggle" aria-expanded="false"><span class="tune-t">Fine-tune</span><span class="tune-d">only if needed</span><span class="tune-n" id="tuneSum"></span></button></div>
+      <div class="tune-head" id="tuneHead"><button class="tune-toggle" type="button" id="tuneToggle" aria-expanded="false"><span class="tune-t">Fine-tune</span><span class="tune-d">only if needed</span><span class="tune-n" id="tuneSum"></span></button><button class="link tune-fold" type="button" id="tuneFold" hidden>Collapse all</button></div>
 
       <section class="group tune" id="cropGroup" hidden>
         <h2>Crop</h2>
@@ -9158,7 +9160,7 @@ for (const g of document.querySelectorAll('.panel > .group')){
   if (SUMS[g.id]) b.insertAdjacentHTML('beforeend', `<span class="sec-sum" id="sum-${g.id}"></span>`); // what's inside or how it's set, shown while folded
   if (SECTION_TIPS[g.id]) b.dataset.tip = SECTION_TIPS[g.id];
   h.textContent = ''; h.appendChild(b);
-  const set = open => { g.classList.toggle('folded', !open); b.setAttribute('aria-expanded', String(open)); if (open && g.classList.contains('tune')) setTune(true); };
+  const set = open => { g.classList.toggle('folded', !open); b.setAttribute('aria-expanded', String(open)); if (open && g.classList.contains('tune')) setTune(true); syncTuneFold(); };
   set(false); folds.push({g, set});
   b.addEventListener('click', () => { const open = g.classList.contains('folded'); set(open); syncFoldAll(); if (open) drawHisto(); if (g.id === 'routeGroup') try { localStorage.setItem('tsw-dtf-style', open ? 'open' : 'shut'); } catch(e){} });
   if (g.id === 'checkGroup'){
@@ -9187,7 +9189,11 @@ function setTune(open){
   $('tuneToggle').setAttribute('aria-expanded', String(tuneOpen));
   try { localStorage.setItem('tsw-dtf-tune', tuneOpen ? 'open' : 'closed'); } catch(e){}
   if (folds.length) syncFoldAll();
+  syncTuneFold();
 }
+function tuneFolds(){ return folds.filter(f => f.g.classList.contains('tune')); }
+function syncTuneFold(){ $('tuneFold').hidden = !tuneOpen || !tuneFolds().some(f => !f.g.hidden && !f.g.classList.contains('folded')); } // v241: only there when it has something to close
+$('tuneFold').addEventListener('click', () => { for (const f of tuneFolds()) f.set(false); syncFoldAll(); $('tuneHead').scrollIntoView({block: 'nearest'}); });
 $('tuneToggle').addEventListener('click', () => { setTune(!tuneOpen); if (tuneOpen) drawHisto(); });
 setTune(tuneOpen);
 function syncTune(){ // how many Fine-tune sections this design has changed (the workshop's own dot settings don't count)
@@ -9201,6 +9207,7 @@ function syncTune(){ // how many Fine-tune sections this design has changed (the
 }
 function openStart(){ // every design starts at Print style; Print size opens too when the file has no size of its own
   const f = folds.find(f => f.g.id === 'routeGroup'), z = folds.find(f => f.g.id === 'sizeGroup');
+  for (const t of folds) if (t.g.classList.contains('tune')) t.set(false); // v241: a new design starts with the Fine-tune sections closed
   if (z) z.set(!!art && art.sizeFrom === 'guess');
   if (f){ f.set(!styleShut()); syncFoldAll(); }
 }
@@ -9420,7 +9427,7 @@ const TIPS = [
   ['#openBtn', 'Open a PNG, JPG, WebP or SVG. You can also drop art on the window or paste it.'],
   ['#saveBtn', 'Save a transparent PNG at 300 dpi with no see-through pixels, ready for the film.'],
   ['#nameSuffix', 'Added to the end of the saved name, e.g. an order number or the print area.'],
-  ['#foldAll', 'Open or close every section.'],
+  ['#foldAll', 'Open or close every section.'], ['#tuneFold', 'Close every Fine-tune section. Your settings stay as they are.'],
   ['#holdOrig', 'Press and hold (or hold O) to see the art before halftoning, in the same place. Let go to come back.'],
   ['#holdClear', 'Press and hold to see the print on transparent checks: the checks are clear film. Let go to come back. In Split, holding T does the same. Dimmed while the view is already transparent.'],
   ['#lifeSetup', 'Set up Life size: measure this screen with a bank card. Do it again on a different monitor, or after changing the display scaling.'],
